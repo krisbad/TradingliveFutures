@@ -367,17 +367,17 @@ module.exports = async (req, res) => {
 
   // Ping ONCE per candle, 1-2 min after it closes (1h: minute 2 of every hour), so every
   // entry and every outcome is sent exactly once. Never ping more often than the candle length.
-  const windowMin = +(q.window || process.env.SCAN_WINDOW_MIN || Math.min(10, barMin - 1));
+  const windowMin = +(q.window || process.env.SCAN_WINDOW_MIN || Math.min(14, barMin - 1));
   const risk = +(q.risk || process.env.RISK_PCT || 1);
   const lev = +(q.lev || process.env.LEVERAGE || 5);
   const dry = q.dry === '1';
   const useTrend = q.trend !== '0';
   const useLive = q.live !== '0';
   const maxDrift = +(q.drift || 0.5);
-  const top = q.top !== undefined ? +q.top : +(process.env.TOP_PAIRS || 100);
+  const top = q.top !== undefined ? +q.top : +(process.env.TOP_PAIRS || 150);
   const maxAlerts = +(q.maxalerts || 20);
   const maxOut = +(q.maxout || 10);
-  const volX = q.vol === '0' ? 0 : +(q.volx || 1.5);
+  const volX = q.vol === '0' ? 0 : +(q.volx || 1.2);
   const useHtf = q.htf !== '0';
   const HTF_MAP = { '5m': '15m', '15m': '1h', '30m': '1h', '1h': '4h', '2h': '4h', '4h': '1d' };
   const htfInt = q.htfint || HTF_MAP[interval];
