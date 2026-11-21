@@ -352,7 +352,7 @@ module.exports = async (req, res) => {
   const useLive = q.live !== '0';
   const maxDrift = +(q.drift || 0.5);
   const top = q.top !== undefined ? +q.top : +(process.env.TOP_PAIRS || 150);
-  const maxAlerts = +(q.maxalerts || 10);
+  const maxAlerts = +(q.maxalerts || 20);
   const maxOut = +(q.maxout || 10);
 
   // ---------- pair list ----------
