@@ -5,7 +5,7 @@
 // Env vars: TG_TOKEN, TG_CHAT_ID, CRON_SECRET, DISCORD_WEBHOOK (optional), LEVERAGE (optional, ROI display),
 //           PAIRS (optional: unset/ALL = scan the top pairs by volume, or a comma list), TOP_PAIRS, MIN_VOL_USDT (optional)
 // Query params: interval=15m|30m|1h|2h|4h (default 1h), top=<n> (default 100, 0 = every pair), minvol=<24h USDT vol>,
-//               pairs=A,B,C, maxalerts=<n, default 5>, maxout=<n, default 5>, lev=<x>, risk=<%>, window=<min>,
+//               pairs=A,B,C, maxalerts=<n, default guh5>, maxout=<n, default 5>, lev=<x>, risk=<%>, window=<min>,
 //               trend=0, live=0, drift=<%>, dry=1, all=1, test=1
 
 const BASE = 'https://fapi.binance.com';
