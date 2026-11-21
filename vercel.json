@@ -1,4 +1,9 @@
 {
-  "regions": ["fra1"],
-  "crons": [{ "path": "/api/scan", "schedule": "*/15 * * * *" }]
+  "functions": {
+    "api/*.js": {
+      "maxDuration": 60,
+      "includeFiles": "node_modules/@fontsource/inter/files/inter-latin-*-normal.woff*"
+    }
+  },
+  "regions": ["fra1"]
 }
