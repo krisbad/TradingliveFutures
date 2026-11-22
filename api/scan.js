@@ -1,4 +1,4 @@
-// Short-timeframe signal scanner + result tracker for Binance USDT-M perpetual futures (Vercel Function).
+hi// Short-timeframe signal scanner + result tracker for Binance USDT-M perpetual futures (Vercel Function).
 // Closed candles only. LONG: close crosses ABOVE SMA20 (and is above SMA50). SHORT: the mirror image.
 // Stop = 2x ATR14. TP1/2/3 = 1R/2R/3R. Sends a formatted IMAGE CARD + caption for every entry and every
 // outcome (TP1/TP2/TP3/stop hit), found by replaying recent candles - no database needed.
@@ -377,7 +377,7 @@ module.exports = async (req, res) => {
   const top = q.top !== undefined ? +q.top : +(process.env.TOP_PAIRS || 150);
   const maxAlerts = +(q.maxalerts || 20);
   const maxOut = +(q.maxout || 10);
-  const volX = q.vol === '0' ? 0 : +(q.volx || 1.2);
+  const volX = q.vol === '0' ? 0 : +(q.volx || 1.0);
   const useHtf = q.htf !== '0';
   const HTF_MAP = { '5m': '15m', '15m': '1h', '30m': '1h', '1h': '4h', '2h': '4h', '4h': '1d' };
   const htfInt = q.htfint || HTF_MAP[interval];
