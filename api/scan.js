@@ -375,9 +375,9 @@ module.exports = async (req, res) => {
   const useLive = q.live !== '0';
   const maxDrift = +(q.drift || 0.5);
   const top = q.top !== undefined ? +q.top : +(process.env.TOP_PAIRS || 150);
-  const maxAlerts = +(q.maxalerts || 20);
+  const maxAlerts = +(q.maxalerts || 10);
   const maxOut = +(q.maxout || 10);
-  const volX = q.vol === '0' ? 0 : +(q.volx || 1.0);
+  const volX = q.vol === '0' ? 0 : +(q.volx || 1.1);
   const useHtf = q.htf !== '0';
   const HTF_MAP = { '5m': '15m', '15m': '1h', '30m': '1h', '1h': '4h', '2h': '4h', '4h': '1d' };
   const htfInt = q.htfint || HTF_MAP[interval];
@@ -398,7 +398,7 @@ module.exports = async (req, res) => {
   const tick = {}; // 24h volume (ranking/filter) + last price (live check) in one call
   try { (await getJSON(`${BASE}/fapi/v1/ticker/24hr`)).forEach(t => { tick[t.symbol] = { price: +t.lastPrice, vol: +t.quoteVolume }; }); } catch (e) {}
   const haveTick = Object.keys(tick).length > 0;
-  const minVol = +(q.minvol || process.env.MIN_VOL_USDT || 0);
+  const minVol = +(q.minvol || process.env.MIN_VOL_USDT || 1500000);
   if (minVol && haveTick) pairs = pairs.filter(x => (tick[x] ? tick[x].vol : 0) >= minVol);
   const listed = pairs.length;
   if (!explicit && top > 0 && haveTick) pairs = pairs.sort((a, b) => (tick[b] ? tick[b].vol : 0) - (tick[a] ? tick[a].vol : 0)).slice(0, top);
