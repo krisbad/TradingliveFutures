@@ -1,7 +1,7 @@
 // Short-timeframe signal scanner + result tracker for Binance USDT-M perpetual futures (Vercel Function).
 // Closed candles only. LONG: close crosses ABOVE SMA20 (and is above SMA50). SHORT: the mirror image.
 // Stop = 2x ATR14. TP1/2/3 = 1R/2R/3R. Sends a formatted IMAGE CARD + caption for every entry and every
-// outcome (TP1/TP2/TP3/stop hit), found by replaying recent candles - no database needed.
+// outcome is(TP1/TP2/TP3/stop hit), found by replaying recent candles - no database needed.
 // Env vars: TG_TOKEN, TG_CHAT_ID, CRON_SECRET, DISCORD_WEBHOOK (optional), LEVERAGE (optional, ROI display),
 //           PAIRS (optional: unset/ALL = scan the top pairs by volume, or a comma list), TOP_PAIRS, MIN_VOL_USDT (optional)
 // SELF-LEARNING: every closed trade is logged to Redis (tl:*). Before each alert the bot checks its own history and skips a side / coin
