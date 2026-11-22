@@ -1,4 +1,4 @@
-hi// Short-timeframe signal scanner + result tracker for Binance USDT-M perpetual futures (Vercel Function).
+// Short-timeframe signal scanner + result tracker for Binance USDT-M perpetual futures (Vercel Function).
 // Closed candles only. LONG: close crosses ABOVE SMA20 (and is above SMA50). SHORT: the mirror image.
 // Stop = 2x ATR14. TP1/2/3 = 1R/2R/3R. Sends a formatted IMAGE CARD + caption for every entry and every
 // outcome (TP1/TP2/TP3/stop hit), found by replaying recent candles - no database needed.
