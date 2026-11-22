@@ -591,7 +591,16 @@ module.exports = async (req, res) => {
     totalR: wins * 3 - losses, // TP3 = +3R, stop = -1R, before fees
     open: ok.flatMap(x => x.trades).filter(t => t.status === 'OPEN').length,
   };
-
+// long vs short breakdown
+const bySide = (s) => {
+  const c = closed.filter(t => t.side === s);
+  const w = c.filter(t => t.status === 'TP3').length, l = c.length - w;
+  return { closed: c.length, wins: w, losses: l,
+    winRate: c.length ? +(w / c.length * 100).toFixed(1) + '%' : 'n/a',
+    totalR: w * 3 - l };
+};
+stats.long = bySide('LONG');
+stats.short = bySide('SHORT');
   // ---------- daily report (call with &report=daily, e.g. cron at 00:00 UTC) ----------
   if (q.report === 'daily') {
     if (!HAS_REDIS) return res.status(200).json({ error: 'daily report needs Upstash Redis (to know which entries were posted)' });
