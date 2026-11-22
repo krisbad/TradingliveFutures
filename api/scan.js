@@ -1,37 +1,18 @@
-Here is the complete, corrected scan.js file.
-
-I have restored the entire file structure, fixed the background image layering so your artwork won't wash out the text, and applied all the logic patches (25x leverage, Stop-Loss zone fix, Time-Stop reporting fix, and API timeouts).
-
-⚠️ IMPORTANT: I have left the BG_IMG variable at the very bottom as 'data:image/jpeg;base64,...'. You must copy and paste your original massive Base64 string from your old file into that spot, otherwise the background image won't show up.
-
-```javascript
 // Short-timeframe signal scanner + result tracker for Binance USDT-M perpetual futures (Vercel Function).
-// Closed candles only. LONG: close crosses ABOVE SMA20 (and is above SMA50). SHORT: the mirror image.
-// Stop = 2x ATR14. TP1/2/3 = 1R/2R/3R. Sends a formatted IMAGE CARD + caption for every entry and every
-// outcome (TP1/TP2/TP3/stop hit), found by replaying recent candles - no database needed.
-// Env vars: TG_TOKEN, TG_CHAT_ID, CRON_SECRET, DISCORD_WEBHOOK (optional), LEVERAGE (optional, ROI display),
-//           PAIRS (optional: unset/ALL = scan the top pairs by volume, or a comma list), TOP_PAIRS, MIN_VOL_USDT (optional)
-// SELF-LEARNING: every closed trade is logged to Redis (tl:*). Before each alert the bot checks its own history and skips a side / coin
-//   whose rolling R is negative (min 30 trades per side, 8 per coin). Rules reverse automatically when results recover. learn=0 turns it off.
-// Stats: add &perCoin=1 (per-coin worst/best, &mintrades=3) and see 'bySide' / 'log' in the JSON.
-// Daily report: call /api/scan?interval=15m&report=daily (cron 00:00 UTC); add &dry=1 to preview, &hours=24 to change the window.
-// Query params: interval=15m|30m|1h|2h|4h (default 1h), top=<n> (default 100, 0 = every pair), minvol=<24h USDT vol>,
-//               pairs=A,B,C, maxalerts=<n, default 5>, maxout=<n, default 5>, lev=<x>, risk=<%>, window=<min>,
-//               trend=0, live=0, drift=<%>, dry=1, all=1, test=1,
-//               htf=0 (higher-timeframe filter off), htfint=1h|4h|1d (default 1h for 15m, 4h for 1h), vol=0 (volume filter off), volx=<x avg, default 1.5>
-
 const BASE = 'https://fapi.binance.com';
-let MIN_STOP_PCT = 0.6;    // Increased to 0.6% to ensure it stays outside the 0.4% entry zone
-let MAX_STOP_PCT = 3;      // max stop distance in % of entry (override: &maxstop=<%>, 0 = off)
-let TIME_STOP_BARS = 12;   // close a trade that has not reached TP1 after this many candles (15m x 12 = 3h). &timestop=<bars>, 0 = off
+let MIN_STOP_PCT = 0.6;    
+let MAX_STOP_PCT = 3;      
+let TIME_STOP_BARS = 12;   
 
-// ---- Upstash Redis (REST): remembers which entries were REALLY sent, so results are only posted for those ----
+// SAFE MODE: Image background disabled to prevent crashes. 
+// Change to true ONLY if you have pasted your Base64 image at the bottom.
+let BG_ON = false;         
+
 const R_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const R_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 const HAS_REDIS = !!(R_URL && R_TOKEN);
 const TTL = 14 * 24 * 3600;
 
-// Safe fetch with timeout to prevent worker hangs
 const fetchWithTimeout = (url, opts = {}) => {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), 8000);
@@ -47,15 +28,14 @@ async function redis(cmds) {
   return (await r.json()).map(x => x.result);
 }
 
-// ---- Self-learning trade log (Redis): one record per closed trade, keyed so repeated scans never double count ----
 const TL_TTL = 90 * 24 * 3600;
 const MIN_SIDE_TRADES = 30, MIN_COIN_TRADES = 8;
-const tradeR = (t) => { // realised R: best target reached (TP1 then stop still counts as a win at that TP), else -1 for stop
+const tradeR = (t) => {
   const tp = t.events.filter(e => /^TP\d$/.test(e.type)).map(e => +e.type.slice(2));
   const best = tp.length ? Math.max(...tp) : 0;
   if (best > 0) return best;
   if (t.status === 'SL') return -1;
-  if (t.status === 'TS') { const ts = t.events.find(e => e.type === 'TS'); return ts ? ts.r : 0; } // time stop: realised R at exit
+  if (t.status === 'TS') { const ts = t.events.find(e => e.type === 'TS'); return ts ? ts.r : 0; }
   return null;
 };
 const volBucket = (v) => v >= 5e8 ? 'huge' : v >= 1e8 ? 'large' : v >= 2e7 ? 'mid' : 'small';
@@ -96,19 +76,15 @@ function summarise(list) {
 }
 
 function buildLearning(log) {
-  // 14-day rolling window: allows the bot to unblock coins/sides if the market regime changes
   const cutoff = Date.now() - 14 * 24 * 3600 * 1000;
   const recentLog = log.filter(x => x.t >= cutoff);
-
   const sides = { LONG: summarise(recentLog.filter(x => x.side === 'LONG')), SHORT: summarise(recentLog.filter(x => x.side === 'SHORT')) };
   const blockSide = {}, blockCoin = {};
   for (const s of ['LONG', 'SHORT']) if (sides[s].trades >= MIN_SIDE_TRADES && sides[s].avgR < 0) blockSide[s] = sides[s];
-  
   const bySym = {};
   recentLog.forEach(x => (bySym[x.sym] = bySym[x.sym] || []).push(x));
   const coins = Object.entries(bySym).map(([sym, l]) => ({ sym, ...summarise(l) }));
   coins.forEach(c => { if (c.trades >= MIN_COIN_TRADES && c.avgR < -0.25) blockCoin[c.sym] = c; });
-  
   const bucket = {};
   ['small', 'mid', 'large', 'huge'].forEach(b => { bucket[b] = summarise(recentLog.filter(x => volBucket(x.vol) === b)); });
   return { sides, blockSide, blockCoin, coins, bucket };
@@ -142,7 +118,6 @@ function dur(ms) {
   return [d ? d + 'd' : '', h ? h + 'h' : '', mm ? mm + 'm' : ''].filter(Boolean).join(' ') || '0m';
 }
 
-// ---------------------------------------------------------------- strategy
 function signalAt(h, l, c, i, useTrend, v, volX) {
   if (i < 50) return null;
   const smaNow = sma(c, 20, i), smaPrev = sma(c, 20, i - 1);
@@ -163,10 +138,8 @@ function signalAt(h, l, c, i, useTrend, v, volX) {
   const dir = side === 'LONG' ? 1 : -1, entry = c[i];
   let risk = 2 * a;
   
-  // HARD FIX: Ensures the stop is mathematically OUTSIDE the 0.4% entry zone (KOUSDT bug fix)
   const minRisk = entry * 0.006; 
   if (risk < minRisk) risk = minRisk;
-  
   if (MIN_STOP_PCT > 0 && risk / entry * 100 < MIN_STOP_PCT) risk = entry * MIN_STOP_PCT / 100;
   
   if (MAX_STOP_PCT > 0 && risk / entry * 100 > MAX_STOP_PCT) 
@@ -194,7 +167,7 @@ function buildHtf(raw, label) {
 function analyse(sym, raw, useTrend, volX, htf, btc) {
   const k = raw.slice(0, -1); 
   if (k.length < 60) return null;
-  const h = k.map(x => +x[2]), l = k.map(x => +x[3]), c = k.map(x => +x[4]), ct = k.map(x => x[6]);
+  const h = k.map(x => +x[2]), l = k.map(x => +x[3]), c = k.map(x => +x[4]), ct = k.map(x => +x[6]);
   const ohlc = k.map(x => [+x[1], +x[2], +x[3], +x[4], x[6]]); 
   const vols = k.map(x => +x[5]);
   const n = c.length - 1;
@@ -242,7 +215,6 @@ function analyse(sym, raw, useTrend, volX, htf, btc) {
   return { sym, trades, entry, filtered, ohlc, n };
 }
 
-// ---------------------------------------------------------------- image card (satori + resvg-js)
 const C = { bg: 'linear-gradient(160deg,#0a0e17 0%,#140b15 100%)', panel: 'rgba(255,255,255,0.055)', green: '#22c55e', red: '#ef4444', mute: '#8b93a7', white: '#f3f5f9', soft: '#cbd5e1' };
 const el = (type, style, children) => ({ type, props: { style: { display: 'flex', ...style }, children } });
 const node = (type, props) => ({ type, props });
@@ -316,12 +288,10 @@ function chartSvg(ohlc, from, to, levels, markIdx, W, H, extra) {
   return el('div', { position: 'relative', width: W, height: H }, [node('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, children: kids }), ...over]);
 }
 
-let BG_ON = true;         
 function bgLayers(H) {   
   if (!BG_ON || typeof BG_IMG === 'undefined' || !BG_IMG) return [];
   return [
     { type: 'img', props: { src: BG_IMG, width: 900, height: 782, style: { position: 'absolute', left: 0, top: 0, width: 900, height: 782 } } },
-    // RESTORED GRADIENT: This darkens the image so the text/candles are perfectly readable
     el('div', { position: 'absolute', left: 0, top: 0, width: 900, height: H, background: 'linear-gradient(180deg, rgba(8,10,18,0.40) 0%, rgba(8,10,18,0.55) 30%, rgba(10,14,23,0.97) 60%, #0a0e17 100%)' }, ''),
   ];
 }
@@ -376,7 +346,7 @@ async function renderPng(tree) {
     const satori = (await import('satori')).default;
     const { Resvg } = await import('@resvg/resvg-js');
     const fonts = loadFonts();
-    if (!fonts) throw new Error('fonts not found (is @fontsource/inter installed?)');
+    if (!fonts) throw new Error('fonts not found');
     const svg = await satori(tree, { width: 900, height: tree.props.style.height, fonts });
     return Buffer.from(new Resvg(svg, { fitTo: { mode: 'width', value: 900 } }).render().asPng());
   } catch (e) { lastImageError = String(e && e.message || e); return null; }
@@ -399,10 +369,9 @@ function levelLines(t, hitType) {
   ];
 }
 
-// ---------------------------------------------------------------- messages
 function entryCard(x, ohlc, n, interval, useTrend) {
   const stopPct = x.risk / x.entry * 100;
-  const maxLev = Math.max(1, Math.min(25, Math.floor(25 / stopPct))); // 25x Leverage cap
+  const maxLev = Math.max(1, Math.min(25, Math.floor(25 / stopPct))); 
   const marginRisk = Math.min(25, (stopPct * maxLev)).toFixed(1);
   
   const tree = cardTree({
@@ -464,7 +433,6 @@ function outcomeCard(t, e, ohlc, n, interval, lev, useTrend) {
   return { tree, caption };
 }
 
-// ---------------------------------------------------------------- daily report card
 function reportCard(rep, dateLabel) {
   const W = 900;
   const groups = [
@@ -532,8 +500,8 @@ function buildReport(trades, interval) {
     else if (t.status === 'SL') rep.sl.push(t);
     else if (t.status === 'TS') {
       const ts = t.events.find(e => e.type === 'TS');
-      if (ts && ts.r > 0) rep.tp1.push(t); // Profitable time-stops count as a win
-      else rep.sl.push(t); // Losing time-stops count as a loss
+      if (ts && ts.r > 0) rep.tp1.push(t); 
+      else rep.sl.push(t); 
     } else rep.openList.push(t);
   }
   rep.total = trades.length;
@@ -541,8 +509,6 @@ function buildReport(trades, interval) {
   rep.losses = rep.sl.length;
   rep.open = rep.openList.length;
   rep.winRate = rep.wins + rep.losses ? (rep.wins / (rep.wins + rep.losses) * 100).toFixed(0) + '%' : 'n/a';
-  
-  // Accurate R calculation including partial time-stop profits
   rep.totalR = [...rep.tp1, ...rep.tp2, ...rep.tp3, ...rep.sl].reduce((sum, t) => sum + (tradeR(t) || 0), 0);
   rep.totalR = +rep.totalR.toFixed(1);
   return rep;
@@ -563,7 +529,6 @@ function reportCaption(rep, dateLabel) {
 <i>Theoretical results, no fees/slippage. TP1 then stop counts as a win.</i>`;
 }
 
-// ---------------------------------------------------------------- delivery
 const toMd = (s) => s.replace(/<b>(.*?)<\/b>/g, '**$1**').replace(/<[^>]+>/g, '');
 async function deliver(caption, png, replyTo) {
   const out = [];
@@ -617,7 +582,6 @@ async function deliver(caption, png, replyTo) {
   return { via: out, ok: (hasTg ? tgOk : true) && (hasDc ? dcOk : true), msgId };
 }
 
-// ---------------------------------------------------------------- handler
 module.exports = async (req, res) => {
   const secret = process.env.CRON_SECRET;
   if (!secret) return res.status(500).json({ error: 'Set CRON_SECRET in Vercel env vars' });
@@ -638,7 +602,6 @@ module.exports = async (req, res) => {
   const windowMin = parseFloatSafe(q.window, parseFloatSafe(process.env.SCAN_WINDOW_MIN, Math.min(10, barMin - 1)));
   const risk = parseFloatSafe(q.risk, parseFloatSafe(process.env.RISK_PCT, 1));
   
-  // DEFAULT LEVERAGE IS 25X
   const lev = parseFloatSafe(q.lev, parseFloatSafe(process.env.LEVERAGE, 25)); 
   
   const dry = q.dry === '1';
@@ -658,7 +621,6 @@ module.exports = async (req, res) => {
   const HTF_MAP = { '5m': '15m', '15m': '1h', '30m': '1h', '1h': '4h', '2h': '4h', '4h': '1d' };
   const htfInt = q.htfint || HTF_MAP[interval];
 
-  // ---------- pair list ----------
   const envPairs = (q.pairs || process.env.PAIRS || '').trim().toUpperCase();
   const explicit = !!envPairs && envPairs !== 'ALL';
   let pairs;
@@ -684,7 +646,6 @@ module.exports = async (req, res) => {
     try { const rb = await fetchWithTimeout(`${BASE}/fapi/v1/klines?symbol=BTCUSDT&interval=${htfInt}&limit=200`); if (rb.ok) btcTrend = buildHtf(await rb.json(), htfInt); } catch (e) {}
   }
 
-  // ---------- fetch + analyse with limited concurrency ----------
   const deadline = Date.now() + TIME_BUDGET_MS;
   const results = [];
   let next = 0;
@@ -714,7 +675,6 @@ module.exports = async (req, res) => {
   const now = Date.now();
   const all = q.all === '1';
 
-  // ---------- self-learning ----------
   const useLearn = q.learn !== '0';
   let learning = null, logged = 0, logSize = 0;
   if (HAS_REDIS && !dry) {
@@ -724,7 +684,6 @@ module.exports = async (req, res) => {
     try { const log = await loadTradeLog(); logSize = log.length; learning = buildLearning(log); } catch (e) { redisErr = String(e.message || e); }
   }
 
-  // ---------- new entries ----------
   const skipped = ok.filter(x => x.filtered).map(x => `${x.sym}: ${x.filtered}`);
   const byRes = new Map(ok.map(x => [x.sym, x]));
   const fresh = ok.map(x => x.entry).filter(e => e && (all || now - e.closeTime < windowMin * 60000));
@@ -757,7 +716,6 @@ module.exports = async (req, res) => {
   const notSent = alerts.slice(maxAlerts).map(x => `${x.sym} ${x.side}`);
   alerts = alerts.slice(0, maxAlerts);
 
-  // ---------- outcomes of earlier signals ----------
   const forceAny = q.outcomes === 'any'; 
   const trades = ok.flatMap(x => x.trades);
   const catchupMin = parseFloatSafe(q.catchup, 360);
@@ -784,7 +742,6 @@ module.exports = async (req, res) => {
   }
   const outAlerts = outcomes;
 
-  // ---------- backtest stats ----------
   const closed = ok.flatMap(x => x.trades).filter(t => t.status !== 'OPEN' || t.events.some(e => /^TP\d$/.test(e.type)));
   const scored = (list) => {
     const rs = list.map(tradeR).filter(r => r !== null);
@@ -796,7 +753,6 @@ module.exports = async (req, res) => {
   stats.long = scored(closed.filter(t => t.side === 'LONG'));
   stats.short = scored(closed.filter(t => t.side === 'SHORT'));
 
-  // ---------- per-coin breakdown ----------
   let perCoin = null;
   if (q.perCoin === '1' || q.percoin === '1') {
     const minT = parseIntSafe(q.mintrades, 3);
@@ -812,7 +768,6 @@ module.exports = async (req, res) => {
     perCoin = { mintrades: minT, ...rank(closed), shorts: rank(closed.filter(t => t.side === 'SHORT')), longs: rank(closed.filter(t => t.side === 'LONG')) };
   }
 
-  // ---------- daily report ----------
   if (q.report === 'daily') {
     if (!HAS_REDIS) return res.status(200).json({ error: 'daily report needs Upstash Redis (to know which entries were posted)' });
     const hours = parseFloatSafe(q.hours, 24);
@@ -833,7 +788,6 @@ module.exports = async (req, res) => {
     return res.status(200).json({ report: dry ? 'dry run (not sent)' : 'nothing posted in window', total: rep.total, wins: rep.wins, losses: rep.losses, open: rep.open, totalR: rep.totalR, tp3: rep.tp3.map(t => t.sym), tp2: rep.tp2.map(t => t.sym), tp1: rep.tp1.map(t => t.sym), sl: rep.sl.map(t => t.sym) });
   }
 
-  // ---------- send ----------
   const sent = [];
   if (!dry) {
     for (const x of alerts) {
@@ -889,7 +843,5 @@ module.exports = async (req, res) => {
 
 module.exports.__test = { cardTree, entryCard, outcomeCard, renderPng, analyse };
 
-// IMPORTANT: Paste your original massive base64 string here. 
-// The gradient overlay above is fixed, so it will look perfect once you put your image back.
-const BG_IMG = 'data:image/jpeg;base64,...'; 
-```
+// Paste your Base64 string here if you want the background image back.
+const BG_IMG = ''; 
