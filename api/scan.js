@@ -558,7 +558,7 @@ module.exports = async (req, res) => {
     signals: alerts.map(x => `${x.sym} ${x.side}`),
     outcomes: sent.filter(x => x.type !== 'entry').map(x => `${x.sym} ${x.type}`),
     dedupe: HAS_REDIS ? 'redis' : 'OFF - add Upstash Redis; results disabled', redisErr,
-    skipped, notSent, statsperCoin, sent, imageError: lastImageError,
+    skipped, notSent, stats, perCoin, sent, imageError: lastImageError,
     errors: errors.slice(0, 20), errorCount: errors.length,
   });
 };
