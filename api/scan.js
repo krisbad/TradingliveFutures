@@ -446,6 +446,7 @@ module.exports = async (req, res) => {
   let alerts = fresh.filter(x => !useLive || x.drift <= maxDrift);
   fresh.filter(x => !alerts.includes(x)).forEach(x => skipped.push(`${x.sym}: price moved ${x.drift.toFixed(2)}% from entry`));
   alerts.sort((a, b) => b.vol - a.vol); // most liquid first
+  let redisErr= null;
   // Drop setups already sent BEFORE applying the cap, so old setups never use up the slots.
   if (HAS_REDIS && !dry && alerts.length) {
     try {
@@ -464,7 +465,7 @@ module.exports = async (req, res) => {
   const forceAny = q.outcomes === 'any'; // old behaviour, not recommended
   const trades = ok.flatMap(x => x.trades);
   const catchupMin = +(q.catchup || 360);
-  let outcomes = [], redisErr = null;
+  let outcomes = [];
   if (HAS_REDIS) {
     const cand = [];
     for (const t of trades) for (const e of t.events) if (all || now - e.time < catchupMin * 60000) cand.push({ t, e });
