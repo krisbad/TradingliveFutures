@@ -559,7 +559,7 @@ module.exports = async (req, res) => {
     outcomes: sent.filter(x => x.type !== 'entry').map(x => `${x.sym} ${x.type}`),
     dedupe: HAS_REDIS ? 'redis' : 'OFF - add Upstash Redis; results disabled', redisErr,
     skipped, notSent, statsperCoin, sent, imageError: lastImageError,
-    errors: errors.slice(0, 20)r, errorCount: errors.length,
+    errors: errors.slice(0, 20), errorCount: errors.length,
   });
 };
 
