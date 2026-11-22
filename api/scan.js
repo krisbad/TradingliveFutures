@@ -28,7 +28,7 @@ async function redis(cmds) {
 }
 const INTERVAL_MIN = { '5m': 5, '15m': 15, '30m': 30, '1h': 60, '2h': 120, '4h': 240 };
 const CONCURRENCY = 20;          // parallel kline requests
-const TIME_BUDGET_MS = 40000;    // stop fetching new pairs after this, so the function never times out
+const TIME_BUDGET_MS = 20000;    // stop fetching new pairs after this, so the function never times out
 const SEND_GAP_MS = 1000;        // Telegram allows ~1 msg/sec to one chat
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 async function getJSON(url) {
