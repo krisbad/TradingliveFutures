@@ -496,7 +496,21 @@ module.exports = async (req, res) => {
     totalR: wins * 3 - losses, // TP3 = +3R, stop = -1R, before fees
     open: ok.flatMap(x => x.trades).filter(t => t.status === 'OPEN').length,
   };
-
+  // ---------- per-coin breakdown (same R rules as stats: TP3 = +3R, stop = -1R) ----------
+  const minTrades = +(q.mintrades || 3);
+  const bySym = {};
+  for (const t of closed) {
+    const r = t.status === 'TP3' ? 3 : -1;
+    const s = bySym[t.sym] || (bySym[t.sym] = { sym: t.sym, trades: 0, wins: 0, totalR: 0 });
+    s.trades++; if (r > 0) s.wins++; s.totalR += r;
+  }
+  const coinRows = Object.values(bySym).filter(s => s.trades >= minTrades).sort((a, b) => a.totalR - b.totalR);
+  const line = (s) => `${s.sym}: ${sgn(s.totalR, 0)}R (${s.trades} trades, ${Math.round(s.wins / s.trades * 100)}% wins)`;
+  const perCoin = {
+    minTrades, coinsCounted: coinRows.length,
+    worst: coinRows.slice(0, 10).map(line),
+    best: coinRows.slice(-10).reverse().map(line),
+  };
   // ---------- send ----------
   const sent = [];
   if (!dry) {
@@ -544,8 +558,8 @@ module.exports = async (req, res) => {
     signals: alerts.map(x => `${x.sym} ${x.side}`),
     outcomes: sent.filter(x => x.type !== 'entry').map(x => `${x.sym} ${x.type}`),
     dedupe: HAS_REDIS ? 'redis' : 'OFF - add Upstash Redis; results disabled', redisErr,
-    skipped, notSent, stats, sent, imageError: lastImageError,
-    errors: errors.slice(0, 20), errorCount: errors.length,
+    skipped, notSent, statsperCoin, sent, imageError: lastImageError,
+    errors: errors.slice(0, 20)r, errorCount: errors.length,
   });
 };
 
