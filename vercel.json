@@ -1,0 +1,17 @@
+{
+  "regions": ["lhr1"],
+  "crons": [
+    {
+      "path": "/api/intraday?interval=15m&top=150&minvol=20000000&adxmin=20&adxrise=1&di=1&diadx=20",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/intraday?interval=30m&top=150&minvol=20000000&adxmin=20&adxrise=1&di=1&diadx=20",
+      "schedule": "*/30 * * * *"
+    },
+    {
+      "path": "/api/daily",
+      "schedule": "5 0 * * *"
+    }
+  ]
+}
