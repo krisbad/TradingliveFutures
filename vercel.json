@@ -1,0 +1,16 @@
+{
+  "regions": [
+    "lhr1"
+  ],
+  "functions": {
+    "api/*.js": {
+      "includeFiles": "node_modules/@fontsource/inter/files/inter-latin-{400,700,800}-normal.woff"
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/daily",
+      "schedule": "5 0 * * *"
+    }
+  ]
+}
