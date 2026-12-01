@@ -72,7 +72,7 @@ const SIDE_WINDOW = 300, COIN_WINDOW = 30;                 // rolling window = n
 const BUCKET_MS = 4 * 3600 * 1000, Z_PAUSE = 1.0;          // trades opened in the same 4h window share one market: they count as ONE cluster
 const MIN_SIDE_BUCKETS = 6, MIN_COIN_BUCKETS = 3;       // was 12: a 300-trade side window often spans only ~9 four-hour clusters, so the side never paused
 const FEW_BUCKETS = 12;                                  // below this many clusters the pause test is stricter (2 SE instead of 1)
-const DEF_PAUSE_SINCE = Date.parse('2026-11-25T00:00:00Z'); // rules version cutoff (ADX/DI gates + BTC filters): side/coin pauses judge only trades opened since then
+const DEF_PAUSE_SINCE = Date.parse('2026-11-29T00:00:00Z'); // rules version cutoff (ADX/DI gates + BTC filters): side/coin pauses judge only trades opened since then
 let PAUSE_SINCE = DEF_PAUSE_SINCE;                       // &since=<ISO date or ms>, 0 = use the whole log (old behaviour). Affects pauses only, not model training
 const DEF_FEE = 0.14, DEF_MIN_EV = 0.1, DEF_MODEL_MIN = 200;
 let FEE_PCT = DEF_FEE;              // round trip cost, % of notional: 2 x 0.05% taker + ~0.04% slippage (&fee=<%>)
