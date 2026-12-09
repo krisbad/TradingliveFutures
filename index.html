@@ -4122,7 +4122,9 @@
         async function loadScan() {
           $('scanStatus').textContent = 'Scanning ' + scanTf + ' candles…';
           try {
-            const r = await fetch('/api/scan?interval=' + scanTf + '&dry=1'); const j = await r.json();
+            const r = await fetch('/api/scan?interval=' + scanTf + '&dry=1');
+            let j = null; try { j = await r.json(); } catch (e) {}
+            if (!r.ok || !j || j.error) { $('scanStatus').textContent = 'Scan failed: ' + ((j && j.error) || ('HTTP ' + r.status)) + '. Tap ↻ to retry.'; return; }
             $('scanStatus').textContent = 'Scanned ' + j.scanned + ' of ' + j.listed + ' coins on ' + j.interval + ', ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             render(j);
           } catch (e) { $('scanStatus').textContent = 'Scan failed. Check /api/scan is deployed, then tap ↻.'; }

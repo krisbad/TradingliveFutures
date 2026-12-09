@@ -14,7 +14,7 @@
 // Stop rule: &stopmove=1 (default) stop -> entry after TP1, -> TP1 after TP2 | 2 = stop -> entry after TP1 only | 0 = stop never moves (old behaviour).
 //   Trades logged BEFORE this rule keep their old scores; new trades are scored with the rule in force.
 // Query params: interval=15m|30m|1h|2h|4h (default 1h), top=<n> (default 100, 0 = every pair), minvol=<24h USDT vol>,
-//               pairs=A,B,C, maxalerts=<n, default 5>, maxout=<n, default 5>, lev=<x>, risk=<%>, window=<min>,
+//               pairs=A,B,C, maxalerts=<n, default 20>, maxout=<n, default 10>, lev=<x>, risk=<%>, window=<min>,
 //               trend=0, live=0, drift=<%>, dry=1, all=1, test=1,
 //               htf=0 (higher-timeframe filter off), htfint=1h|4h|1d (default 1h for 15m, 4h for 30m and 1h), htfstrict=0 (HTF = close vs SMA50 only, no SMA50 slope check), vol=0 (volume filter off), volx=<x avg, default 1.1>
 //               adxmin=<n> (SMA20-cross ADX floor, default 20, 0 = off), adxdir=0 (turn off the +DI/-DI direction check)
@@ -122,7 +122,12 @@ function tradeRs(t) { // gross R under each scoring rule; null while the trade i
   if (t.status === 'SL' && lastE && lastE.tsp) return { rs: lastE.r, rh: lastE.r, rb: lastE.r }; // stop locked by the time-stop grace: counts its real R
   const b = bestTp(t), tp3 = t.status === 'TP3';
   const m = t.tp3R || 3; // TP3 distance in R (3 unless the measured-move target replaced it)
-  return { rs: tp3 ? (3 + m) / 3 : slScale(b), rh: tp3 ? m : slHold(b), rb: b > 0 ? (b === 3 ? m : b) : -1 };
+  // stopped: 1/3 booked at each TP reached, the rest closed at the stop's real R (same as slScale/slHold for the normal stop levels,
+  // but also right when the stop sat at the +0.3R time-stop lock)
+  const sr = t.status === 'SL' && lastE && typeof lastE.r === 'number' ? lastE.r : null;
+  const rs = tp3 ? (3 + m) / 3 : sr !== null ? b * (b + 1) / 6 + (3 - b) / 3 * sr : slScale(b);
+  const rh = tp3 ? m : sr !== null ? sr : slHold(b);
+  return { rs, rh, rb: b > 0 ? (b === 3 ? m : b) : -1 };
 }
 const tradeCost = (t) => FEE_PCT / (t.risk / t.entry * 100);   // costs in R: a 0.5% stop makes 0.14% costs = 0.28R
 const tradeR = (t) => { const r = tradeRs(t); return r ? r[R_KEY] - tradeCost(t) : null; }; // net R in the chosen mode, null until finished
@@ -399,7 +404,8 @@ function learnLine(learning, modelObj) { // short block under the daily report
   if (!learning) return '';
   const p = modelObj && modelObj.pub, s = learning.sides;
   const paused = [...Object.keys(learning.blockSide), ...Object.keys(learning.blockCoin).map(c => c.replace('USDT', ''))];
-  return `\n\n🧠 <b>Model ${p && p.active ? 'ON' : 'shadow'}</b> · ${p ? p.n : 0} trades${p && p.auc ? ' · AUC ' + p.auc : ''}\nLONG ${sgn(s.LONG.avgR)}R · SHORT ${sgn(s.SHORT.avgR)}R avg${paused.length ? '\n⏸ Paused: ' + paused.join(', ') : ''}`;
+  const rr = (x) => typeof x === 'number' ? sgn(x) + 'R' : 'n/a'; // avgR is null when a side has no trades yet
+  return `\n\n🧠 <b>Model ${p && p.active ? 'ON' : 'shadow'}</b> · ${p ? p.n : 0} trades${p && p.auc ? ' · AUC ' + p.auc : ''}\nLONG ${rr(s.LONG.avgR)} · SHORT ${rr(s.SHORT.avgR)} avg${paused.length ? '\n⏸ Paused: ' + paused.join(', ') : ''}`;
 }
 
 // Entry features saved with every trade (raw; toX() transforms them, so the transform can change without invalidating the log).
@@ -687,7 +693,7 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
     if (!s && DI_SIGNAL) s = diSignalAt(h, l, c, i, dm, useTrend);
     if ((!s || !s.side) && (NR.LONG.retest || NR.SHORT.retest)) for (const sd of ['LONG', 'SHORT']) { const rt = retestSignalAt(sd, h, l, c, op, i); if (rt && (rt.side || !s)) { s = rt; if (rt.side) break; } } // break-and-retest long: only fills candles with no other signal // DI cross only fills candles with no SMA20 signal
     if (!s) continue;
-    if (btcMom && sym !== 'BTCUSDT') { // BTC shock guards: a sudden Bitcoin bounce squeezes shorts, a Bitcoin volatility spike whipsaws both sides
+    if (btcMom && sym !== 'BTCUSDT' && s.side) { // BTC shock guards (skipped for an already-filtered setup, so its real reason is kept): a sudden Bitcoin bounce squeezes shorts, a Bitcoin volatility spike whipsaws both sides
       const m = btcMom.stateAt(ct[i]);
       if (m) {
         if (BTC_VOL_X > 0 && m.volX !== null && m.volX >= BTC_VOL_X) {
@@ -760,7 +766,7 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
           t.runnerMaxR = +Math.min(Math.max(5, t.tp3R || 3), mx).toFixed(2);
           break;
         }
-        if (STOP_MOVE > 0) curStop = STOP_MOVE === 1 && tp >= 2 ? t.tp1 : t.entry; // from the NEXT candle on (a candle that touches a target and the new stop counts the stop)
+        if (STOP_MOVE > 0) { const ns = STOP_MOVE === 1 && tp >= 2 ? t.tp1 : t.entry; if (long ? ns > curStop : ns < curStop) curStop = ns; } // only ever tighten (a time-stop lock at +0.3R must not drop back to entry); from the NEXT candle on (a candle that touches a target and the new stop counts the stop)
       }
     }
     if (FORMING_STOP && t.status === 'OPEN' && Number.isFinite(fHi) && Number.isFinite(fLo) && (long ? fLo <= curStop : fHi >= curStop)) {
@@ -1025,18 +1031,18 @@ function outcomeCard(t, e, ohlc, n, interval, lev, useTrend) {
   const stopPct = t.risk / t.entry * 100;
   const prot = e.type === 'SL' && e.r >= 0; // stop that had already been moved up: profit protected, not a loss
   const win = e.type.startsWith('TP') || (e.type === 'TS' && e.r > 0) || prot;
-  const title = e.type === 'TS' ? 'TIME STOP' : e.type === 'SL' ? (prot ? (e.r > 0 ? 'STOP HIT AT TP1' : 'STOPPED AT BREAKEVEN') : 'STOP LOSS HIT') : e.type === 'TP3' ? 'FINAL TP3 HIT' : `${e.type} HIT`;
-  const head = e.type === 'TS' ? '⏱️ TIME STOP — closed, no TP1 in time' : e.type === 'SL' ? (prot ? (e.r > 0 ? '🛡️ STOP HIT AT TP1 — profit protected' : '🟰 STOPPED AT BREAKEVEN — profit already booked') : '🛑 STOP LOSS HIT') : e.type === 'TP3' ? '🎯 TP3 FINAL TARGET HIT' : `✅ ${e.type} HIT`;
+  const title = e.type === 'TS' ? 'TIME STOP' : e.type === 'SL' ? (prot ? (e.r >= 0.99 ? 'STOP HIT AT TP1' : e.r > 0 ? 'PROTECTED STOP HIT' : 'STOPPED AT BREAKEVEN') : 'STOP LOSS HIT') : e.type === 'TP3' ? 'FINAL TP3 HIT' : `${e.type} HIT`;
+  const head = e.type === 'TS' ? '⏱️ TIME STOP — closed, no TP1 in time' : e.type === 'SL' ? (prot ? (e.r >= 0.99 ? '🛡️ STOP HIT AT TP1 — profit protected' : e.r > 0 ? '🛡️ PROTECTED STOP HIT — closed in profit' : '🟰 STOPPED AT BREAKEVEN — profit already booked') : '🛑 STOP LOSS HIT') : e.type === 'TP3' ? '🎯 TP3 FINAL TARGET HIT' : `✅ ${e.type} HIT`;
   const held = dur(e.time - t.closeTime);
   const priorTp = Math.max(0, ...t.events.filter(v => /^TP\d$/.test(v.type) && v.time <= e.time && v !== e).map(v => +v.type.slice(2)));
   const kTp = /^TP\d$/.test(e.type) ? +e.type.slice(2) : 0;
   const bTp = Math.max(kTp, priorTp);
   // realistic result if 1/3 of the position is closed at each target and the stop stays put
-  const booked = e.type === 'TS' || e.tsp ? e.r : e.type === 'SL' ? slScale(bTp) : kTp === 3 ? 2 : kTp * (kTp + 1) / 6;
+  const booked = e.type === 'TS' || e.tsp ? e.r : e.type === 'SL' ? bTp * (bTp + 1) / 6 + (3 - bTp) / 3 * e.r : kTp === 3 ? (3 + (t.tp3R || 3)) / 3 : kTp * (kTp + 1) / 6;
   const worst = kTp && kTp < 3 ? slScale(kTp) : null; // result if the stop is hit later (with the stop rule in force)
   const end = Math.min(n, e.idx + 3);
   const start = Math.max(0, t.idx - 14, end - 45); // ~14 candles of context before entry; long trades keep the last 45 candles
-  const exitText = e.type === 'SL' ? (prot ? (e.r > 0 ? 'STOP @ TP1' : 'BE STOP') : 'STOP LOSS') : e.type === 'TS' ? 'TIME STOP' : e.type + ' HIT', upExit = e.price >= t.entry;
+  const exitText = e.type === 'SL' ? (prot ? (e.r >= 0.99 ? 'STOP @ TP1' : e.r > 0 ? 'PROT STOP' : 'BE STOP') : 'STOP LOSS') : e.type === 'TS' ? 'TIME STOP' : e.type + ' HIT', upExit = e.price >= t.entry;
   const tree = cardTree({
     sym: t.sym, side: t.side, tag: `${t.side} • ${interval.toUpperCase()} • ${lev}X`,
     rows: levelRows(t, e.type), ohlc, from: start, to: end, levels: levelLines(t, e.type), mark: t.idx, chartH: 400, noRows: true,
@@ -1267,8 +1273,17 @@ module.exports = async (req, res) => {
   if (!secret) return res.status(500).json({ error: 'Set CRON_SECRET in Vercel env vars' });
   const q = req.query || {};
   let redisErr = null;
-  if (!(req.headers.authorization === `Bearer ${secret}` || q.key === secret))
-    return res.status(401).json({ error: 'unauthorized' });
+  const authed = req.headers.authorization === `Bearer ${secret}` || q.key === secret;
+  // Public read-only mode: dry=1 without the key is allowed (used by the Live Scanner panel in index.html).
+  // dry=1 sends nothing and writes nothing to Redis; test=1 (sends a message) still needs the key.
+  const publicDry = !authed && q.dry === '1' && q.test !== '1';
+  if (!authed && !publicDry) return res.status(401).json({ error: 'unauthorized' });
+  if (publicDry) { // keep anonymous scans cheap: default-size scan only, and let the CDN serve repeats for a minute
+    if (q.candles !== undefined && +q.candles > 499) q.candles = '499';
+    if (q.top !== undefined && !(+q.top > 0 && +q.top <= 100)) q.top = '100';
+    if (q.pairs !== undefined) q.pairs = String(q.pairs).split(',').slice(0, 100).join(',');
+    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
+  }
 
   if (q.test === '1') return res.status(200).json({ test: (await deliver('✅ Signal scanner connected.', null)).via, redis: HAS_REDIS });
 
@@ -1285,7 +1300,8 @@ module.exports = async (req, res) => {
   const useTrend = q.trend !== '0';
   const useLive = q.live !== '0';
   const maxDrift = +(q.drift || 0.5);
-  const top = q.top !== undefined ? +q.top : +(process.env.TOP_PAIRS || 100);
+  let top = q.top !== undefined ? +q.top : +(process.env.TOP_PAIRS || 100);
+  if (publicDry && !(top > 0 && top <= 100)) top = 100; // also caps a TOP_PAIRS env value of 0 (= every pair) for anonymous scans
   const maxAlerts = +(q.maxalerts || 20);
   const maxOut = +(q.maxout || 10);
   const volX = q.vol === '0' ? 0 : +(q.volx || 1.1); // volume gate: signal candle must beat the 20-candle average by this factor, same default on every interval (&volx=0.8 to loosen)
