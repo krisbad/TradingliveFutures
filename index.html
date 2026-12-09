@@ -3931,7 +3931,8 @@
           try { await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(t), { type: 'TAKE_PROFIT_MARKET' }, q ? { quantity: q, reduceOnly: 'true' } : { closePosition: 'true' })); }
           catch (e) { warn += ` TP ${formatPrice(t)} failed: ${e.message}.`; }
         }
-        showToast(warn ? 'Trade placed, a TP failed' : 'Trade placed with stop and TPs');
+        showToast(warn ? 'Order placed, a TP failed' : (T.market ? 'Trade placed with stop and TPs' : 'Limit entry placed, stop and TPs set'));
+        if (!T.market && !warn) setTimeout(() => trLog(`Limit ${side} ${qty} ${sym} @ ${formatPrice(px)} is waiting. Stop and TP1-3 are already set on Binance. If it never fills, tap Close position to cancel everything.`), 1500);
         await trRefresh();
         if (warn) trLog('Entry and stop placed.' + warn + ' Set the missing TP in Binance.', true);
       }
@@ -3989,7 +3990,7 @@
         document.getElementById('tgTake').addEventListener('click', async () => {
           try {
             if (!TR.key) { showToast('Connect Binance first: Tools > Binance Trading'); trLog('Enter your API key and secret, press Connect, then tap Take this trade again.', true); return; }
-            await trPlaceTrade({ sym: A.sym, isBull: A.side === 'LONG', sl: A.stop, tps: [A.tp1, A.tp2, A.tp3], market: true, px: A.px, label: 'alert ' + A.side + ' ' + A.sym });
+            await trPlaceTrade({ sym: A.sym, isBull: A.side === 'LONG', sl: A.stop, tps: [A.tp1, A.tp2, A.tp3], market: false, px: A.px, label: 'alert ' + A.side + ' ' + A.sym + ' (limit at alert entry)' });
           } catch (e) { trLog(e.message, true); showToast(e.message); }
         });
         setInterval(() => {
