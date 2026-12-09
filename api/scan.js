@@ -814,6 +814,60 @@ function patternsAt(side, h, l, c, i, op) {
       if (long ? (red(k1) && green(k) && c[k] > midp) : (green(k1) && red(k) && c[k] < midp)) { out.push('star'); break; }
     }
   }
+  // ---- second batch from the cheat-sheet PDF (Dec 9), shadow only.
+  // triple : LONG triple bottom / SHORT triple top. Three swing lows (highs) within 0.6 ATR of each other, 4+ candles apart, and a close
+  //          through the neckline (the highest high / lowest low between them) within the last 5 candles.
+  {
+    const P = long ? pivL : pivH, v = (k) => long ? l[k] : h[k];
+    tri: for (let x = P.length - 1; x >= 2; x--) for (let y = x - 1; y >= 1; y--) for (let z = y - 1; z >= 0; z--) {
+      const k1 = P[z], k2 = P[y], k3 = P[x];
+      if (k2 - k1 < 4 || k3 - k2 < 4) continue;
+      const vs = [v(k1), v(k2), v(k3)]; if (Math.max(...vs) - Math.min(...vs) > 0.6 * a) continue;
+      let neck = long ? -Infinity : Infinity; for (let k = k1 + 1; k < k3; k++) neck = long ? Math.max(neck, h[k]) : Math.min(neck, l[k]);
+      if (Math.abs(neck - vs[0]) < 1.5 * a) continue;
+      if (long ? crossedUp(neck) : crossedDn(neck)) { out.push('triple'); break tri; }
+    }
+  }
+  // rectangle: the 15-40 candles before the entry stayed inside a flat box (2+ swing highs within 0.5 ATR of the box top, 2+ swing lows
+  //          within 0.5 ATR of the bottom, box 1.5-6 ATR tall), and the entry candle is the first close out of it in the trade's direction.
+  rect: for (let w = 15; w <= 40; w += 5) {
+    let top = -Infinity, bot = Infinity; for (let k = i - w; k < i; k++) { top = Math.max(top, h[k]); bot = Math.min(bot, l[k]); }
+    const ht = top - bot; if (ht < 1.5 * a || ht > 6 * a) continue;
+    const tops = pivH.filter(k => k >= i - w && top - h[k] <= 0.5 * a).length, bots = pivL.filter(k => k >= i - w && l[k] - bot <= 0.5 * a).length;
+    if (tops < 2 || bots < 2) continue;
+    if (long ? (c[i] > top && c[i - 1] <= top) : (c[i] < bot && c[i - 1] >= bot)) { out.push('rectangle'); break rect; }
+  }
+  if (op) {
+    const body = (k) => Math.abs(c[k] - op[k]), rng = (k) => h[k] - l[k];
+    const green = (k) => c[k] > op[k], red = (k) => c[k] < op[k];
+    // tweezer : LONG tweezer bottom (red then green, lows within 0.1 ATR) / SHORT tweezer top (green then red, highs within 0.1 ATR); entry candle or the one before
+    for (const k of [i, i - 1]) if (long ? (red(k - 1) && green(k) && Math.abs(l[k] - l[k - 1]) <= 0.1 * a) : (green(k - 1) && red(k) && Math.abs(h[k] - h[k - 1]) <= 0.1 * a)) { out.push('tweezer'); break; }
+    // soldiers: LONG three white soldiers / SHORT three black crows. Three same-colour candles ending at the entry candle, each body 0.5+ ATR,
+    //          each closing beyond the last and in the outer third of its own range.
+    {
+      let okS = true;
+      for (const k of [i - 2, i - 1, i]) {
+        if (!(long ? green(k) : red(k)) || body(k) < 0.5 * a || !(rng(k) > 0)) { okS = false; break; }
+        if (long ? (h[k] - c[k]) > rng(k) / 3 : (c[k] - l[k]) > rng(k) / 3) { okS = false; break; }
+      }
+      if (okS && (long ? c[i] > c[i - 1] && c[i - 1] > c[i - 2] : c[i] < c[i - 1] && c[i - 1] < c[i - 2])) out.push('soldiers');
+    }
+    // marubozu: entry candle is a full-body candle in the trade's direction (body 1+ ATR and 90%+ of its range)
+    if (rng(i) > 0 && body(i) >= a && body(i) >= 0.9 * rng(i) && (long ? green(i) : red(i))) out.push('marubozu');
+    // inside3 : LONG three inside up (big red, a green inside its body, then a close above the red's open) / SHORT three inside down
+    for (const k of [i, i - 1]) {
+      const m = k - 2, n1 = k - 1; if (!(body(m) >= 0.6 * a)) continue;
+      const inside = Math.max(c[n1], op[n1]) <= Math.max(c[m], op[m]) && Math.min(c[n1], op[n1]) >= Math.min(c[m], op[m]);
+      if (long ? (red(m) && green(n1) && inside && c[k] > op[m]) : (green(m) && red(n1) && inside && c[k] < op[m])) { out.push('inside3'); break; }
+    }
+    // doji   : LONG dragonfly doji / SHORT gravestone doji on the entry candle or the one before (body under 10% of the range, the long wick
+    //          on the side the trade comes from is 70%+ of the range)
+    for (const k of [i, i - 1]) {
+      const r0 = rng(k); if (!(r0 > 0.5 * a) || body(k) > 0.1 * r0) continue;
+      const lw = Math.min(c[k], op[k]) - l[k], uw = h[k] - Math.max(c[k], op[k]);
+      if (long ? lw >= 0.7 * r0 : uw >= 0.7 * r0) { out.push('doji'); break; }
+    }
+  }
   return out;
 }
 // ---- 24H-CHANGE SHADOW: % move over the 24h before the entry candle (from the coin's own candles, so replayed trades get it too).
@@ -838,7 +892,7 @@ function dumpShadow(trades) {
   return out;
 }
 
-const PATTERN_NAMES = ['double', 'flag', 'hs', 'triangle', 'wedge', 'pennant', 'cup', 'pin', 'engulf', 'star'];
+const PATTERN_NAMES = ['double', 'triple', 'flag', 'pennant', 'hs', 'triangle', 'wedge', 'rectangle', 'cup', 'pin', 'engulf', 'star', 'tweezer', 'soldiers', 'marubozu', 'inside3', 'doji'];
 function patternShadow(trades) {
   const out = {};
   for (const name of PATTERN_NAMES) {
@@ -849,7 +903,7 @@ function patternShadow(trades) {
       out[name][sd] = { with: { closed: w.closed, winRate: w.winRate, avgR: w.avgR, totalR: w.totalR }, without: { closed: wo.closed, winRate: wo.winRate, avgR: wo.avgR, totalR: wo.totalR } };
     }
   }
-  out.note = 'shadow only: live trades tagged with patterns at entry; nothing is filtered. pin/engulf/star are candle signals (confirmation, not triggers). Trust a gap only past ~100 trades WITH the pattern.';
+  out.note = 'shadow only: live trades tagged with patterns at entry; nothing is filtered. pin/engulf/star/tweezer/soldiers/marubozu/inside3/doji are candle signals (confirmation, not triggers). Trust a gap only past ~100 trades WITH the pattern.';
   return out;
 }
 
