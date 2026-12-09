@@ -50,6 +50,7 @@ let BTC_BOUNCE_BARS = 3;    // look-back in candles for the BTC bounce test (&bt
 let BTC_GREEN_ATR = 1.5;    // SHORT also blocked when BTC's last candle was green with a body of at least this many ATRs (&btcgreen=<x>, 0 = off)
 let BTC_VOL_X = 1.8;        // ALL entries blocked when BTC's ATR% is above this multiple of its 50-candle average = whipsaw market (&btcvol=<x>, 0 = off)
 let BTC_VOL_MODE = 'dir';   // 'dir' = volatility gate only blocks setups against BTC's move, 'all' = blocks everything (&volmode=all)
+let FORMING_TP = false;    // &formtp=1: a TP touched inside the still-forming candle posts its result card at once (card timing only: the trade stays OPEN and is scored when the candle closes, exactly as before)
 let FORMING_STOP = true;   // a wick through the stop inside the still-forming candle counts as a stop (matches a real exchange stop). &formstop=0 = old behaviour
 let MAX_SAME_SIDE = 2;      // max open + newly sent trades on the SAME side at once; altcoins move together (&maxside=<n>, 0 = off)
 const DEFAULTS = { MIN_STOP_PCT, MAX_STOP_PCT, TIME_STOP_BARS, TIME_STOP_GRACE_R, TIME_STOP_EXT, ADX_MIN, ADX_DIR, ADX_RISING, DI_SIGNAL, DI_ADX_MIN, STOP_MOVE, COOLDOWN_H, BTC_BOUNCE_PCT, BTC_BOUNCE_BARS, BTC_GREEN_ATR, BTC_VOL_X, MAX_SAME_SIDE };   // every request starts from these (a warm instance used to keep the last &minstop= etc.)
@@ -774,6 +775,11 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
       t.events.push({ type: 'SL', time: Date.now(), price: curStop, r: +rr.toFixed(2), idx: n });
       t.status = 'SL';
     }
+    if (FORMING_TP && t.status === 'OPEN' && Number.isFinite(fHi) && Number.isFinite(fLo)) { // TP touched in the forming candle: event for the card only, status unchanged
+      let reached = tp;
+      tps.forEach((lv, m) => { if (long ? fHi >= lv : fLo <= lv) reached = Math.max(reached, m + 1); });
+      if (reached > tp) t.events.push({ type: 'TP' + reached, time: Date.now(), price: tps[reached - 1], r: reached === 3 ? (t.tp3R || 3) : reached, idx: n, forming: true });
+    }
     trades.push(t);
     if (cdBars > 0) blockedUntil[t.side] = (t.status === 'OPEN' ? n : t.events[t.events.length - 1].idx) + cdBars; // open trade blocks until now + cooldown, closed trade until its exit + cooldown
     if (i === n) entry = t;
@@ -1351,6 +1357,7 @@ async function handleScan(req, res) {
   BTC_VOL_X = q.btcvol !== undefined && +q.btcvol >= 0 ? +q.btcvol : DEFAULTS.BTC_VOL_X;
   BTC_VOL_MODE = q.volmode === 'all' ? 'all' : 'dir';
   FORMING_STOP = q.formstop !== '0';
+  FORMING_TP = q.formtp === '1';
   MAX_SAME_SIDE = q.maxside !== undefined && +q.maxside >= 0 ? Math.round(+q.maxside) : DEFAULTS.MAX_SAME_SIDE;
   FEE_PCT = q.fee !== undefined ? +q.fee : DEF_FEE;
   MIN_EV = q.minev !== undefined ? +q.minev : DEF_MIN_EV;
