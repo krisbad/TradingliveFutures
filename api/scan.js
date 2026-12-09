@@ -1285,6 +1285,29 @@ async function handleScan(req, res) {
     res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
   }
 
+  // Trade-log cleanup (key only): remove finished trades of one trigger kind on one timeframe, e.g. replayed RETEST trades that were
+  // logged while new rules were switched on. &purge=retest&interval=15m shows what would go; add &confirm=1 to delete.
+  if (q.purge !== undefined) {
+    if (!authed || !HAS_REDIS) return res.status(authed ? 400 : 401).json({ error: authed ? 'needs Redis' : 'unauthorized' });
+    const kind = String(q.purge).toUpperCase(), iv = q.interval || '15m', side = q.side ? String(q.side).toUpperCase() : null;
+    const keys = (await redis([['ZRANGE', 'tlz', 0, -1]]))[0] || [], hit = [];
+    for (let i = 0; i < keys.length; i += 500) {
+      const part = keys.slice(i, i + 500), vals = (await redis([['HMGET', 'tlh', ...part]]))[0] || [];
+      vals.forEach((v, j) => { try { const r = v && JSON.parse(v); if (r && r.iv === iv && (r.k || 'SMA') === kind && (!side || r.side === side)) hit.push({ key: part[j], side: r.side, t: r.t, rs: r.rs }); } catch (e) {} });
+    }
+    const out = { purge: kind, interval: iv, side: side || 'both', logged: keys.length, matched: hit.length,
+      bySide: hit.reduce((o, x) => { o[x.side] = (o[x.side] || 0) + 1; return o; }, {}),
+      from: hit.length ? new Date(Math.min(...hit.map(x => x.t))).toISOString() : null, to: hit.length ? new Date(Math.max(...hit.map(x => x.t))).toISOString() : null };
+    if (q.confirm !== '1') return res.status(200).json({ ...out, deleted: 0, note: 'preview only: add &confirm=1 to delete' });
+    let deleted = 0;
+    for (let i = 0; i < hit.length; i += 200) {
+      const ks = hit.slice(i, i + 200).map(x => x.key);
+      const r = await redis([['HDEL', 'tlh', ...ks], ['ZREM', 'tlz', ...ks], ['HDEL', 'tlsh', ...ks]]);
+      deleted += r[1] || 0;
+    }
+    return res.status(200).json({ ...out, deleted });
+  }
+
   if (q.test === '1') return res.status(200).json({ test: (await deliver('✅ Signal scanner connected.', null)).via, redis: HAS_REDIS });
 
   const interval = q.interval || process.env.SCAN_INTERVAL || '1h';
