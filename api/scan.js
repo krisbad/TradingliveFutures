@@ -50,7 +50,7 @@ let BTC_BOUNCE_BARS = 3;    // look-back in candles for the BTC bounce test (&bt
 let BTC_GREEN_ATR = 1.5;    // SHORT also blocked when BTC's last candle was green with a body of at least this many ATRs (&btcgreen=<x>, 0 = off)
 let BTC_VOL_X = 1.8;        // ALL entries blocked when BTC's ATR% is above this multiple of its 50-candle average = whipsaw market (&btcvol=<x>, 0 = off)
 let BTC_VOL_MODE = 'dir';   // 'dir' = volatility gate only blocks setups against BTC's move, 'all' = blocks everything (&volmode=all)
-let FORMING_TP = false;    // &formtp=1: a TP touched inside the still-forming candle posts its result card at once (card timing only: the trade stays OPEN and is scored when the candle closes, exactly as before)
+let FORMING_TP = true;     // default ON (&formtp=0 turns it off): a TP touched inside the still-forming candle posts its result card at once (card timing only: the trade stays OPEN and is scored when the candle closes, exactly as before)
 let FORMING_STOP = true;   // a wick through the stop inside the still-forming candle counts as a stop (matches a real exchange stop). &formstop=0 = old behaviour
 let MAX_SAME_SIDE = 2;      // max open + newly sent trades on the SAME side at once; altcoins move together (&maxside=<n>, 0 = off)
 const DEFAULTS = { MIN_STOP_PCT, MAX_STOP_PCT, TIME_STOP_BARS, TIME_STOP_GRACE_R, TIME_STOP_EXT, ADX_MIN, ADX_DIR, ADX_RISING, DI_SIGNAL, DI_ADX_MIN, STOP_MOVE, COOLDOWN_H, BTC_BOUNCE_PCT, BTC_BOUNCE_BARS, BTC_GREEN_ATR, BTC_VOL_X, MAX_SAME_SIDE };   // every request starts from these (a warm instance used to keep the last &minstop= etc.)
@@ -1357,7 +1357,7 @@ async function handleScan(req, res) {
   BTC_VOL_X = q.btcvol !== undefined && +q.btcvol >= 0 ? +q.btcvol : DEFAULTS.BTC_VOL_X;
   BTC_VOL_MODE = q.volmode === 'all' ? 'all' : 'dir';
   FORMING_STOP = q.formstop !== '0';
-  FORMING_TP = q.formtp === '1';
+  FORMING_TP = q.formtp !== '0';
   MAX_SAME_SIDE = q.maxside !== undefined && +q.maxside >= 0 ? Math.round(+q.maxside) : DEFAULTS.MAX_SAME_SIDE;
   FEE_PCT = q.fee !== undefined ? +q.fee : DEF_FEE;
   MIN_EV = q.minev !== undefined ? +q.minev : DEF_MIN_EV;
