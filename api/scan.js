@@ -1371,7 +1371,8 @@ async function handleScan(req, res) {
   NR = { LONG: { brk: fl('lbreak'), pstop: fl('lstop'), mm: fl('lmm'), retest: fl('lretest'), htf: fl('lhtf') },
          SHORT: { brk: fl('sbreak'), pstop: fl('sstop'), mm: fl('smm'), retest: fl('sretest'), htf: fl('shtf') } };
   const SHADOW_NR = { LONG: rulesOf(true), SHORT: rulesOf(true) };
-  const shadowOn = q.shadowrules !== '0' && ['LONG', 'SHORT'].some(sd => RULE_KEYS.some(k => !NR[sd][k])); // shadow pass = every new rule ON, on the same candles. &shadowrules=0 off.
+  const resultsOnly = q.only === 'results'; // light result checker, see the pair list below
+  const shadowOn = !resultsOnly && q.shadowrules !== '0' && ['LONG', 'SHORT'].some(sd => RULE_KEYS.some(k => !NR[sd][k])); // shadow pass = every new rule ON, on the same candles. &shadowrules=0 off.
   PSTOP_BARS = q.stopn !== undefined && +q.stopn >= 2 ? Math.round(+q.stopn) : 10;
   MM_MIN_R = q.mmmin !== undefined && +q.mmmin > 0 ? +q.mmmin : 2.5; MM_MAX_R = q.mmmax !== undefined && +q.mmmax > MM_MIN_R ? +q.mmmax : 6;
   HTF_MIN_SLOPE_PCT = q.htfslope !== undefined && +q.htfslope >= 0 ? +q.htfslope : 0.05;
@@ -1383,6 +1384,26 @@ async function handleScan(req, res) {
   const candles = Math.max(100, Math.min(1000, +(q.candles || 499)));   // history per pair: 499 = lowest request weight; &candles=1000 backfills the model faster
   const HTF_MAP = { '5m': '15m', '15m': '1h', '30m': '4h', '1h': '4h', '2h': '4h', '4h': '1d' };
   const htfInt = q.htfint || HTF_MAP[interval];
+
+  // &only=results: light result checker, safe to run every minute. Loads candles ONLY for coins whose entry alert was really sent
+  // in the last 96 candles (Redis e: keys), posts their TP/stop result cards, and sends NO entries. Skips the shadow pass,
+  // the market mood and the learning/model rebuild (the normal Scan job still does those and logs the finished trades).
+  // Use the SAME URL as the Scan job (same interval and rule switches, so trades replay the same) and add &only=results.
+  // Stops are caught inside the still-forming candle; TPs still count when the candle closes, as in the normal scan.
+  if (resultsOnly) {
+    if (!HAS_REDIS) return res.status(200).json({ only: 'results', error: 'needs Redis' });
+    const since = Date.now() - barMin * 60000 * 96, syms = new Set();
+    let cur = '0', loops = 0;
+    try {
+      do {
+        const r = (await redis([['SCAN', cur, 'MATCH', `e:*:${interval}:*`, 'COUNT', '1000']]))[0] || ['0', []];
+        cur = String(r[0]);
+        for (const k of r[1] || []) { const p = String(k).split(':'); if (p.length === 4 && +p[3] >= since) syms.add(p[1]); }
+      } while (cur !== '0' && ++loops < 50);
+    } catch (e) { return res.status(200).json({ only: 'results', interval, error: 'redis: ' + String(e.message || e) }); }
+    if (!syms.size) return res.status(200).json({ only: 'results', interval, coins: [], outcomes: [] });
+    q.pairs = [...syms].slice(0, 100).join(','); q.minvol = '0';
+  }
 
   // ---------- pair list ----------
   const envPairs = (q.pairs || process.env.PAIRS || '').trim().toUpperCase();
@@ -1416,7 +1437,7 @@ async function handleScan(req, res) {
     try { const rm = await fetch(`${BASE}/fapi/v1/klines?symbol=BTCUSDT&interval=${interval}&limit=${Math.max(candles, 200)}`); if (rm.ok) btcMom = buildBtcMom(await rm.json()); } catch (e) {}
   }
 
-  const mood = (interval === (process.env.MOOD_INTERVAL || '15m') && q.mood !== '0') ? await marketMood(btcMom, interval, dry) : null;   // market mood alert: once per 15m cycle, only on change (&mood=0 off)
+  const mood = (!resultsOnly && interval === (process.env.MOOD_INTERVAL || '15m') && q.mood !== '0') ? await marketMood(btcMom, interval, dry) : null;   // market mood alert: once per 15m cycle, only on change (&mood=0 off)
 
   // ---------- fetch + analyse with limited concurrency ----------
   const deadline = Date.now() + TIME_BUDGET_MS;
@@ -1466,10 +1487,10 @@ async function handleScan(req, res) {
   // ---------- self-learning: log finished trades, read the rolling history, train the model ----------
   const useLearn = q.learn !== '0', useModel = q.model !== '0';
   let learning = null, logged = 0, logSize = 0, logTotal = 0, pruned = 0, modelObj = null, progress = null, shadow = null;
-  if (HAS_REDIS && !dry) {
+  if (HAS_REDIS && !dry && !resultsOnly) {
     try { logged = await logClosedTrades(ok.flatMap(x => x.trades).filter(isFinal), tick, interval); if (logged) pruned = await pruneTradeLog(); } catch (e) { redisErr = String(e.message || e); }
   }
-  if (HAS_REDIS) {
+  if (HAS_REDIS && !resultsOnly) {
     try {
       const log = await loadTradeLog(); logSize = log.length; logTotal = log.total;
       const view = forInterval(log, interval);
@@ -1503,6 +1524,7 @@ async function handleScan(req, res) {
   }
   let alerts = fresh.filter(x => !useLive || x.drift <= maxDrift);
   fresh.filter(x => !alerts.includes(x)).forEach(x => skipped.push(`${x.sym}: price moved ${x.drift.toFixed(2)}% from entry`));
+  if (resultsOnly) alerts = []; // result checker: never sends entries
   const regimeAllowed = [];
   if (useLearn && learning) { // data-driven filter: skip sides / coins whose own track record is negative
     const keep = [];
@@ -1709,6 +1731,7 @@ async function handleScan(req, res) {
     }
   }
 
+  if (resultsOnly) return res.status(200).json({ only: 'results', interval, coins: ok.map(x => x.sym), outcomes: sent.map(x => `${x.sym} ${x.type}`), dedupe: 'redis', redisErr, errors: errors.slice(0, 20) });
   res.status(200).json({
     interval, windowMin, scanned: ok.length, listed, top: explicit ? 'custom list' : top, tooNew, timedOut,
     signals: alerts.map(x => `${x.sym} ${x.side}`),
