@@ -679,7 +679,7 @@ function diSignalAt(h, l, c, i, dm, useTrend) {
 //             candles, and price closed through the neckline (the extreme between them) within the last 5 candles.
 //   flag    : LONG bull flag / SHORT bear flag. A pole of 3+ ATR in 8 candles or less, then 3-12 candles of pause that give back at most
 //             half the pole, and the entry candle closes beyond the pause.
-function patternsAt(side, h, l, c, i) {
+function patternsAt(side, h, l, c, i, op) {
   if (i < 60) return [];
   const long = side === 'LONG', out = [];
   let a = 0; for (let k = i - 13; k <= i; k++) a += h[k] - l[k]; a /= 14; if (!(a > 0)) return out;
@@ -710,6 +710,110 @@ function patternsAt(side, h, l, c, i) {
       if (long ? c[i] > fHi : c[i] < fLo) { out.push('flag'); break flag; }
     }
   }
+  // ---- more cheat-sheet patterns (Dec 9), shadow only. Swing points are 3-candle pivots that finished at least 3 candles ago.
+  const pivH = [], pivL = [];
+  for (let k = i - 60; k <= i - 3; k++) {
+    if (k < 3) continue;
+    let ph = true, pl = true;
+    for (let d = 1; d <= 3; d++) { if (!(h[k] >= h[k - d] && h[k] >= h[k + d])) ph = false; if (!(l[k] <= l[k - d] && l[k] <= l[k + d])) pl = false; }
+    if (ph) pivH.push(k); if (pl) pivL.push(k);
+  }
+  const crossedUp = (lvl) => { for (let k = i - 4; k <= i; k++) if (c[k] > lvl && c[k - 1] <= lvl) return true; return false; };
+  const crossedDn = (lvl) => { for (let k = i - 4; k <= i; k++) if (c[k] < lvl && c[k - 1] >= lvl) return true; return false; };
+  // hs : LONG inverse head and shoulders / SHORT head and shoulders. Three swing lows (highs), the middle one at least 1 ATR beyond
+  //      both shoulders, shoulders within 0.8 ATR of each other, and price closed through the neckline (the higher/lower of the two
+  //      peaks between them) within the last 5 candles.
+  {
+    const P = long ? pivL : pivH, v = (k) => long ? l[k] : h[k];
+    hs: for (let x = P.length - 1; x >= 2; x--) for (let y = x - 1; y >= 1; y--) for (let z = y - 1; z >= 0; z--) {
+      const s1 = P[z], hd = P[y], s2 = P[x];
+      if (hd - s1 < 3 || s2 - hd < 3) continue;
+      const deeper = long ? Math.min(v(s1) - v(hd), v(s2) - v(hd)) : Math.min(v(hd) - v(s1), v(hd) - v(s2));
+      if (!(deeper >= a) || Math.abs(v(s1) - v(s2)) > 0.8 * a) continue;
+      let n1 = long ? -Infinity : Infinity, n2 = n1;
+      for (let k = s1 + 1; k < hd; k++) n1 = long ? Math.max(n1, h[k]) : Math.min(n1, l[k]);
+      for (let k = hd + 1; k < s2; k++) n2 = long ? Math.max(n2, h[k]) : Math.min(n2, l[k]);
+      const neck = long ? Math.max(n1, n2) : Math.min(n1, n2);
+      if (long ? crossedUp(neck) : crossedDn(neck)) { out.push('hs'); break hs; }
+    }
+  }
+  // triangle / wedge: lines through the first and last swing high (upper) and swing low (lower) of the last 40 candles (2+ of each),
+  //      converging, and the entry candle is the first close through the line in the trade's direction.
+  //      triangle: upper line flat or falling AND lower line flat or rising (sym / ascending / descending).
+  //      wedge   : both lines slope the same way and converge; LONG only from a FALLING wedge broken upward, SHORT only from a RISING wedge broken down.
+  {
+    const H = pivH.filter(k => k >= i - 40), L = pivL.filter(k => k >= i - 40);
+    if (H.length >= 2 && L.length >= 2) {
+      const hA = H[0], hB = H[H.length - 1], lA = L[0], lB = L[L.length - 1];
+      const su = (h[hB] - h[hA]) / (hB - hA), sl = (l[lB] - l[lA]) / (lB - lA);
+      const up = (k) => h[hA] + su * (k - hA), lo = (k) => l[lA] + sl * (k - lA);
+      const flat = 0.05 * a; // slope per candle treated as flat
+      const conv = su < sl && up(i) > lo(i);
+      const brk = long ? (c[i] > up(i) && c[i - 1] <= up(i - 1)) : (c[i] < lo(i) && c[i - 1] >= lo(i - 1));
+      if (conv && brk) {
+        if (su <= flat && sl >= -flat) out.push('triangle');
+        else if (long && su < 0 && sl < 0) out.push('wedge');
+        else if (!long && su > 0 && sl > 0) out.push('wedge');
+      }
+    }
+  }
+  // pennant: like the flag (pole of 3+ ATR in 8 candles or less, then a 4-12 candle pause giving back at most half the pole), but the
+  //      pause narrows: its second half has a lower high AND a higher low than its first half. Entry candle closes beyond the pause.
+  pen: for (let fl = 4; fl <= 12; fl++) {
+    const pe = i - fl; if (pe < 10) break;
+    const mid = pe + 1 + Math.floor((fl - 1) / 2);
+    let h1 = -Infinity, l1 = Infinity, h2 = -Infinity, l2 = Infinity;
+    for (let k = pe + 1; k < i; k++) { if (k < mid) { h1 = Math.max(h1, h[k]); l1 = Math.min(l1, l[k]); } else { h2 = Math.max(h2, h[k]); l2 = Math.min(l2, l[k]); } }
+    if (!(h2 < h1 && l2 > l1)) continue;
+    const fHi = Math.max(h1, h2), fLo = Math.min(l1, l2);
+    for (let pl = 2; pl <= 8; pl++) {
+      const ps = pe - pl, pole = long ? c[pe] - c[ps] : c[ps] - c[pe];
+      if (pole < 3 * a) continue;
+      if ((long ? c[pe] - fLo : fHi - c[pe]) > pole * 0.5) continue;
+      if (long ? c[i] > fHi : c[i] < fLo) { out.push('pennant'); break pen; }
+    }
+  }
+  // cup: LONG cup and handle / SHORT inverted cup. A rim (swing high) 20-60 candles back, a dip of 2+ ATR below it, a second rim within
+  //      0.7 ATR of the first, then a 3-12 candle handle that gives back at most 40% of the cup depth, and the entry closes above both rims.
+  {
+    const R = long ? pivH : pivL, v = (k) => long ? h[k] : l[k];
+    cup: for (let x = 0; x < R.length; x++) {
+      const r1 = R[x]; if (i - r1 < 20) break;
+      for (let y = R.length - 1; y > x; y--) {
+        const r2 = R[y]; if (r2 - r1 < 12 || i - r2 < 3 || i - r2 > 12) continue;
+        if (Math.abs(v(r1) - v(r2)) > 0.7 * a) continue;
+        let bot = long ? Infinity : -Infinity; for (let k = r1 + 1; k < r2; k++) bot = long ? Math.min(bot, l[k]) : Math.max(bot, h[k]);
+        const depth = long ? Math.min(v(r1), v(r2)) - bot : bot - Math.max(v(r1), v(r2));
+        if (!(depth >= 2 * a)) continue;
+        let hx = long ? Infinity : -Infinity; for (let k = r2 + 1; k < i; k++) hx = long ? Math.min(hx, l[k]) : Math.max(hx, h[k]);
+        const give = long ? Math.max(v(r1), v(r2)) - hx : hx - Math.min(v(r1), v(r2));
+        if (!(give > 0) || give > 0.4 * depth) continue;
+        const rim = long ? Math.max(v(r1), v(r2)) : Math.min(v(r1), v(r2));
+        if (long ? c[i] > rim : c[i] < rim) { out.push('cup'); break cup; }
+      }
+    }
+  }
+  // candlestick signals on the entry candle or the one before it (confirmation only, not triggers):
+  //   pin    : LONG hammer (lower wick 2x+ the body, upper wick no bigger than the body) / SHORT shooting star (mirror)
+  //   engulf : LONG bullish engulfing (red candle, then a green one whose body covers it) / SHORT bearish engulfing
+  //   star   : LONG morning star (big red 0.6+ ATR body, small 2nd body under 30% of it, green 3rd closing past the 1st body's midpoint) / SHORT evening star
+  if (op) {
+    const body = (k) => Math.abs(c[k] - op[k]), top = (k) => Math.max(c[k], op[k]), btm = (k) => Math.min(c[k], op[k]);
+    const green = (k) => c[k] > op[k], red = (k) => c[k] < op[k];
+    for (const k of [i, i - 1]) {
+      const b = body(k), lw = btm(k) - l[k], uw = h[k] - top(k);
+      if (b > 0 && (long ? (lw >= 2 * b && uw <= b) : (uw >= 2 * b && lw <= b))) { out.push('pin'); break; }
+    }
+    for (const k of [i, i - 1]) {
+      if (long ? (red(k - 1) && green(k) && c[k] >= op[k - 1] && op[k] <= c[k - 1]) : (green(k - 1) && red(k) && c[k] <= op[k - 1] && op[k] >= c[k - 1])) { out.push('engulf'); break; }
+    }
+    for (const k of [i, i - 1]) {
+      const k1 = k - 2, k2 = k - 1, b1 = body(k1);
+      if (!(b1 >= 0.6 * a) || body(k2) > 0.3 * b1) continue;
+      const midp = (op[k1] + c[k1]) / 2;
+      if (long ? (red(k1) && green(k) && c[k] > midp) : (green(k1) && red(k) && c[k] < midp)) { out.push('star'); break; }
+    }
+  }
   return out;
 }
 // ---- 24H-CHANGE SHADOW: % move over the 24h before the entry candle (from the coin's own candles, so replayed trades get it too).
@@ -734,9 +838,10 @@ function dumpShadow(trades) {
   return out;
 }
 
+const PATTERN_NAMES = ['double', 'flag', 'hs', 'triangle', 'wedge', 'pennant', 'cup', 'pin', 'engulf', 'star'];
 function patternShadow(trades) {
   const out = {};
-  for (const name of ['double', 'flag']) {
+  for (const name of PATTERN_NAMES) {
     out[name] = {};
     for (const sd of ['LONG', 'SHORT']) {
       const list = trades.filter(t => t.side === sd);
@@ -744,7 +849,7 @@ function patternShadow(trades) {
       out[name][sd] = { with: { closed: w.closed, winRate: w.winRate, avgR: w.avgR, totalR: w.totalR }, without: { closed: wo.closed, winRate: wo.winRate, avgR: wo.avgR, totalR: wo.totalR } };
     }
   }
-  out.note = 'shadow only: live trades tagged with patterns at entry; nothing is filtered. Trust a gap only past ~100 trades WITH the pattern.';
+  out.note = 'shadow only: live trades tagged with patterns at entry; nothing is filtered. pin/engulf/star are candle signals (confirmation, not triggers). Trust a gap only past ~100 trades WITH the pattern.';
   return out;
 }
 
@@ -800,7 +905,7 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
       if (ADX_RISING && a3 !== null && a0 <= a3) { if (i === n) filtered = `${s.side} with falling ADX`; continue; }
     }
     if (cdBars > 0 && i <= blockedUntil[s.side]) { if (i === n) filtered = `${s.side} cooldown (earlier ${s.side} trade on this coin still open or closed < ${COOLDOWN_H}h ago)`; continue; }
-    const t = { sym, ...s, idx: i, closeTime: ct[i], events: [], status: 'OPEN', feat: entryFeatures(s, i, op, c, vols, ct, btc, sym, dm, btcMom), pat: patternsAt(s.side, h, l, c, i), ch24: change24At(c, i, barMs) };
+    const t = { sym, ...s, idx: i, closeTime: ct[i], events: [], status: 'OPEN', feat: entryFeatures(s, i, op, c, vols, ct, btc, sym, dm, btcMom), pat: patternsAt(s.side, h, l, c, i, op), ch24: change24At(c, i, barMs) };
     const long = t.side === 'LONG', tps = [t.tp1, t.tp2, t.tp3];
     let tp = 0, tsProt = false, curStop = t.stop; // curStop moves up after TP1/TP2 when STOP_MOVE is on; t.stop stays the stop that was sent
     for (let j = i + 1; j <= n; j++) {
