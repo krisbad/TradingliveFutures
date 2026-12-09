@@ -3951,7 +3951,12 @@
           if (!TR.key) return trLog('Connect first.', true);
           const sym = state.symbol;
           const pos = (await trReq('GET', '/fapi/v2/positionRisk', { symbol: sym })).find(p => +p.positionAmt !== 0);
-          if (!pos) return trLog('No open position on ' + sym + '.');
+          if (!pos) { // nothing filled yet: still cancel a waiting limit entry and its stop/TPs
+            if (!confirm(`No ${sym} position. Cancel all waiting ${sym} orders (entry, stop, TPs)?`)) return;
+            try { await trReq('DELETE', '/fapi/v1/allOpenOrders', { symbol: sym }); } catch (e) {}
+            try { await trReq('DELETE', '/fapi/v1/algoOpenOrders', { symbol: sym }); } catch (e) {}
+            await trRefresh(); return trLog('Cancelled waiting ' + sym + ' orders.');
+          }
           if (!confirm(`Close ${pos.positionAmt} ${sym} at market and cancel its open orders?`)) return;
           const amt = +pos.positionAmt;
           await trReq('POST', '/fapi/v1/order', { symbol: sym, side: amt > 0 ? 'SELL' : 'BUY', type: 'MARKET', quantity: Math.abs(amt), reduceOnly: 'true' });
