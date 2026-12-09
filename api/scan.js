@@ -28,7 +28,7 @@ let TIME_STOP_EXT = 2;         // grace extension: the protected trade may run u
 let TIME_STOP_BARS = 12;   // close a trade that has not reached TP1 after this many candles (15m x 12 = 3h). &timestop=<bars>, 0 = off
 let ADX_MIN = 20;       // SMA20 cross: skip if ADX is below this, 0 = off (&adxmin=<n>; default 20, 25 = stricter)
 // ---- NEW PATTERN RULES (from the chart-pattern pack), one set per side. LIVE default = all OFF: alerts behave exactly as before, and a SHADOW pass replays the new rules
-// on the same candles so you can compare. &rules=new turns them ON for live alerts (both sides); single switches: &lbreak= &lstop= &lmm= &lretest= &lhtf= (longs) and &sbreak= &sstop= &smm= &sretest= &shtf= (shorts), 1 = on, 0 = off.
+// on the same candles so you can compare. &rules=new turns them ON for live alerts (both sides); env SHORT_RULES_15M / LONG_RULES_30M etc. = per-timeframe defaults (brk,pstop,mm,retest,htf | all | none); single switches: &lbreak= &lstop= &lmm= &lretest= &lhtf= (longs) and &sbreak= &sstop= &smm= &sretest= &shtf= (shorts), 1 = on, 0 = off.
 //   brk    break rule: signal candle closes beyond the last N candles' high (LONG, green candle) / low (SHORT, red candle)
 //   pstop  stop beyond the last PSTOP_BARS candles' low (LONG) / high (SHORT) instead of a fixed ATR distance
 //   mm     TP3 = measured move (range height projected from the broken level); TP1/TP2 stay 1R/2R; skipped if under MM_MIN_R, capped at MM_MAX_R
@@ -1334,7 +1334,17 @@ async function handleScan(req, res) {
   MODEL_MIN = q.modelmin !== undefined ? +q.modelmin : DEF_MODEL_MIN;
   FEAT_USED = q.feat === 'all' ? FEAT_NAMES : FEAT_LEAN;
   const rulesLive = q.rules === 'new';                       // &rules=new: the new pattern rules decide LIVE alerts (both sides). Default: off, bot behaves as before.
-  const fl = (k) => q[k] === '1' ? true : q[k] === '0' ? false : rulesLive;
+  // Per-timeframe defaults from env vars, e.g. SHORT_RULES_15M=brk,pstop,mm,retest,htf (or all / none), LONG_RULES_30M=...
+  // Precedence: a single URL switch (&sretest=1 / 0) > &rules=new > this env var > off. Unset = old behaviour.
+  const envRules = (side) => {
+    const raw = String(process.env[`${side}_RULES_${interval.toUpperCase()}`] || '').trim().toLowerCase();
+    if (!raw || raw === 'none' || raw === 'off' || raw === 'old') return new Set();
+    if (raw === 'all' || raw === 'new') return new Set(RULE_KEYS);
+    return new Set(raw.split(/[\s,]+/).filter(k => RULE_KEYS.includes(k)));
+  };
+  const envOn = { LONG: envRules('LONG'), SHORT: envRules('SHORT') };
+  const fl = (k) => q[k] === '1' ? true : q[k] === '0' ? false : rulesLive || envOn[k[0] === 'l' ? 'LONG' : 'SHORT'].has(
+    { break: 'brk', stop: 'pstop', mm: 'mm', retest: 'retest', htf: 'htf' }[k.slice(1)]);
   NR = { LONG: { brk: fl('lbreak'), pstop: fl('lstop'), mm: fl('lmm'), retest: fl('lretest'), htf: fl('lhtf') },
          SHORT: { brk: fl('sbreak'), pstop: fl('sstop'), mm: fl('smm'), retest: fl('sretest'), htf: fl('shtf') } };
   const SHADOW_NR = { LONG: rulesOf(true), SHORT: rulesOf(true) };
@@ -1686,7 +1696,7 @@ async function handleScan(req, res) {
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
     shadow, mood, runnerShadow,
-    rules: { mode: rulesLive ? 'new (live)' : 'old (live)', liveRules: NR, shadowPass: shadowOn }, rulesShadow, rulesShadowNow,
+    rules: { mode: rulesLive ? 'new (live)' : (envOn.LONG.size || envOn.SHORT.size) ? 'per-timeframe env (live)' : 'old (live)', fromEnv: { LONG: [...envOn.LONG], SHORT: [...envOn.SHORT] }, liveRules: NR, shadowPass: shadowOn }, rulesShadow, rulesShadowNow,
     sent, imageError: lastImageError,
     errors: errors.slice(0, 20), errorCount: errors.length, badData: badData.slice(0, 20), badDataCount: badData.length,
   });
