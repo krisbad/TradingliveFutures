@@ -1018,7 +1018,7 @@ function entryCard(x, ohlc, n, interval, useTrend, opts = {}) { // opts.htf === 
     `⚙️ Max ~${maxLev}x (stop ≈ ${Math.round(stopPct * maxLev)}% of margin) · 24H vol $${fmtVol(x.vol || 0)}${modelLine(x.model)}`,
     '',
     `<b>Setup:</b> ${trigger}${useTrend ? ' · SMA50 trend ✓' : ''}`,
-    `<b>Stop:</b> ${x.pstop ? (x.kind === 'RETEST' ? (x.side === 'LONG' ? 'just under' : 'just above') + ' the broken level' : (x.side === 'LONG' ? 'below the ' + PSTOP_BARS + '-candle low' : 'above the ' + PSTOP_BARS + '-candle high')) : STOP_ATR + 'x ATR14'} (min ${MIN_STOP_PCT}%)${STOP_MOVE === 0 ? '' : ' · ' + (STOP_MOVE === 1 ? 'entry after TP1, TP1 after TP2' : 'entry after TP1')}`,
+    `<b>Stop:</b> ${opts.stopNote ? opts.stopNote : `${x.pstop ? (x.kind === 'RETEST' ? (x.side === 'LONG' ? 'just under' : 'just above') + ' the broken level' : (x.side === 'LONG' ? 'below the ' + PSTOP_BARS + '-candle low' : 'above the ' + PSTOP_BARS + '-candle high')) : STOP_ATR + 'x ATR14'} (min ${MIN_STOP_PCT}%)${STOP_MOVE === 0 ? '' : ' · ' + (STOP_MOVE === 1 ? 'entry after TP1, TP1 after TP2' : 'entry after TP1')}`}`,
     '',
     `<i>Candle closed ${new Date(x.closeTime).toISOString().slice(11, 16)} UTC · Not financial advice</i>`,
   ].join('\n'); // the chart link is the "Open on chart" button under the message
@@ -1268,7 +1268,7 @@ async function marketMood(btcMom, interval, dry) {
 }
 
 // ---------------------------------------------------------------- handler
-module.exports = async (req, res) => {
+async function handleScan(req, res) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return res.status(500).json({ error: 'Set CRON_SECRET in Vercel env vars' });
   const q = req.query || {};
@@ -1690,6 +1690,25 @@ module.exports = async (req, res) => {
     sent, imageError: lastImageError,
     errors: errors.slice(0, 20), errorCount: errors.length, badData: badData.slice(0, 20), badDataCount: badData.length,
   });
+}
+
+// One scan at a time per server instance. The settings (&minstop=, &stopatr=, rules, fees...) live in module-level variables
+// that every request overwrites, so two overlapping requests on a warm instance could run with each other's settings.
+// Keyed requests (cron, manual) wait their turn; anonymous dry=1 requests never queue: they get 429 when a scan is running.
+let scanChain = Promise.resolve(), scansActive = 0;
+module.exports = async (req, res) => {
+  const q = req.query || {}, secret = process.env.CRON_SECRET;
+  const authed = !!secret && (req.headers.authorization === `Bearer ${secret}` || q.key === secret);
+  if (!authed && q.dry === '1' && scansActive > 0) {
+    res.setHeader('Retry-After', '30');
+    return res.status(429).json({ error: 'busy: another scan is running, retry in a moment' });
+  }
+  scansActive++;
+  const prev = scanChain;
+  let release;
+  scanChain = new Promise(r => { release = r; });
+  try { await prev; return await handleScan(req, res); }
+  finally { scansActive--; release(); }
 };
 
 module.exports.__test = { signalAt, diSignalAt, retestSignalAt, buildHtf, compareRules, scoreList, atr, setRules: (r) => { NR = r; }, getRules: () => NR, rulesOf, shadowStats, forInterval, breakdowns, cardTree, entryCard, outcomeCard, renderPng, analyse, deliver, tradeRs, tradeR, isFinal, buildLearning, buildModel, clusterStats, auc, entryFeatures, logClosedTrades, loadTradeLog, buildReport, setCost: (f, k) => { FEE_PCT = f; R_KEY = k || R_KEY; } };

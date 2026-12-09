@@ -182,7 +182,7 @@ module.exports = async (req, res) => {
       let via, ok, card = false;
       if (engine) {
         try {
-          const { tree, caption } = engine.entryCard(x, x.ohlc, x.idx, '1d', useTrend, { htf: false });
+          const { tree, caption } = engine.entryCard(x, x.ohlc, x.idx, '1d', useTrend, { htf: false, stopNote: `2x ATR14 (min ${minStopPct}%${maxStopPct > 0 ? ', max ' + maxStopPct + '%' : ''}) · daily signal: results are not tracked, manage the stop yourself` });
           const png = await engine.renderPng(tree);
           const r = await engine.deliver(caption, png);
           via = r.via; ok = r.ok; card = !!png;
