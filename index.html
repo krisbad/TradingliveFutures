@@ -950,7 +950,7 @@
             <label>Entry<select id="trType" style="height:28px;background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;color:#fff;font-size:11px;"><option value="LIMIT">Limit at entry</option><option value="MARKET">Market now</option></select></label>
             <label>API key<input id="trKey" type="password" autocomplete="off" spellcheck="false"></label>
             <label>API secret<input id="trSec" type="password" autocomplete="off" spellcheck="false"></label>
-            <label>Take profit<select id="trTp" style="height:28px;background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;color:#fff;font-size:11px;"><option value="tp1">TP1</option><option value="tp2">TP2</option></select></label>
+            <label>Take profit<select id="trTp" style="height:28px;background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;color:#fff;font-size:11px;"><option value="split">TP1 / TP2 / TP3 (split)</option><option value="tp1">TP1</option><option value="tp2">TP2</option></select></label>
           </div>
           <div style="display:flex;gap:5px;margin-top:6px;">
             <button id="trConnect" class="btn" style="flex:1;height:28px;">Connect</button>
@@ -958,7 +958,7 @@
             <button id="trFlat" class="btn" style="flex:1;height:28px;">Close position</button>
           </div>
           <div id="trOut" style="margin-top:6px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);"></div>
-          <p style="margin:8px 0 0;font-size:9.5px;line-height:1.4;color:var(--text-dim);">Keys stay in this tab's memory only and are never saved. Use a key with Futures trading on and withdrawals OFF. USD-M futures, one-way mode, isolated margin. Test on Testnet first.</p>
+          <p style="margin:8px 0 0;font-size:9.5px;line-height:1.4;color:var(--text-dim);">Keys stay in this tab's memory only and are never saved. Use a key with Futures trading on and withdrawals OFF. USD-M futures, one-way mode, isolated margin. Limits: max 3% risk, 25x, 2 open positions, stop for the day at -9%. Every trade gets its stop first; if the stop fails the trade is closed. Test on Testnet first.</p>
         </div>
 
       </div>
@@ -3808,7 +3808,8 @@
       const startSymbol = state.tgAlert ? state.tgAlert.sym : 'BTCUSDT'; // opened directly (no alert link): always start on BTCUSDT, not the last saved coin
       if (!state.allPairs.some(p => p.symbol === startSymbol)) state.allPairs.unshift({ symbol: startSymbol, name: startSymbol.replace('USDT', ''), base: 10, market: 'BOTH', hasSpot: true, hasFutures: true });
       document.querySelectorAll('.tf-btn').forEach(b => b.classList.toggle('btn-active', b.getAttribute('data-tf') === startTf));
-      state.calc = Object.assign({ bal: 1000, risk: 1, lev: 10 }, saved.calc || {});
+      state.calc = Object.assign({ bal: 1000, risk: 3, lev: 25 }, saved.calc || {});
+      if (!state.calc.v2) { state.calc.risk = 3; state.calc.lev = 25; state.calc.v2 = 1; } // Dec 9: new defaults 3% risk, 25x
       [['calcBal', 'bal'], ['calcRisk', 'risk'], ['calcLev', 'lev']].forEach(([id, key]) => {
         const el = document.getElementById(id);
         el.value = state.calc[key];
@@ -3865,38 +3866,83 @@
         } catch (e) { trLog(e.message, true); }
       });
       trEl('trNet').addEventListener('change', () => { TR.key = TR.sec = ''; trEl('trStatus').textContent = 'disconnected'; trEl('trStatus').style.color = ''; trLog('Network changed. Enter keys for this network and connect.'); });
+      // Hard limits (Dec 9). The app refuses anything past these; change them here only.
+      const TR_LIM = { maxRisk: 3, maxLev: 25, maxOpen: 2, dayLossPct: 9 }; // daily loss 9% = three full stops at 3%
+      async function trGuards(sym) {
+        const all = await trReq('GET', '/fapi/v2/positionRisk');
+        const open = all.filter(p => +p.positionAmt !== 0);
+        if (open.some(p => p.symbol === sym)) throw new Error(`You already have a ${sym} position.`);
+        if (open.length >= TR_LIM.maxOpen) throw new Error(`Limit: ${TR_LIM.maxOpen} open positions max (now ${open.length}: ${open.map(p => p.symbol).join(', ')}).`);
+        const bal = await trReq('GET', '/fapi/v2/balance');
+        const u = bal.find(x => x.asset === 'USDT'), wallet = u ? parseFloat(u.balance) : 0;
+        const day0 = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate());
+        let pnl = 0;
+        try { (await trReq('GET', '/fapi/v1/income', { startTime: day0, limit: 1000 })).forEach(x => { if (['REALIZED_PNL', 'COMMISSION', 'FUNDING_FEE'].includes(x.incomeType)) pnl += +x.income; }); } catch (e) {}
+        const startBal = wallet - pnl;
+        if (startBal > 0 && pnl <= -startBal * TR_LIM.dayLossPct / 100) throw new Error(`Daily loss limit hit (${pnl.toFixed(2)} USDT today, max -${TR_LIM.dayLossPct}%). No new trades until 00:00 UTC (03:00 Nairobi).`);
+        return { wallet, avail: u ? parseFloat(u.availableBalance) : 0, pnl };
+      }
+      // One place for every order: entry, then the stop, then TPs. If the stop can't be placed the position is closed at once.
+      async function trPlaceTrade(T) { // T = { sym, isBull, sl, tps: [prices], market, px, label }
+        if (!TR.key) return trLog('Connect first (Tools > Binance Trading).', true);
+        const c = state.calc;
+        if (!(c.risk > 0 && c.lev >= 1)) return trLog('Fill risk % and leverage first.', true);
+        if (c.risk > TR_LIM.maxRisk) return trLog(`Risk ${c.risk}% is above the ${TR_LIM.maxRisk}% limit.`, true);
+        if (c.lev > TR_LIM.maxLev) return trLog(`Leverage ${c.lev}x is above the ${TR_LIM.maxLev}x limit.`, true);
+        const sym = T.sym, inf = await trSymbolInfo(sym);
+        const g = await trGuards(sym);
+        const mk = await trReq('GET', '/fapi/v1/premiumIndex', { symbol: sym }, false);
+        const now = +mk.markPrice, px = T.market ? now : T.px;
+        if (T.isBull ? now <= T.sl : now >= T.sl) return trLog('Price is already through the stop. Skip this one.', true);
+        if (T.tps[0] && (T.isBull ? now >= T.tps[0] : now <= T.tps[0])) return trLog('Price is already past TP1. Too late to enter.', true);
+        const stopDist = Math.abs(px - T.sl);
+        if (!(stopDist > 0)) return trLog('Stop distance is zero.', true);
+        const riskUsd = g.wallet * c.risk / 100;
+        const qty = parseFloat(trRound(riskUsd / stopDist, +inf.step));
+        if (qty < inf.minQty || qty * px < inf.minNot) return trLog(`Size ${qty} is below the minimum for ${sym} (min about ${inf.minNot} USDT). Balance too small for this stop.`, true);
+        const margin = qty * px / c.lev;
+        if (margin > g.avail) return trLog(`Needs ${margin.toFixed(2)} USDT margin, only ${g.avail.toFixed(2)} available.`, true);
+        if (stopDist >= px * (1 / c.lev - 0.005)) return trLog(`Stop is too close to the liquidation price at ${c.lev}x. Lower leverage so the stop hits first.`, true);
+        const side = T.isBull ? 'BUY' : 'SELL', exit = T.isBull ? 'SELL' : 'BUY';
+        // split the size over the TPs (equal parts, the last takes the rest); a part below the minimum folds into one TP
+        let tps = T.tps.filter(Boolean), parts = [];
+        const third = parseFloat(trRound(qty / tps.length, +inf.step));
+        if (tps.length > 1 && third >= inf.minQty && third * px >= inf.minNot) { let left = qty; tps.forEach((t, i) => { const q = i === tps.length - 1 ? parseFloat(trRound(left, +inf.step)) : third; left -= q; parts.push([t, q]); }); }
+        else parts = [[tps[0], null]];
+        const net = trEl('trNet').value === 'live' ? 'LIVE (REAL MONEY)' : 'TESTNET';
+        if (!confirm(`${net}  ${T.label || ''}\n${side} ${qty} ${sym} ${T.market ? 'MARKET (~' + formatPrice(px) + ')' : 'LIMIT @ ' + formatPrice(px)}\n${c.lev}x isolated, margin ~${margin.toFixed(2)} USDT\nStop ${formatPrice(T.sl)}\n${parts.map((x, i) => 'TP' + (i + 1) + ' ' + formatPrice(x[0]) + (x[1] ? ' (' + x[1] + ')' : ' (all)')).join('\n')}\nRisk ~${riskUsd.toFixed(2)} USDT (${c.risk}% of ${g.wallet.toFixed(2)})\n\nPlace this trade?`)) return;
+        try { await trReq('POST', '/fapi/v1/marginType', { symbol: sym, marginType: 'ISOLATED' }); } catch (e) { /* already isolated */ }
+        await trReq('POST', '/fapi/v1/leverage', { symbol: sym, leverage: Math.min(TR_LIM.maxLev, Math.round(c.lev)) });
+        const o = { symbol: sym, side, type: T.market ? 'MARKET' : 'LIMIT', quantity: qty };
+        if (!T.market) { o.price = trRound(px, +inf.tick); o.timeInForce = 'GTC'; }
+        await trReq('POST', '/fapi/v1/order', o);
+        const algo = (price) => ({ algoType: 'CONDITIONAL', symbol: sym, side: exit, workingType: 'MARK_PRICE', triggerPrice: trRound(price, +inf.tick) });
+        try { await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(T.sl), { type: 'STOP_MARKET', closePosition: 'true' })); }
+        catch (e) {
+          if (T.market) { // never leave a position without a stop: close it again right away
+            try { await trReq('POST', '/fapi/v1/order', { symbol: sym, side: exit, type: 'MARKET', quantity: qty, reduceOnly: 'true' }); } catch (e2) {}
+            trLog('STOP FAILED (' + e.message + '), so the position was closed again at market. Nothing is open.', true); showToast('Stop failed, trade closed'); return;
+          }
+          try { await trReq('DELETE', '/fapi/v1/allOpenOrders', { symbol: sym }); } catch (e2) {}
+          trLog('STOP FAILED (' + e.message + '), so the limit entry was cancelled.', true); return;
+        }
+        let warn = '';
+        for (const [t, q] of parts) {
+          try { await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(t), { type: 'TAKE_PROFIT_MARKET' }, q ? { quantity: q, reduceOnly: 'true' } : { closePosition: 'true' })); }
+          catch (e) { warn += ` TP ${formatPrice(t)} failed: ${e.message}.`; }
+        }
+        showToast(warn ? 'Trade placed, a TP failed' : 'Trade placed with stop and TPs');
+        await trRefresh();
+        if (warn) trLog('Entry and stop placed.' + warn + ' Set the missing TP in Binance.', true);
+      }
       trEl('trPlace').addEventListener('click', async () => {
         try {
-          if (!TR.key) return trLog('Connect first.', true);
           if (state.source !== 'futures') return trLog('Switch the chart to a USD-M futures symbol first.', true);
-          const an = state.analysis, c = state.calc;
+          const an = state.analysis;
           if (!an || !an.setup) return trLog('No setup available yet.', true);
-          if (!(c.bal > 0 && c.risk > 0 && c.lev >= 1)) return trLog('Fill balance, risk % and leverage first.', true);
-          const s = an.setup, sym = state.symbol, inf = await trSymbolInfo(sym);
-          const market = trEl('trType').value === 'MARKET';
-          const px = market ? state.candles[state.candles.length - 1].close : s.bestEntry;
-          const stopDist = Math.abs(px - s.sl);
-          if (stopDist <= 0) return trLog('Stop distance is zero.', true);
-          const qty = parseFloat(trRound((c.bal * c.risk / 100) / stopDist, +inf.step));
-          const tp = trEl('trTp').value === 'tp2' ? s.tp2 : s.tp1;
-          const side = s.isBull ? 'BUY' : 'SELL', exit = s.isBull ? 'SELL' : 'BUY';
-          if (qty < inf.minQty || qty * px < inf.minNot) return trLog(`Size ${qty} is below the minimum for ${sym}. Raise risk % or balance.`, true);
-          if (qty * px / c.lev > c.bal) return trLog('Required margin exceeds balance. Lower risk % or raise leverage.', true);
-          if (stopDist >= px * (1 / c.lev - 0.005)) return trLog(`Stop is too close to the estimated liquidation price at ${c.lev}x. Lower leverage so the stop hits first.`, true);
-          const net = trEl('trNet').value === 'live' ? 'LIVE (REAL MONEY)' : 'TESTNET';
-          if (!confirm(`${net}\n${side} ${qty} ${sym} ${market ? 'MARKET' : 'LIMIT @ ' + formatPrice(px)}\nLeverage ${c.lev}x isolated\nStop ${formatPrice(s.sl)} | Take profit ${formatPrice(tp)}\nRisk about $${(c.bal * c.risk / 100).toFixed(2)}\n\nPlace this trade?`)) return;
-          try { await trReq('POST', '/fapi/v1/marginType', { symbol: sym, marginType: 'ISOLATED' }); } catch (e) { /* already isolated */ }
-          await trReq('POST', '/fapi/v1/leverage', { symbol: sym, leverage: Math.min(125, Math.round(c.lev)) });
-          const o = { symbol: sym, side, type: market ? 'MARKET' : 'LIMIT', quantity: qty };
-          if (!market) { o.price = trRound(px, +inf.tick); o.timeInForce = 'GTC'; }
-          await trReq('POST', '/fapi/v1/order', o);
-          const algo = (price) => ({ algoType: 'CONDITIONAL', symbol: sym, side: exit, workingType: 'MARK_PRICE', closePosition: 'true', triggerPrice: trRound(price, +inf.tick) });
-          let warn = '';
-          try { await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(s.sl), { type: 'STOP_MARKET' })); } catch (e) { warn += ' STOP FAILED: ' + e.message + '.'; }
-          try { await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(tp), { type: 'TAKE_PROFIT_MARKET' })); } catch (e) { warn += ' TP failed: ' + e.message + '.'; }
-          showToast(warn ? 'Entry placed, check stop/TP' : 'Trade placed');
-          await trRefresh();
-          if (warn) trLog('Entry placed.' + warn + ' Set the missing exits manually in Binance now.', true);
+          const s = an.setup, pick = trEl('trTp').value;
+          const tps = pick === 'split' ? [s.tp1, s.tp2, s.tp3] : [pick === 'tp2' ? s.tp2 : s.tp1];
+          await trPlaceTrade({ sym: state.symbol, isBull: s.isBull, sl: s.sl, tps, market: trEl('trType').value === 'MARKET', px: s.bestEntry, label: 'terminal setup' });
         } catch (e) { trLog(e.message, true); }
       });
       trEl('trFlat').addEventListener('click', async () => {
@@ -3936,9 +3982,16 @@
           '<div style="color:#34d399">TP2 ' + fp(A.tp2) + rr(A.tp2) + '</div>' +
           '<div style="color:#34d399">TP3 ' + fp(A.tp3) + rr(A.tp3) + '</div>' +
           '<div id="tgAlertNow" style="color:#94a3b8"></div>' +
+          '<button id="tgTake" style="margin-top:5px;padding:4px 10px;border-radius:5px;border:1px solid ' + col + ';background:transparent;color:' + col + ';font:800 11px monospace;cursor:pointer;">Take this trade</button>' +
           '<span id="tgAlertX" style="position:absolute;right:7px;top:4px;cursor:pointer;color:#94a3b8;font-size:13px;">✕</span>';
         cc.appendChild(bn);
         document.getElementById('tgAlertX').addEventListener('click', () => { state.tgAlertHidden = true; bn.style.display = 'none'; });
+        document.getElementById('tgTake').addEventListener('click', async () => {
+          try {
+            if (!TR.key) { showToast('Connect Binance first: Tools > Binance Trading'); trLog('Enter your API key and secret, press Connect, then tap Take this trade again.', true); return; }
+            await trPlaceTrade({ sym: A.sym, isBull: A.side === 'LONG', sl: A.stop, tps: [A.tp1, A.tp2, A.tp3], market: true, px: A.px, label: 'alert ' + A.side + ' ' + A.sym });
+          } catch (e) { trLog(e.message, true); showToast(e.message); }
+        });
         setInterval(() => {
           const el = document.getElementById('tgAlertNow'), cs = state.candles;
           if (!el || !cs || !cs.length || state.symbol !== A.sym) { if (el) el.textContent = ''; return; }
