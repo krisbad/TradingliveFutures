@@ -792,7 +792,8 @@
       msg('Checking your login…', true);
       api({ action: 'me' }, window.tlfAuth.token).then(function (j) {
         if (j.ok) { msg(''); signedIn({ token: window.tlfAuth.token, email: j.email }, false); }
-        else { localStorage.removeItem(KEY); window.tlfAuth = null; msg(j.status === 401 ? 'Your login expired. Please log in again.' : (j.error || 'Please log in.')); }
+        else if (j.status === 401) { localStorage.removeItem(KEY); window.tlfAuth = null; msg('Your login expired. Please log in again.'); }
+        else msg((j.error || 'The server is busy.') + ' Reload the page to try again.'); // keep the saved login: a server hiccup is not a log-out
       }).catch(function () { msg('No connection to the server. Check your internet and reload.'); });
     }
     setInterval(function () { save(false); }, 30000);
