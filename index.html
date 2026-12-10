@@ -4005,16 +4005,9 @@
           '<div style="color:#34d399">TP2 ' + fp(A.tp2) + rr(A.tp2) + '</div>' +
           '<div style="color:#34d399">TP3 ' + fp(A.tp3) + rr(A.tp3) + '</div>' +
           '<div id="tgAlertNow" style="color:#94a3b8"></div>' +
-          '<button id="tgTake" style="margin-top:5px;padding:4px 10px;border-radius:5px;border:1px solid ' + col + ';background:transparent;color:' + col + ';font:800 11px monospace;cursor:pointer;">Take this trade</button>' +
           '<span id="tgAlertX" style="position:absolute;right:7px;top:4px;cursor:pointer;color:#94a3b8;font-size:13px;">✕</span>';
         cc.appendChild(bn);
         document.getElementById('tgAlertX').addEventListener('click', () => { state.tgAlertHidden = true; bn.style.display = 'none'; });
-        document.getElementById('tgTake').addEventListener('click', async () => {
-          try {
-            if (!TR.key) { showToast('Connect Binance first: Tools > Binance Trading'); trLog('Enter your API key and secret, press Connect, then tap Take this trade again.', true); return; }
-            await trPlaceTrade({ sym: A.sym, isBull: A.side === 'LONG', sl: A.stop, tps: [A.tp1, A.tp2, A.tp3], market: false, px: A.px, label: 'alert ' + A.side + ' ' + A.sym + ' (limit at alert entry)' });
-          } catch (e) { trLog(e.message, true); showToast(e.message); }
-        });
         setInterval(() => {
           const el = document.getElementById('tgAlertNow'), cs = state.candles;
           if (!el || !cs || !cs.length || state.symbol !== A.sym) { if (el) el.textContent = ''; return; }
