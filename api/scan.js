@@ -59,6 +59,7 @@ const DEFAULTS = { MIN_STOP_PCT, MAX_STOP_PCT, TIME_STOP_BARS, TIME_STOP_GRACE_R
 
 // ---- Upstash Redis (REST): remembers which entries were REALLY sent, so results are only posted for those ----
 // Vercel > Storage > add Upstash Redis (sets KV_REST_API_URL / KV_REST_API_TOKEN automatically), then redeploy.
+const { sessionEmail } = require('./auth.js'); // chart-page accounts: logged-in users may run read-only scans
 const R_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const R_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 const HAS_REDIS = !!(R_URL && R_TOKEN);
@@ -1563,15 +1564,16 @@ async function handleScan(req, res) {
   const q = req.query || {};
   let redisErr = null;
   const authed = req.headers.authorization === `Bearer ${secret}` || q.key === secret;
-  // Public read-only mode: dry=1 without the key is allowed (used by the Live Scanner panel in index.html).
-  // dry=1 sends nothing and writes nothing to Redis; test=1 (sends a message) still needs the key.
-  const publicDry = !authed && q.dry === '1' && q.test !== '1';
-  if (!authed && !publicDry) return res.status(401).json({ error: 'unauthorized' });
-  if (publicDry) { // keep anonymous scans cheap: default-size scan only, and let the CDN serve repeats for a minute
+  // Read-only mode for logged-in chart users: dry=1 with a valid account session (X-Session header, see api/auth.js) is allowed
+  // (used by the Live Scanner panel in index.html). dry=1 sends nothing and writes nothing to Redis; test=1 still needs the key.
+  const wantsDry = !authed && q.dry === '1' && q.test !== '1';
+  const publicDry = wantsDry && !!(await sessionEmail(req));
+  if (!authed && !publicDry) return res.status(401).json({ error: wantsDry ? 'Log in to use the scanner.' : 'unauthorized' });
+  if (publicDry) { // keep user scans cheap: default-size scan only; the browser may reuse an answer for a minute (not shared caches: login needed)
     if (q.candles !== undefined && +q.candles > 499) q.candles = '499';
     if (q.top !== undefined && !(+q.top > 0 && +q.top <= 100)) q.top = '100';
     if (q.pairs !== undefined) q.pairs = String(q.pairs).split(',').slice(0, 100).join(',');
-    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
+    res.setHeader('Cache-Control', 'private, max-age=60');
   }
 
   // Trade-log cleanup (key only): remove finished trades of one trigger kind on one timeframe, e.g. replayed RETEST trades that were

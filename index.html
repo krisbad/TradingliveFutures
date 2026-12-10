@@ -656,9 +656,42 @@
     .am-page .card>div[style*="display:flex"]{flex-wrap:wrap}
     .am-page .card>div[style*="display:flex"]>.btn{flex:1 1 30%!important;min-width:96px;height:36px!important}
     .am-page .calc-grid input,.am-page .calc-grid select{height:34px!important;font-size:13px!important}
+    /* ---- login screen ---- */
+    #authGate{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 50% 30%,#121a2b,#06080d 70%);overflow-y:auto}
+    #authGate[hidden]{display:none!important}
+    .ag-box{width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px;background:var(--bg-panel);border:1px solid var(--border-line);border-radius:14px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+    .ag-brand{display:flex;align-items:center;gap:10px;font-size:17px;margin-bottom:4px}
+    .ag-tabs{display:flex;background:var(--bg-input);border:1px solid var(--border-line);border-radius:9px;padding:3px}
+    .ag-tabs button{flex:1;height:34px;border:0;border-radius:7px;background:none;color:var(--text-muted);font:600 13px var(--font-sans);cursor:pointer}
+    .ag-tabs button.on{background:var(--accent);color:#fff}
+    .ag-box label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--text-muted)}
+    .ag-box label[hidden]{display:none}
+    .ag-box input{height:42px;background:var(--bg-input);border:1px solid var(--border-line);border-radius:8px;color:#fff;font-size:15px;padding:0 12px;outline:none;user-select:text;-webkit-user-select:text}
+    .ag-box input:focus{border-color:var(--accent)}
+    #agSubmit{height:42px;font:700 14px var(--font-sans);background:var(--accent);border-color:var(--accent);color:#fff}
+    #agSubmit:disabled{opacity:.6}
+    #agMsg{min-height:18px;font-size:13px;color:#fda4af}
+    #agMsg.ok{color:var(--text-muted)}
+    .ag-note{margin:0;font-size:12px;line-height:1.45;color:var(--text-dim)}
+    .am-user{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:10px;border:1px solid var(--border-line);border-radius:8px;background:var(--bg-card);font-size:13px}
+    .am-user b{word-break:break-all}
+    .am-user .btn{margin-left:auto;height:32px}
 </style>
 </head>
 <body>
+  <!-- LOGIN SCREEN: the chart is for account holders only (accounts live in api/auth.js) -->
+  <div id="authGate" role="dialog" aria-modal="true" aria-labelledby="agTitle">
+    <form id="agForm" class="ag-box" novalidate>
+      <div class="ag-brand"><span class="brand-badge">S</span><b id="agTitle">TradingLive Futures</b></div>
+      <div class="ag-tabs" role="tablist"><button type="button" data-ag="login" class="on">Log in</button><button type="button" data-ag="signup">Create account</button></div>
+      <label>Email<input id="agEmail" type="email" autocomplete="email" inputmode="email" required></label>
+      <label>Password<input id="agPw" type="password" autocomplete="current-password" minlength="8" required></label>
+      <label id="agPw2Row" hidden>Repeat password<input id="agPw2" type="password" autocomplete="new-password" minlength="8"></label>
+      <button id="agSubmit" class="btn btn-primary" type="submit">Log in</button>
+      <div id="agMsg" role="alert"></div>
+      <p class="ag-note">Your journal, notes and chart settings are saved to your account, so they follow you to any device.</p>
+    </form>
+  </div>
 
   <!-- CLEAN TWO-TIER NAVIGATION & ANALYSIS HEADER -->
   <header class="header-shell">
@@ -691,6 +724,83 @@
   </aside>
   <button id="focusExit" class="btn" hidden>✕ Exit focus</button>
 
+  <script>
+  // ---- Accounts: login screen, session check, saving journal/notes/settings to the account ----
+  (function () {
+    var KEY = 'tlf.auth', gate = document.getElementById('authGate'), form = document.getElementById('agForm');
+    var $ = function (id) { return document.getElementById(id); };
+    var mode = 'login', saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    window.tlfAuth = saved && saved.token ? saved : null;
+    function msg(t, ok) { $('agMsg').textContent = t || ''; $('agMsg').className = ok ? 'ok' : ''; }
+    function api(body, token) {
+      return fetch('/api/auth', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { 'X-Session': token } : {}), body: JSON.stringify(body) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.status = r.status; return j; }); });
+    }
+    // everything this page keeps in the browser, except the login itself
+    function snapshot() { var o = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k !== KEY) o[k] = localStorage.getItem(k); } return o; }
+    function restore(data) { Object.keys(data || {}).forEach(function (k) { if (k !== KEY && typeof data[k] === 'string') localStorage.setItem(k, data[k]); }); }
+    var lastSaved = '';
+    function save(force) {
+      if (!window.tlfAuth) return;
+      var s = JSON.stringify(snapshot());
+      if (!force && s === lastSaved) return;
+      api({ action: 'save', data: JSON.parse(s) }, window.tlfAuth.token).then(function (j) { if (j.ok) lastSaved = s; }).catch(function () {});
+    }
+    function signedIn(a, fresh) {
+      window.tlfAuth = a;
+      localStorage.setItem(KEY, JSON.stringify(a));
+      var em = $('amUserEmail'); if (em) em.textContent = a.email;
+      if (!fresh) { gate.hidden = true; lastSaved = JSON.stringify(snapshot()); return; }
+      // just logged in: bring this account's saved journal/notes/settings to this device, then reload so the chart uses them
+      msg('Loading your saved data…', true);
+      api({ action: 'load' }, a.token).then(function (j) {
+        if (j.ok && j.data && Object.keys(j.data).length) { restore(j.data); location.reload(); }
+        else { gate.hidden = true; save(true); var r = $('scanRefresh'); if (r) r.click(); }
+      }).catch(function () { gate.hidden = true; });
+    }
+    function setMode(m) {
+      mode = m;
+      form.querySelectorAll('[data-ag]').forEach(function (b) { b.classList.toggle('on', b.dataset.ag === m); });
+      $('agPw2Row').hidden = m !== 'signup';
+      $('agSubmit').textContent = m === 'signup' ? 'Create account' : 'Log in';
+      $('agPw').autocomplete = m === 'signup' ? 'new-password' : 'current-password';
+      msg('');
+    }
+    form.querySelectorAll('[data-ag]').forEach(function (b) { b.onclick = function () { setMode(b.dataset.ag); }; });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = $('agEmail').value.trim(), pw = $('agPw').value;
+      if (!email || email.indexOf('@') < 1) return msg('Enter your email address.');
+      if (pw.length < 8) return msg('The password needs at least 8 characters.');
+      if (mode === 'signup' && pw !== $('agPw2').value) return msg('The two passwords are different.');
+      $('agSubmit').disabled = true; msg(mode === 'signup' ? 'Creating your account…' : 'Logging in…', true);
+      api({ action: mode, email: email, password: pw }).then(function (j) {
+        $('agSubmit').disabled = false;
+        if (j.ok && j.token) { $('agPw').value = ''; $('agPw2').value = ''; signedIn({ token: j.token, email: j.email }, true); }
+        else msg(j.error || 'Something went wrong. Try again.');
+      }).catch(function () { $('agSubmit').disabled = false; msg('No connection to the server. Check your internet and try again.'); });
+    });
+    window.tlfLogout = function () {
+      var a = window.tlfAuth;
+      save(true);
+      var done = function () { localStorage.clear(); location.reload(); }; // nothing of this account stays on the device
+      if (a) api({ action: 'logout' }, a.token).then(done, done); else done();
+    };
+    // start: check the saved session; the login screen stays up until it is confirmed
+    if (window.tlfAuth) {
+      msg('Checking your login…', true);
+      api({ action: 'me' }, window.tlfAuth.token).then(function (j) {
+        if (j.ok) { msg(''); signedIn({ token: window.tlfAuth.token, email: j.email }, false); }
+        else { localStorage.removeItem(KEY); window.tlfAuth = null; msg(j.status === 401 ? 'Your login expired. Please log in again.' : (j.error || 'Please log in.')); }
+      }).catch(function () { msg('No connection to the server. Check your internet and reload.'); });
+    }
+    setInterval(function () { save(false); }, 30000);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') save(false); });
+    document.addEventListener('DOMContentLoaded', function () { var b = $('amLogout'); if (b) b.onclick = window.tlfLogout; var em = $('amUserEmail'); if (em && window.tlfAuth) em.textContent = window.tlfAuth.email; });
+  })();
+  </script>
+
   <!-- MAIN MENU (the S button) -->
   <div id="appMenuBack" hidden></div>
   <nav id="appMenu" hidden aria-label="Main menu">
@@ -706,7 +816,8 @@
       <button data-am="about"><i>ℹ️</i><span>About &amp; risk notice</span></button>
     </div>
     <section class="am-page" data-page="account" hidden><button class="am-back btn">‹ Back</button>
-      <p class="am-txt">Your Binance API key is your login: paste it here and press Connect. Keys stay in this tab's memory only, so you connect again after closing the page.</p>
+      <div class="am-user">Logged in as <b id="amUserEmail">--</b><button id="amLogout" class="btn">Log out</button></div>
+      <p class="am-txt">To trade from the chart, connect your Binance API key below and press Connect. Keys stay in this tab's memory only (never in your account), so you connect again after closing the page.</p>
       <div id="amAccountSlot"></div></section>
     <section class="am-page" data-page="journal" hidden><button class="am-back btn">‹ Back</button><div id="amJournalSlot"></div></section>
     <section class="am-page" data-page="help" hidden><button class="am-back btn">‹ Back</button>
@@ -4168,6 +4279,8 @@
         // Customer care contact: fill one or both in to show contact buttons on the Customer care page
         const SUPPORT = { telegram: '', email: '' };
         const c = $('amContact');
+        if (!SUPPORT.telegram && location.protocol.startsWith('http')) // default: the alert bot's own chat
+          fetch('/api/auth?action=support').then(r => r.json()).then(j => { if (j && j.telegram && !c.querySelector('a[href*="t.me"]')) c.insertAdjacentHTML('afterbegin', '<a class="btn btn-primary" style="display:inline-flex;align-items:center;height:36px;margin:6px 6px 0 0;text-decoration:none" target="_blank" rel="noopener" href="https://t.me/' + encodeURIComponent(j.telegram) + '">💬 Message support on Telegram</a>'); }).catch(() => {});
         if (SUPPORT.telegram) c.innerHTML += '<a class="btn btn-primary" style="display:inline-flex;align-items:center;height:36px;margin:6px 6px 0 0;text-decoration:none" target="_blank" rel="noopener" href="https://t.me/' + encodeURIComponent(SUPPORT.telegram.replace(/^@/, '')) + '">💬 Message support on Telegram</a>';
         if (SUPPORT.email) c.innerHTML += '<a class="btn" style="display:inline-flex;align-items:center;height:36px;margin:6px 0 0;text-decoration:none" href="mailto:' + encodeURIComponent(SUPPORT.email) + '">✉️ Email support</a>';
         // the Binance trading and journal cards move from the side panel into the menu pages
@@ -4298,7 +4411,7 @@
         async function loadScan() {
           $('scanStatus').textContent = 'Scanning ' + scanTf + ' candles…';
           try {
-            const r = await fetch('/api/scan?interval=' + scanTf + '&dry=1');
+            const r = await fetch('/api/scan?interval=' + scanTf + '&dry=1', { headers: { 'X-Session': (window.tlfAuth && window.tlfAuth.token) || '' } });
             let j = null; try { j = await r.json(); } catch (e) {}
             if (!r.ok || !j || j.error) { $('scanStatus').textContent = 'Scan failed: ' + ((j && j.error) || ('HTTP ' + r.status)) + '. Tap ↻ to retry.'; return; }
             $('scanStatus').textContent = 'Scanned ' + j.scanned + ' of ' + j.listed + ' coins on ' + j.interval + ', ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
