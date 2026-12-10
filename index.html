@@ -2298,6 +2298,8 @@
           maxP = candles[candles.length - 1].close * 1.015;
         }
 
+        // tall narrow phone chart: leave more room above and below so candles don't look stretched
+        const tallChart = mainH > (plotRight - plotLeft) * 1.4, spanK = tallChart ? 1.55 : 1.16;
         const AL = state.tgAlert && state.tgAlert.sym === state.symbol ? state.tgAlert : null;
         if (state.fitReq || (AL && AL.needFit)) {
           const autoFit = !state.fitReq; // opened from an alert: fit candles + entry, stop and TP1 so the candles stay tall
@@ -2308,13 +2310,13 @@
             const lv = AL
               ? (autoFit ? [AL.stop, AL.tp1, AL.px, AL.elo, AL.ehi, minP, maxP] : [AL.stop, AL.tp1, AL.tp2, AL.tp3, AL.px, AL.elo, AL.ehi, candles[candles.length - 1].close]).filter(v => isFinite(v) && v > 0)
               : [sp.sl, sp.tp1, sp.tp2, sp.bestEntry, candles[candles.length - 1].close];
-            const lo = Math.min(...lv), hi = Math.max(...lv), padF = (hi - lo) * (autoFit ? 0.2 : 0.1);
+            const lo = Math.min(...lv), hi = Math.max(...lv), padF = (hi - lo) * (autoFit ? (tallChart ? 0.4 : 0.2) : (tallChart ? 0.2 : 0.1));
             state.yPanOffset = (hi + lo) / 2 - (maxP + minP) / 2;
-            state.yScaleMult = Math.max(0.25, Math.min(6.0, ((maxP - minP) / 2 * 1.16) / ((hi - lo) / 2 + padF)));
+            state.yScaleMult = Math.max(0.25, Math.min(6.0, ((maxP - minP) / 2 * spanK) / ((hi - lo) / 2 + padF)));
           }
         }
         const midP = (maxP + minP) / 2 + state.yPanOffset;
-        const halfSpan = ((maxP - minP) / 2) * 1.16 / state.yScaleMult;
+        const halfSpan = ((maxP - minP) / 2) * spanK / state.yScaleMult;
         const viewMin = midP - halfSpan;
         const viewMax = midP + halfSpan;
 
@@ -2586,6 +2588,7 @@
 
         // 10. Candlesticks (style and colours come from the Candles button)
         {
+          ctx.save(); ctx.beginPath(); ctx.rect(plotLeft, mainTop, plotRight - plotLeft, mainBottom - mainTop); ctx.clip(); // candles stay inside the chart area
           const P = candlePal(), st = state.cs.style, HA = st === 'ha' ? heikinAshi(candles) : null, bw = state.candleWidth;
           for (let i = firstIdx; i <= lastIdx; i++) {
             const c = HA ? HA[i] : candles[i];
@@ -2599,16 +2602,22 @@
               ctx.beginPath(); ctx.moveTo(x, yH); ctx.lineTo(x, yL); ctx.moveTo(x - bw / 2, yO); ctx.lineTo(x, yO); ctx.moveTo(x, yC); ctx.lineTo(x + bw / 2, yC); ctx.stroke();
               continue;
             }
-            const top = Math.min(yO, yC), bodyH = Math.max(1.5, Math.abs(yC - yO));
+            // snap to real screen pixels so the wick sits exactly in the middle of the body and matches the outline
+            const S = ctx.getTransform().a || 1, snap = v => Math.round(v * S) / S;
+            const bl = snap(x - bw / 2), br = Math.max(bl + 1 / S, snap(x + bw / 2)), bwS = br - bl;
+            const ww = Math.max(1, Math.round((bw >= 6 ? 1.4 : 1.2) * S)) / S, wx = snap((bl + br) / 2 - ww / 2);
+            const top = snap(Math.min(yO, yC)), bodyH = Math.max(snap(Math.max(yO, yC)) - top, Math.max(1.5, ww));
             const hollow = bw >= 6 && (st === 'outline' || (st === 'hollow' && isBull)); // thin candles are always filled so they stay visible
             if (hollow) { // wick only above and below the body so the inside stays empty
-              ctx.beginPath(); ctx.moveTo(x, yH); ctx.lineTo(x, top); ctx.moveTo(x, top + bodyH); ctx.lineTo(x, yL); ctx.stroke();
-              ctx.strokeRect(x - bw / 2 + 0.7, top + 0.7, Math.max(1, bw - 1.4), Math.max(1, bodyH - 1.4));
+              if (yH < top) ctx.fillRect(wx, yH, ww, top - yH);
+              if (yL > top + bodyH) ctx.fillRect(wx, top + bodyH, ww, yL - top - bodyH);
+              ctx.lineWidth = ww; ctx.strokeRect(bl + ww / 2, top + ww / 2, Math.max(ww, bwS - ww), Math.max(0, bodyH - ww));
             } else {
-              ctx.beginPath(); ctx.moveTo(x, yH); ctx.lineTo(x, yL); ctx.stroke();
-              ctx.fillRect(x - bw / 2, top, bw, bodyH);
+              ctx.fillRect(wx, yH, ww, Math.max(ww, yL - yH));
+              ctx.fillRect(bl, top, bwS, bodyH);
             }
           }
+          ctx.restore();
         }
 
         // 11. Best Entry, Stop Loss, TP1 & TP2 Lines
