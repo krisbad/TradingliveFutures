@@ -685,6 +685,31 @@
     .am-user{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:10px;border:1px solid var(--border-line);border-radius:8px;background:var(--bg-card);font-size:13px}
     .am-user b{word-break:break-all}
     .am-user .btn{margin-left:auto;height:32px}
+    /* ---- ⚡ Take trade sheet ---- */
+    #tsBack{position:fixed;inset:0;z-index:79;background:rgba(0,0,0,.55)}
+    #tsBack[hidden],#tradeSheet[hidden],#tsWarn[hidden],#tsMsg[hidden],#tsConnect[hidden]{display:none!important}
+    #tradeSheet{position:fixed;left:0;right:0;bottom:0;z-index:80;max-height:92dvh;overflow-y:auto;background:#131722;border-top:1px solid #2a2e39;border-radius:16px 16px 0 0;box-shadow:0 -12px 30px rgba(0,0,0,.6);padding:14px 14px calc(env(safe-area-inset-bottom) + 14px);font-family:var(--font-sans);user-select:text;-webkit-user-select:text}
+    @media (min-width:640px){#tradeSheet{left:50%;right:auto;width:420px;transform:translateX(-50%)}}
+    .ts-head{display:flex;align-items:center;justify-content:space-between;font-size:18px}
+    .ts-head .long{color:#22c55e}.ts-head .short{color:#f23645}
+    .ts-sub{color:#9ba7bd;font-size:12.5px;margin:2px 0 10px}
+    .ts-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+    .ts-grid label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#9ba7bd;text-transform:uppercase;letter-spacing:.03em}
+    .ts-grid input,.ts-grid select{height:40px;width:100%;min-width:0;background:#0b0e14;border:1px solid #2a2e39;border-radius:8px;color:#fff;font:600 15px var(--font-mono);padding:0 10px}
+    .ts-grid input:focus,.ts-grid select:focus{outline:2px solid #2962ff;outline-offset:0}
+    .ts-step{display:flex;gap:4px}.ts-step input{text-align:center}
+    .ts-step button{flex:none;width:40px;height:40px;border-radius:8px;border:1px solid #2a2e39;background:#1e222d;color:#fff;font-size:18px;cursor:pointer}
+    .ts-r{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #20242f;font-size:13.5px}
+    .ts-r span{color:#9ba7bd}.ts-r b{font-family:var(--font-mono);font-weight:600;text-align:right}
+    .ts-r b.pos{color:#22c55e}.ts-r b.neg{color:#f23645}
+    .ts-warn{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(247,166,0,.12);border:1px solid rgba(247,166,0,.35);color:#fbbf24;font-size:12.5px;line-height:1.4}
+    .ts-msg{margin-top:8px;font-size:12.5px;line-height:1.4;color:#cbd5e1}.ts-msg.bad{color:#fda4af}
+    #tsConnect{width:100%;height:40px;margin-top:8px}
+    .ts-btns{display:flex;gap:8px;margin-top:12px}
+    .ts-btns .btn{flex:1;height:48px;font:700 15px var(--font-sans);border-radius:10px}
+    #tsGo{color:#fff;border:0}#tsGo.long{background:#089981}#tsGo.short{background:#f23645}
+    #tsGo:disabled{opacity:.45}
+    .ts-note{margin:10px 0 0;font-size:11.5px;line-height:1.45;color:#6b7280}
 </style>
 </head>
 <body>
@@ -735,18 +760,24 @@
 
   <script>
   // ---- Accounts: login screen, session check, saving journal/notes/settings to the account ----
+  // The login lives in a secure HttpOnly cookie set by /api/auth (scripts cannot read it; it survives this page's storage being wiped).
   (function () {
     var KEY = 'tlf.auth', gate = document.getElementById('authGate'), form = document.getElementById('agForm');
     var $ = function (id) { return document.getElementById(id); };
     var mode = 'login', saved = null;
     try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-    window.tlfAuth = saved && saved.token ? saved : null;
+    var legacy = saved && saved.token; // logins from before the cookie: sent once, then moved to the cookie by the server
+    window.tlfAuth = null;
     function msg(t, ok) { $('agMsg').textContent = t || ''; $('agMsg').className = ok ? 'ok' : ''; }
-    function api(body, token) {
-      return fetch('/api/auth', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { 'X-Session': token } : {}), body: JSON.stringify(body) })
+    function api(body) {
+      return fetch('/api/auth', { method: 'POST', credentials: 'same-origin', headers: Object.assign({ 'Content-Type': 'application/json' }, legacy ? { 'X-Session': legacy } : {}), body: JSON.stringify(body) })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.status = r.status; return j; }); });
     }
-    // everything this page keeps in the browser, except the login itself
+    window.tlfApi = api;
+    // the saved Binance key, handed to the trading panel once the login is confirmed (null = none saved)
+    var keyDone; window.tlfSavedKey = new Promise(function (r) { keyDone = r; });
+    function fetchKey() { api({ action: 'keyget' }).then(function (j) { keyDone(j.ok && j.key ? j : null); }, function () { keyDone(null); }); }
+    // everything this page keeps in the browser, except the login record
     function snapshot() { var o = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k !== KEY) o[k] = localStorage.getItem(k); } return o; }
     function restore(data) { Object.keys(data || {}).forEach(function (k) { if (k !== KEY && typeof data[k] === 'string') localStorage.setItem(k, data[k]); }); }
     var lastSaved = '';
@@ -754,16 +785,18 @@
       if (!window.tlfAuth) return;
       var s = JSON.stringify(snapshot());
       if (!force && s === lastSaved) return;
-      api({ action: 'save', data: JSON.parse(s) }, window.tlfAuth.token).then(function (j) { if (j.ok) lastSaved = s; }).catch(function () {});
+      api({ action: 'save', data: JSON.parse(s) }).then(function (j) { if (j.ok) lastSaved = s; }).catch(function () {});
     }
-    function signedIn(a, fresh) {
-      window.tlfAuth = a;
-      localStorage.setItem(KEY, JSON.stringify(a));
-      var em = $('amUserEmail'); if (em) em.textContent = a.email;
+    function signedIn(email, fresh, hasKey) {
+      window.tlfAuth = { email: email };
+      legacy = null;
+      localStorage.setItem(KEY, JSON.stringify({ email: email, v: 2 })); // no token here any more: the cookie holds the login
+      var em = $('amUserEmail'); if (em) em.textContent = email;
+      if (hasKey === false) keyDone(null); else fetchKey();
       if (!fresh) { gate.hidden = true; lastSaved = JSON.stringify(snapshot()); return; }
-      // just logged in: bring this account's saved journal/notes/settings to this device, then reload so the chart uses them
+      // first time on this device (or its storage was wiped): bring this account's journal/notes/settings here, then reload
       msg('Loading your saved data…', true);
-      api({ action: 'load' }, a.token).then(function (j) {
+      api({ action: 'load' }).then(function (j) {
         if (j.ok && j.data && Object.keys(j.data).length) { restore(j.data); location.reload(); }
         else { gate.hidden = true; save(true); var r = $('scanRefresh'); if (r) r.click(); }
       }).catch(function () { gate.hidden = true; });
@@ -786,30 +819,46 @@
       $('agSubmit').disabled = true; msg(mode === 'signup' ? 'Creating your account…' : 'Logging in…', true);
       api({ action: mode, email: email, password: pw }).then(function (j) {
         $('agSubmit').disabled = false;
-        if (j.ok && j.token) { $('agPw').value = ''; $('agPw2').value = ''; signedIn({ token: j.token, email: j.email }, true); }
+        if (j.ok) { $('agPw').value = ''; $('agPw2').value = ''; signedIn(j.email, true); }
         else msg(j.error || 'Something went wrong. Try again.');
       }).catch(function () { $('agSubmit').disabled = false; msg('No connection to the server. Check your internet and try again.'); });
     });
     window.tlfLogout = function () {
-      var a = window.tlfAuth;
       save(true);
-      var done = function () { localStorage.clear(); location.reload(); }; // nothing of this account stays on the device
-      if (a) api({ action: 'logout' }, a.token).then(done, done); else done();
+      var done = function () { localStorage.clear(); location.reload(); }; // nothing of this account stays on the device (the saved key stays in the account)
+      api({ action: 'logout' }).then(done, done);
     };
-    // start: check the saved session; the login screen stays up until it is confirmed
-    if (window.tlfAuth) {
-      msg('Checking your login…', true);
-      api({ action: 'me' }, window.tlfAuth.token).then(function (j) {
-        if (j.ok) { msg(''); signedIn({ token: window.tlfAuth.token, email: j.email }, false); }
-        else if (j.status === 401) { localStorage.removeItem(KEY); window.tlfAuth = null; msg('Your login expired. Please log in again.'); }
-        else msg((j.error || 'The server is busy.') + ' Reload the page to try again.'); // keep the saved login: a server hiccup is not a log-out
-      }).catch(function () { msg('No connection to the server. Check your internet and reload.'); });
-    }
+    // start: ask the server (the cookie decides); the login screen stays up until it answers
+    msg('Checking your login…', true);
+    api({ action: 'me' }).then(function (j) {
+      if (j.ok) { msg(''); signedIn(j.email, !saved || saved.email !== j.email, j.hasKey); }
+      else if (j.status === 401) { localStorage.removeItem(KEY); msg(saved ? 'Your login expired. Please log in again.' : ''); }
+      else msg((j.error || 'The server is busy.') + ' Reload the page to try again.');
+    }).catch(function () { msg('No connection to the server. Check your internet and reload.'); });
     setInterval(function () { save(false); }, 30000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') save(false); });
-    document.addEventListener('DOMContentLoaded', function () { var b = $('amLogout'); if (b) b.onclick = window.tlfLogout; var em = $('amUserEmail'); if (em && window.tlfAuth) em.textContent = window.tlfAuth.email; });
+    document.addEventListener('DOMContentLoaded', function () { var b = $('amLogout'); if (b) b.onclick = window.tlfLogout; });
   })();
   </script>
+
+  <!-- ⚡ TAKE TRADE confirm screen (opened by the Telegram button) -->
+  <div id="tsBack" hidden></div>
+  <section id="tradeSheet" hidden role="dialog" aria-modal="true" aria-labelledby="tsTitle">
+    <div class="ts-head"><b id="tsTitle">Take trade</b><button id="tsClose" class="btn" aria-label="Close">✕</button></div>
+    <div id="tsSub" class="ts-sub"></div>
+    <div class="ts-grid">
+      <label>Entry<select id="tsType"><option value="LIMIT">Limit (alert)</option><option value="MARKET">Market now</option></select></label>
+      <label>Leverage<span class="ts-step"><button type="button" data-lev="-1">−</button><input id="tsLev" type="number" inputmode="numeric" min="1" max="25" step="1"><button type="button" data-lev="1">+</button></span></label>
+      <label>Risk (USDT)<input id="tsRisk" type="number" inputmode="decimal" min="0.1" step="0.1"></label>
+      <label>Margin (USDT)<input id="tsMargin" type="number" inputmode="decimal" min="0.1" step="0.1"></label>
+    </div>
+    <div id="tsRows"></div>
+    <div id="tsWarn" class="ts-warn" hidden></div>
+    <div id="tsMsg" class="ts-msg" hidden></div>
+    <button id="tsConnect" class="btn" hidden>🔑 Connect Binance</button>
+    <div class="ts-btns"><button id="tsCancel" class="btn">Cancel</button><button id="tsGo" class="btn">Confirm</button></div>
+    <p class="ts-note">Risk = what you lose in USDT if the stop is hit. Change risk or margin and the other follows. The stop and take-profits are placed on Binance together with the entry.</p>
+  </section>
 
   <!-- MAIN MENU (the S button) -->
   <div id="appMenuBack" hidden></div>
@@ -827,7 +876,7 @@
     </div>
     <section class="am-page" data-page="account" hidden><button class="am-back btn">‹ Back</button>
       <div class="am-user">Logged in as <b id="amUserEmail">--</b><button id="amLogout" class="btn">Log out</button></div>
-      <p class="am-txt">To trade from the chart, connect your Binance API key below and press Connect. Keys stay in this tab's memory only (never in your account), so you connect again after closing the page.</p>
+      <p class="am-txt">Paste your Binance API key and secret and press Connect once. The key is then saved to your account, encrypted, and connects by itself every time you open the chart or tap ⚡ Take trade in Telegram.</p>
       <div id="amAccountSlot"></div></section>
     <section class="am-page" data-page="journal" hidden><button class="am-back btn">‹ Back</button><div id="amJournalSlot"></div></section>
     <section class="am-page" data-page="help" hidden><button class="am-back btn">‹ Back</button>
@@ -1151,8 +1200,10 @@
             <button id="trPlace" class="btn" style="flex:1;height:28px;">Place setup trade</button>
             <button id="trFlat" class="btn" style="flex:1;height:28px;">Close position</button>
           </div>
+          <div id="trSaved" style="margin-top:6px;font-size:11px;color:var(--text-muted);"></div>
+          <button id="trForget" class="btn" hidden style="margin-top:6px;height:30px;">Forget saved key</button>
           <div id="trOut" style="margin-top:6px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);"></div>
-          <p style="margin:8px 0 0;font-size:9.5px;line-height:1.4;color:var(--text-dim);">Keys stay in this tab's memory only and are never saved. Use a key with Futures trading on and withdrawals OFF. USD-M futures, one-way mode, isolated margin. Limits: max 3% risk, 25x, 2 open positions, stop for the day at -9%. Every trade gets its stop first; if the stop fails the trade is closed. Test on Testnet first.</p>
+          <p style="margin:8px 0 0;font-size:9.5px;line-height:1.4;color:var(--text-dim);">When you are logged in, a key that connects is saved to your account encrypted, so it connects by itself next time. Use a key with Futures trading on and withdrawals OFF. USD-M futures, one-way mode, isolated margin. Limits: a trade may risk at most 10% of your balance, 25x, 2 open positions, stop for the day at -9%. Every trade gets its stop first; if the stop fails the trade is closed. Test on Testnet first.</p>
         </div>
 
       </div>
@@ -4056,7 +4107,7 @@
       const TR = { key: '', sec: '', off: 0, info: {} };
       const trEl = id => document.getElementById(id);
       const trBase = () => trEl('trNet').value === 'live' ? 'https://fapi.binance.com' : 'https://testnet.binancefuture.com';
-      const trLog = (m, bad) => { trEl('trOut').innerHTML = `<span style="color:${bad ? '#fda4af' : 'var(--text-muted)'}">${m}</span>`; };
+      const trLog = (m, bad) => { trEl('trOut').innerHTML = `<span style="color:${bad ? '#fda4af' : 'var(--text-muted)'}">${m}</span>`; if (window.__tsMsg) window.__tsMsg(m, bad); };
       async function trReq(method, path, params = {}, signed = true) {
         const p = Object.assign({}, params);
         if (signed) { p.timestamp = Date.now() + TR.off; p.recvWindow = 5000; }
@@ -4093,17 +4144,40 @@
         trEl('trStatus').style.color = trEl('trNet').value === 'live' ? '#f43f5e' : '#10b981';
         trLog(`USDT available ${avail.toFixed(2)}` + (pos ? ` | ${state.symbol}: ${pos.positionAmt} @ ${pos.entryPrice}, uPnL ${(+pos.unRealizedProfit).toFixed(2)}` : ` | no ${state.symbol} position`));
       }
+      async function trConnectWith(key, sec) {
+        TR.key = key; TR.sec = sec;
+        const t = await trReq('GET', '/fapi/v1/time', {}, false); TR.off = t.serverTime - Date.now();
+        await trRefresh(); trEl('trSec').value = ''; trEl('trKey').value = '';
+        trEl('trKey').placeholder = 'saved …' + key.slice(-4);
+      }
+      const trSavedNote = (t, bad) => { const el = trEl('trSaved'); if (el) { el.textContent = t; el.style.color = bad ? '#fda4af' : ''; } };
       trEl('trConnect').addEventListener('click', async () => {
         try {
-          TR.key = trEl('trKey').value.trim(); TR.sec = trEl('trSec').value.trim();
-          if (!TR.key || !TR.sec) return trLog('Enter API key and secret.', true);
-          const t = await trReq('GET', '/fapi/v1/time', {}, false); TR.off = t.serverTime - Date.now();
-          await trRefresh(); trEl('trSec').value = '';
-        } catch (e) { trLog(e.message, true); }
+          const key = trEl('trKey').value.trim(), sec = trEl('trSec').value.trim();
+          if (!key || !sec) return trLog(TR.key ? 'Already connected. To change keys, paste the new key and secret.' : 'Enter API key and secret.', true);
+          await trConnectWith(key, sec);
+          if (window.tlfAuth && window.tlfApi) { // works: keep it in the account (encrypted on the server) so the next visit connects by itself
+            const j = await window.tlfApi({ action: 'keysave', key, secret: sec, net: trEl('trNet').value });
+            trSavedNote(j.ok ? 'Key saved to your account (…' + j.hint + '), encrypted. It connects by itself next time.' : 'Connected, but the key was not saved: ' + (j.error || 'server error'), !j.ok);
+            if (j.ok) trEl('trForget').hidden = false;
+          }
+        } catch (e) { TR.key = TR.sec = ''; trLog(e.message, true); }
       });
-      trEl('trNet').addEventListener('change', () => { TR.key = TR.sec = ''; trEl('trStatus').textContent = 'disconnected'; trEl('trStatus').style.color = ''; trLog('Network changed. Enter keys for this network and connect.'); });
+      trEl('trForget').addEventListener('click', async () => {
+        if (!confirm('Remove the saved Binance key from your account and disconnect?')) return;
+        try { await window.tlfApi({ action: 'keydel' }); } catch (e) {}
+        TR.key = TR.sec = ''; trEl('trKey').placeholder = ''; trEl('trForget').hidden = true;
+        trEl('trStatus').textContent = 'disconnected'; trEl('trStatus').style.color = ''; trSavedNote('Saved key removed.'); trLog('Disconnected.');
+      });
+      const trAuto = (window.tlfSavedKey || Promise.resolve(null)).then(async (k) => { // saved key: connect by itself
+        if (!k) return false;
+        trEl('trNet').value = k.net === 'live' ? 'live' : 'test'; trEl('trForget').hidden = false;
+        try { await trConnectWith(k.key, k.secret); trSavedNote('Connected with the key saved in your account (…' + k.hint + ').'); return true; }
+        catch (e) { TR.key = TR.sec = ''; trSavedNote('Saved key did not work: ' + e.message + '. Paste a new key and press Connect.', true); return false; }
+      });
+      trEl('trNet').addEventListener('change', () => { TR.key = TR.sec = ''; trEl('trKey').placeholder = ''; trEl('trStatus').textContent = 'disconnected'; trEl('trStatus').style.color = ''; trLog('Network changed. Enter keys for this network and connect.'); });
       // Hard limits (Dec 9). The app refuses anything past these; change them here only.
-      const TR_LIM = { maxRisk: 3, maxLev: 25, maxOpen: 2, dayLossPct: 9 }; // daily loss 9% = three full stops at 3%
+      const TR_LIM = { maxRisk: 10, maxLev: 25, maxOpen: 2, dayLossPct: 9 }; // maxRisk: % of balance one trade may lose (Dec 10: raised from 3% so a $1 risk works on a small account)
       async function trGuards(sym) {
         const all = await trReq('GET', '/fapi/v2/positionRisk');
         const open = all.filter(p => +p.positionAmt !== 0);
@@ -4119,12 +4193,12 @@
         return { wallet, avail: u ? parseFloat(u.availableBalance) : 0, pnl };
       }
       // One place for every order: entry, then the stop, then TPs. If the stop can't be placed the position is closed at once.
-      async function trPlaceTrade(T) { // T = { sym, isBull, sl, tps: [prices], market, px, label }
-        if (!TR.key) return trLog('Connect first (S menu > Account & Binance login).', true);
-        const c = state.calc;
-        if (!(c.risk > 0 && c.lev >= 1)) return trLog('Fill risk % and leverage first.', true);
-        if (c.risk > TR_LIM.maxRisk) return trLog(`Risk ${c.risk}% is above the ${TR_LIM.maxRisk}% limit.`, true);
-        if (c.lev > TR_LIM.maxLev) return trLog(`Leverage ${c.lev}x is above the ${TR_LIM.maxLev}x limit.`, true);
+      async function trPlaceTrade(T) { // T = { sym, isBull, sl, tps: [prices], market, px, label, riskUsd?, lev?, confirmed? } ; returns true when placed
+        if (!TR.key) { trLog('Connect first (S menu > Account & Binance login).', true); return false; }
+        const c = state.calc, lev = Math.round(T.lev || c.lev);
+        if (T.riskUsd == null && !(c.risk > 0)) { trLog('Fill risk % first.', true); return false; }
+        if (T.riskUsd == null && c.risk > TR_LIM.maxRisk) { trLog(`Risk ${c.risk}% is above the ${TR_LIM.maxRisk}% limit.`, true); return false; }
+        if (!(lev >= 1) || lev > TR_LIM.maxLev) { trLog(`Leverage must be 1-${TR_LIM.maxLev}x.`, true); return false; }
         const sym = T.sym, inf = await trSymbolInfo(sym);
         const g = await trGuards(sym);
         const mk = await trReq('GET', '/fapi/v1/premiumIndex', { symbol: sym }, false);
@@ -4133,12 +4207,14 @@
         if (T.tps[0] && (T.isBull ? now >= T.tps[0] : now <= T.tps[0])) return trLog('Price is already past TP1. Too late to enter.', true);
         const stopDist = Math.abs(px - T.sl);
         if (!(stopDist > 0)) return trLog('Stop distance is zero.', true);
-        const riskUsd = g.wallet * c.risk / 100;
+        const riskUsd = T.riskUsd != null ? +T.riskUsd : g.wallet * c.risk / 100;
+        if (!(riskUsd > 0)) return trLog('Risk must be above 0.', true);
+        if (riskUsd > g.wallet * TR_LIM.maxRisk / 100) return trLog(`Risk ${riskUsd.toFixed(2)} USDT is above the limit of ${TR_LIM.maxRisk}% of your ${g.wallet.toFixed(2)} USDT balance (${(g.wallet * TR_LIM.maxRisk / 100).toFixed(2)} USDT).`, true);
         const qty = parseFloat(trRound(riskUsd / stopDist, +inf.step));
         if (qty < inf.minQty || qty * px < inf.minNot) return trLog(`Size ${qty} is below the minimum for ${sym} (min about ${inf.minNot} USDT). Balance too small for this stop.`, true);
-        const margin = qty * px / c.lev;
+        const margin = qty * px / lev;
         if (margin > g.avail) return trLog(`Needs ${margin.toFixed(2)} USDT margin, only ${g.avail.toFixed(2)} available.`, true);
-        if (stopDist >= px * (1 / c.lev - 0.005)) return trLog(`Stop is too close to the liquidation price at ${c.lev}x. Lower leverage so the stop hits first.`, true);
+        if (stopDist >= px * (1 / lev - 0.005)) return trLog(`Stop is too close to the liquidation price at ${lev}x. Lower leverage so the stop hits first.`, true);
         const side = T.isBull ? 'BUY' : 'SELL', exit = T.isBull ? 'SELL' : 'BUY';
         // split the size over the TPs (equal parts, the last takes the rest); a part below the minimum folds into one TP
         let tps = T.tps.filter(Boolean), parts = [];
@@ -4146,9 +4222,9 @@
         if (tps.length > 1 && third >= inf.minQty && third * px >= inf.minNot) { let left = qty; tps.forEach((t, i) => { const q = i === tps.length - 1 ? parseFloat(trRound(left, +inf.step)) : third; left -= q; parts.push([t, q]); }); }
         else parts = [[tps[0], null]];
         const net = trEl('trNet').value === 'live' ? 'LIVE (REAL MONEY)' : 'TESTNET';
-        if (!confirm(`${net}  ${T.label || ''}\n${side} ${qty} ${sym} ${T.market ? 'MARKET (~' + formatPrice(px) + ')' : 'LIMIT @ ' + formatPrice(px)}\n${c.lev}x isolated, margin ~${margin.toFixed(2)} USDT\nStop ${formatPrice(T.sl)}\n${parts.map((x, i) => 'TP' + (i + 1) + ' ' + formatPrice(x[0]) + (x[1] ? ' (' + x[1] + ')' : ' (all)')).join('\n')}\nRisk ~${riskUsd.toFixed(2)} USDT (${c.risk}% of ${g.wallet.toFixed(2)})\n\nPlace this trade?`)) return;
+        if (!T.confirmed && !confirm(`${net}  ${T.label || ''}\n${side} ${qty} ${sym} ${T.market ? 'MARKET (~' + formatPrice(px) + ')' : 'LIMIT @ ' + formatPrice(px)}\n${lev}x isolated, margin ~${margin.toFixed(2)} USDT\nStop ${formatPrice(T.sl)}\n${parts.map((x, i) => 'TP' + (i + 1) + ' ' + formatPrice(x[0]) + (x[1] ? ' (' + x[1] + ')' : ' (all)')).join('\n')}\nRisk ~${riskUsd.toFixed(2)} USDT (${(riskUsd / g.wallet * 100).toFixed(1)}% of ${g.wallet.toFixed(2)})\n\nPlace this trade?`)) return false;
         try { await trReq('POST', '/fapi/v1/marginType', { symbol: sym, marginType: 'ISOLATED' }); } catch (e) { /* already isolated */ }
-        await trReq('POST', '/fapi/v1/leverage', { symbol: sym, leverage: Math.min(TR_LIM.maxLev, Math.round(c.lev)) });
+        await trReq('POST', '/fapi/v1/leverage', { symbol: sym, leverage: Math.min(TR_LIM.maxLev, lev) });
         const o = { symbol: sym, side, type: T.market ? 'MARKET' : 'LIMIT', quantity: qty };
         if (!T.market) { o.price = trRound(px, +inf.tick); o.timeInForce = 'GTC'; }
         await trReq('POST', '/fapi/v1/order', o);
@@ -4171,6 +4247,7 @@
         if (!T.market && !warn) setTimeout(() => trLog(`Limit ${side} ${qty} ${sym} @ ${formatPrice(px)} is waiting. Stop and TP1-3 are already set on Binance. If it never fills, tap Close position to cancel everything.`), 1500);
         await trRefresh();
         if (warn) trLog('Entry and stop placed.' + warn + ' Set the missing TP in Binance.', true);
+        return true;
       }
       trEl('trPlace').addEventListener('click', async () => {
         try {
@@ -4201,6 +4278,79 @@
           await trRefresh();
         } catch (e) { trLog(e.message, true); }
       });
+      // ---- ⚡ Take trade (Telegram button opens the chart with &take=1): confirm screen with risk in USDT, leverage and margin ----
+      (function () {
+        const A = state.tgAlert, $ = trEl;
+        if (!A) return;
+        const DKEY = 'tlf.tradeDefaults', sheet = $('tradeSheet'), back = $('tsBack');
+        const D = Object.assign({ risk: 1, lev: 25, type: 'LIMIT' }, (() => { try { return JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return {}; } })());
+        const long = A.side === 'LONG';
+        let avail = null, busy = false;
+        const money = v => (v < 0 ? '−' : '+') + '$' + Math.abs(v).toFixed(2);
+        const nowPx = () => { const cs = state.candles; return state.symbol === A.sym && cs && cs.length ? cs[cs.length - 1].close : A.px; };
+        const entryPx = () => $('tsType').value === 'MARKET' ? nowPx() : A.px;
+        const tpsSel = () => { const pick = $('trTp').value; return pick === 'split' ? [A.tp1, A.tp2, A.tp3].filter(Boolean) : [pick === 'tp2' ? A.tp2 : A.tp1].filter(Boolean); };
+        const levNow = () => Math.max(1, Math.min(TR_LIM.maxLev, Math.round(+$('tsLev').value || 25)));
+        function calc() {
+          const px = entryPx(), sd = Math.abs(px - A.stop), lev = levNow(), risk = Math.max(0, +$('tsRisk').value || 0);
+          const qty = sd > 0 ? risk / sd : 0, notional = qty * px;
+          return { px, sd, lev, risk, qty, notional, margin: notional / lev };
+        }
+        function saveD() { try { localStorage.setItem(DKEY, JSON.stringify({ risk: +$('tsRisk').value || 1, lev: levNow(), type: $('tsType').value })); } catch (e) {} }
+        function paint(from) {
+          const k = calc(), tps = tpsSel(), part = tps.length ? k.qty / tps.length : 0;
+          if (from !== 'margin' && !(from === 'tick' && document.activeElement === $('tsMargin'))) $('tsMargin').value = k.margin > 0 ? k.margin.toFixed(2) : '';
+          const liq = long ? k.px * (1 - (1 / k.lev - 0.004)) : k.px * (1 + (1 / k.lev - 0.004));
+          const tpName = t => t === A.tp1 ? 'TP1' : t === A.tp2 ? 'TP2' : 'TP3';
+          const rows = [['Entry', ($('tsType').value === 'MARKET' ? 'market ~' : 'limit ') + formatPrice(k.px)],
+            ['Stop loss', formatPrice(A.stop) + '   ' + money(-k.risk), 'neg'],
+            ...tps.map(t => [tpName(t) + (tps.length > 1 ? ' (closes ⅓)' : ' (closes all)'), formatPrice(t) + '   ' + money(part * Math.abs(t - k.px)), 'pos']),
+            ...(tps.length > 1 ? [['All TPs hit', money(tps.reduce((a, t) => a + part * Math.abs(t - k.px), 0)), 'pos']] : []),
+            ['Position size', '$' + k.notional.toFixed(2)],
+            ['Liquidation ~', formatPrice(liq)],
+            ...(avail != null ? [['Available', '$' + avail.toFixed(2)]] : [])];
+          $('tsRows').innerHTML = rows.map(r => `<div class="ts-r"><span>${r[0]}</span><b class="${r[2] || ''}">${r[1]}</b></div>`).join('');
+          const w = [];
+          if (k.sd >= k.px * (1 / k.lev - 0.005)) w.push('At ' + k.lev + 'x the stop is past liquidation: lower the leverage.');
+          if (avail != null && k.margin > avail) w.push('Margin is more than your available balance ($' + avail.toFixed(2) + ').');
+          const drift = Math.abs(nowPx() - A.px) / A.px * 100;
+          if ($('tsType').value === 'LIMIT' && drift > 0.5) w.push('Price is ' + drift.toFixed(2) + '% from the alert entry, so the limit order may not fill.');
+          if (!TR.key) w.push('Binance is not connected yet.');
+          $('tsWarn').textContent = w.join(' '); $('tsWarn').hidden = !w.length;
+          $('tsConnect').hidden = !!TR.key;
+          $('tsGo').disabled = busy || !TR.key || !(k.risk > 0) || !(k.sd > 0);
+        }
+        function msg(t, bad) { const m = $('tsMsg'); m.textContent = t || ''; m.hidden = !t; m.classList.toggle('bad', !!bad); }
+        async function open() {
+          $('tsTitle').innerHTML = `<span class="${long ? 'long' : 'short'}">${long ? '🟢 LONG' : '🔴 SHORT'}</span> ${A.sym} · ${A.tf || ''}`;
+          $('tsGo').textContent = 'Confirm ' + (long ? 'long' : 'short'); $('tsGo').className = 'btn ' + (long ? 'long' : 'short');
+          $('tsRisk').value = D.risk; $('tsLev').value = D.lev; $('tsType').value = D.type === 'MARKET' ? 'MARKET' : 'LIMIT';
+          $('tsSub').textContent = (TR.key ? ($('trNet').value === 'live' ? 'Binance LIVE (real money)' : 'Binance TESTNET') : 'Binance not connected') + ' · USD-M · isolated';
+          msg(''); sheet.hidden = false; back.hidden = false; paint();
+          if (TR.key) { try { const b = (await trReq('GET', '/fapi/v2/balance')).find(x => x.asset === 'USDT'); avail = b ? parseFloat(b.availableBalance) : 0; paint(); } catch (e) {} }
+        }
+        function close() { sheet.hidden = true; back.hidden = true; window.__tsMsg = null; }
+        window.tlfOpenTakeTrade = open;
+        $('tsRisk').addEventListener('input', () => { paint('risk'); saveD(); });
+        $('tsMargin').addEventListener('input', () => { const k = calc(), m = +$('tsMargin').value || 0; if (k.sd > 0) $('tsRisk').value = (m * k.lev * k.sd / k.px).toFixed(2); paint('margin'); saveD(); });
+        $('tsLev').addEventListener('input', () => { paint('lev'); saveD(); });
+        sheet.querySelectorAll('[data-lev]').forEach(b => b.addEventListener('click', () => { $('tsLev').value = Math.max(1, Math.min(TR_LIM.maxLev, levNow() + +b.dataset.lev)); paint('lev'); saveD(); }));
+        $('tsType').addEventListener('change', () => { paint(); saveD(); });
+        $('tsClose').onclick = close; $('tsCancel').onclick = close; back.onclick = () => { if (!busy) close(); };
+        $('tsConnect').onclick = () => { close(); $('appMenuBtn').click(); setTimeout(() => { const b = document.querySelector('[data-am="account"]'); if (b) b.click(); }, 50); };
+        $('tsGo').addEventListener('click', async () => {
+          const k = calc(); busy = true; paint(); saveD(); msg('Placing the order on Binance…');
+          window.__tsMsg = (m, bad) => msg(String(m).replace(/<[^>]+>/g, ''), bad);
+          try {
+            const ok = await trPlaceTrade({ sym: A.sym, isBull: long, sl: A.stop, tps: tpsSel(), market: $('tsType').value === 'MARKET', px: A.px, label: 'alert ' + A.side + ' ' + A.sym, riskUsd: k.risk, lev: k.lev, confirmed: true });
+            if (ok) { msg('✅ Done: entry, stop and take-profits are on Binance.'); setTimeout(close, 2500); }
+          } catch (e) { msg(e.message, true); }
+          busy = false; paint();
+        });
+        setInterval(() => { if (!sheet.hidden && !busy) paint('tick'); }, 2000); // keep the market price and warnings fresh
+        if (new URLSearchParams(location.search).get('take') === '1') trAuto.then(() => open()); // after login and auto-connect
+      })();
+
       window.addEventListener('pagehide', saveSettings);
       document.addEventListener('visibilitychange', saveSettings);
       try { setRefresh(parseInt(localStorage.getItem('smcpro.rate'), 10) || 0, false); } catch (e) {}
@@ -4423,7 +4573,7 @@
         async function loadScan() {
           $('scanStatus').textContent = 'Scanning ' + scanTf + ' candles…';
           try {
-            const r = await fetch('/api/scan?interval=' + scanTf + '&dry=1', { headers: { 'X-Session': (window.tlfAuth && window.tlfAuth.token) || '' } });
+            const r = await fetch('/api/scan?interval=' + scanTf + '&dry=1', { credentials: 'same-origin' }); // the login cookie goes along
             let j = null; try { j = await r.json(); } catch (e) {}
             if (!r.ok || !j || j.error) { $('scanStatus').textContent = 'Scan failed: ' + ((j && j.error) || ('HTTP ' + r.status)) + '. Tap ↻ to retry.'; return; }
             $('scanStatus').textContent = 'Scanned ' + j.scanned + ' of ' + j.listed + ' coins on ' + j.interval + ', ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });

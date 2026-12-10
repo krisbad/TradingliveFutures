@@ -4,6 +4,8 @@
 //   sess:<token>      string email, expires after 30 days
 //   udata:<email>     string JSON blob the page saves (max 256 KB)
 //   rl:<kind>:<who>   counters that slow down password guessing
+//   bkey:<email>      the user's Binance API key + secret, encrypted (AES-256-GCM, key derived per user from a server secret)
+// Login is kept in an HttpOnly cookie (tl_s), so page scripts cannot read it and it survives the page's storage being cleared.
 // POST /api/auth  body { action: 'signup'|'login'|'logout'|'me'|'load'|'save', email, password, data }
 // The session token goes in the X-Session header (logout/me/load/save).
 // GET /api/auth?action=support -> { telegram: '<bot username>' } for the Customer care page (no login needed).
@@ -33,8 +35,26 @@ async function limited(key, max, windowSec) {
   return n > max;
 }
 
+function cookieToken(req) { const m = /(?:^|;\s*)tl_s=([a-f0-9]{64})/.exec(String(req.headers.cookie || '')); return m ? m[1] : ''; }
+const COOKIE = (t, age) => `tl_s=${t}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
+function reqToken(req) { return cookieToken(req) || String(req.headers['x-session'] || ''); }
+
+// ---- Binance key encryption: AES-256-GCM, key = HKDF(server secret, per-user info). The secret never leaves the server.
+const ENC_IKM = process.env.TRADE_KEY_SECRET || process.env.CRON_SECRET || R_TOKEN || '';
+const encKey = email => Buffer.from(crypto.hkdfSync('sha256', ENC_IKM, 'tlf-bkey-v1', 'user:' + email, 32));
+function seal(email, obj) {
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', encKey(email), iv);
+  const ct = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
+  return JSON.stringify({ v: 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') });
+}
+function open(email, blob) {
+  const b = JSON.parse(blob), d = crypto.createDecipheriv('aes-256-gcm', encKey(email), Buffer.from(b.iv, 'base64'));
+  d.setAuthTag(Buffer.from(b.tag, 'base64'));
+  return JSON.parse(Buffer.concat([d.update(Buffer.from(b.ct, 'base64')), d.final()]).toString('utf8'));
+}
+
 async function sessionEmail(req) {
-  const t = String(req.headers['x-session'] || '');
+  const t = reqToken(req);
   if (!/^[a-f0-9]{64}$/.test(t)) return null;
   const [email] = await redis([['GET', 'sess:' + t]]);
   return email || null;
@@ -63,6 +83,7 @@ module.exports = async function handler(req, res) {
   const q = req.query || {};
   if (req.method === 'GET' && q.action === 'support') return res.status(200).json(await supportInfo());
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
+  if (!/application\/json/i.test(String(req.headers['content-type'] || ''))) return res.status(415).json({ error: 'JSON only' }); // other sites cannot post here without CORS
 
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
@@ -84,7 +105,8 @@ module.exports = async function handler(req, res) {
         const [created] = await redis([['HSETNX', 'acct:' + email, 'hash', hash]]);
         if (!created) return res.status(409).json({ error: 'An account with this email already exists. Log in instead.' });
         await redis([['HSET', 'acct:' + email, 'salt', salt, 'created', String(Date.now())]]);
-        return res.status(200).json({ ok: true, email, token: await newSession(email) });
+        res.setHeader('Set-Cookie', COOKIE(await newSession(email), SESSION_TTL));
+        return res.status(200).json({ ok: true, email });
       }
 
       if (await limited('rl:login:' + email, 10, 900)) return res.status(429).json({ error: 'Too many wrong passwords for this account. Wait 15 minutes.' });
@@ -96,15 +118,41 @@ module.exports = async function handler(req, res) {
       const want = a.hash && a.salt ? Buffer.from(a.hash, 'hex') : null;
       if (!want || want.length !== got.length || !crypto.timingSafeEqual(want, got)) return res.status(401).json({ error: 'Wrong email or password.' });
       await redis([['DEL', 'rl:login:' + email]]);
-      return res.status(200).json({ ok: true, email, token: await newSession(email) });
+      res.setHeader('Set-Cookie', COOKIE(await newSession(email), SESSION_TTL));
+      return res.status(200).json({ ok: true, email });
     }
 
     const email = await sessionEmail(req);
-    if (!email) return res.status(401).json({ error: 'Not logged in.' });
+    if (!email) { if (cookieToken(req)) res.setHeader('Set-Cookie', COOKIE('', 0)); return res.status(401).json({ error: 'Not logged in.' }); }
+    const tok = reqToken(req);
 
-    if (action === 'me') return res.status(200).json({ ok: true, email });
+    if (action === 'me') { // sliding login: every visit extends it 30 days; an old header-only login moves to the cookie
+      await redis([['EXPIRE', 'sess:' + tok, String(SESSION_TTL)]]);
+      res.setHeader('Set-Cookie', COOKIE(tok, SESSION_TTL));
+      const [hasKey] = await redis([['EXISTS', 'bkey:' + email]]);
+      return res.status(200).json({ ok: true, email, hasKey: !!hasKey });
+    }
     if (action === 'logout') {
-      await redis([['DEL', 'sess:' + String(req.headers['x-session'])]]);
+      await redis([['DEL', 'sess:' + tok]]);
+      res.setHeader('Set-Cookie', COOKIE('', 0));
+      return res.status(200).json({ ok: true });
+    }
+    if (action === 'keysave') {
+      const key = String(body.key || ''), secret = String(body.secret || ''), net = body.net === 'live' ? 'live' : 'test';
+      if (!/^[A-Za-z0-9]{16,128}$/.test(key) || !/^[A-Za-z0-9]{16,128}$/.test(secret)) return res.status(400).json({ error: 'That does not look like a Binance API key and secret.' });
+      if (!ENC_IKM) return res.status(503).json({ error: 'Key saving is not set up on the server.' });
+      await redis([['SET', 'bkey:' + email, seal(email, { key, secret, net, at: Date.now() })]]);
+      return res.status(200).json({ ok: true, hint: key.slice(-4), net });
+    }
+    if (action === 'keyget') {
+      if (await limited('rl:keyget:' + email, 120, 3600)) return res.status(429).json({ error: 'Too many key requests. Try again later.' });
+      const [blob] = await redis([['GET', 'bkey:' + email]]);
+      if (!blob) return res.status(200).json({ ok: true, key: null });
+      let k; try { k = open(email, blob); } catch (e) { return res.status(200).json({ ok: true, key: null, error: 'Saved key could not be unlocked. Connect it again.' }); }
+      return res.status(200).json({ ok: true, key: k.key, secret: k.secret, net: k.net, hint: k.key.slice(-4) });
+    }
+    if (action === 'keydel') {
+      await redis([['DEL', 'bkey:' + email]]);
       return res.status(200).json({ ok: true });
     }
     if (action === 'load') {

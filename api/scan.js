@@ -50,7 +50,8 @@ let BTC_BOUNCE_BARS = 3;    // look-back in candles for the BTC bounce test (&bt
 let BTC_GREEN_ATR = 1.5;    // SHORT also blocked when BTC's last candle was green with a body of at least this many ATRs (&btcgreen=<x>, 0 = off)
 let BTC_VOL_X = 1.8;        // ALL entries blocked when BTC's ATR% is above this multiple of its 50-candle average = whipsaw market (&btcvol=<x>, 0 = off)
 let BTC_VOL_MODE = 'dir';   // 'dir' = volatility gate only blocks setups against BTC's move, 'all' = blocks everything (&volmode=all)
-let CARD_LEV = 25, CARD_RISK = 1; // entry-card leverage (&lev= / env LEVERAGE, default 25x) and risk per trade in % of balance (&risk= / env RISK_PCT, default 1%)
+let CARD_LEV = 25, CARD_RISK = 1, CARD_USD = 1; // CARD_USD: dollars risked per trade on the alert (&riskusd= / env RISK_USD, default $1)
+// // entry-card leverage (&lev= / env LEVERAGE, default 25x) and risk per trade in % of balance (&risk= / env RISK_PCT, default 1%)
 const MMR_PCT = 0.5;               // maintenance margin used for the approximate liquidation price (Binance USD-M small positions: about 0.4-1%)
 let FORMING_TP = true;     // default ON (&formtp=0 turns it off): a TP touched inside the still-forming candle posts its result card at once (card timing only: the trade stays OPEN and is scored when the candle closes, exactly as before)
 let FORMING_STOP = true;   // a wick through the stop inside the still-forming candle counts as a stop (matches a real exchange stop). &formstop=0 = old behaviour
@@ -1231,13 +1232,15 @@ async function renderPng(tree) {
   } catch (e) { lastImageError = String(e && e.message || e); return null; }
 }
 
-function levelRows(t, hitType) {
+const usd = (v) => '$' + (Math.abs(v) < 10 ? Math.abs(v).toFixed(2) : Math.abs(v).toFixed(1));
+function levelRows(t, hitType, riskUsd) { // riskUsd: show the dollar result next to each level (entry alerts)
+  const r3 = t.tp3R ? +t.tp3R.toFixed(1) : 3, $ = (k, sign) => riskUsd ? ` · ${sign}${usd(riskUsd * k / 3)}` : ''; // 1/3 of the position closes at each TP
   return [
     { label: 'ENTRY', value: `${fmt(t.zoneLo)} - ${fmt(t.zoneHi)}`, color: C.soft },
-    { label: 'TP1', sub: '1R', value: fmt(t.tp1), color: C.green, hit: hitType === 'TP1' },
-    { label: 'TP2', sub: '2R', value: fmt(t.tp2), color: C.green, hit: hitType === 'TP2' },
-    { label: 'TP3', sub: (t.tp3R ? +t.tp3R.toFixed(1) : 3) + 'R', value: fmt(t.tp3), color: C.green, hit: hitType === 'TP3' },
-    { label: 'STOP', value: fmt(t.stop), color: C.red, hit: hitType === 'SL' },
+    { label: 'TP1', sub: '1R' + $(1, '+'), value: fmt(t.tp1), color: C.green, hit: hitType === 'TP1' },
+    { label: 'TP2', sub: '2R' + $(2, '+'), value: fmt(t.tp2), color: C.green, hit: hitType === 'TP2' },
+    { label: 'TP3', sub: r3 + 'R' + $(r3, '+'), value: fmt(t.tp3), color: C.green, hit: hitType === 'TP3' },
+    { label: 'STOP', ...(riskUsd ? { sub: '−' + usd(riskUsd) } : {}), value: fmt(t.stop), color: C.red, hit: hitType === 'SL' },
   ];
 }
 function levelLines(t, hitType) {
@@ -1280,12 +1283,12 @@ function entryCard(x, ohlc, n, interval, useTrend, opts = {}) { // opts.htf === 
   const maxLev = Math.max(1, Math.min(10, Math.floor(25 / stopPct)));
   const lev = CARD_LEV, liqDist = 100 / lev - MMR_PCT;                       // % move to liquidation (isolated margin, approx.)
   const liq = x.side === 'LONG' ? x.entry * (1 - liqDist / 100) : x.entry * (1 + liqDist / 100);
-  const marginPct = CARD_RISK / (stopPct * lev) * 100;                       // margin as % of balance so a stop costs CARD_RISK % of balance
-  const liqFirst = stopPct >= liqDist;                                       // stop beyond liquidation at this leverage
+  const liqFirst = stopPct >= liqDist;
+  const marginUsd = CARD_USD / (stopPct / 100) / lev;                       // margin needed so a stop costs CARD_USD dollars                                       // stop beyond liquidation at this leverage
   const tree = cardTree({
     sym: x.sym, side: x.side, tag: `${x.side} • ${interval.toUpperCase()} • ${x.kind === 'DI' ? 'DI CROSS + ADX' : x.kind === 'RETEST' ? 'BREAK + RETEST' : 'SMA20 CROSS'}${useTrend ? ' + SMA50' : ''}${opts.htf === false ? '' : ' + HTF'}`,
-    rows: levelRows(x), ohlc, from: Math.max(0, n - 48), to: n, levels: levelLines(x), mark: x.idx, bg: true, classic: true,
-    footer: [`STOP ${stopPct.toFixed(1)}% AWAY`, `${lev}X · LIQ ${fmt(liq)}`, `24H VOL $${fmtVol(x.vol || 0)}`, ...(x.model ? [`${x.model.skipped ? 'SKIPPED' : x.model.shadow ? 'SHADOW' : 'MODEL'} ${Math.round(x.model.p * 100)}% ${sgn(x.model.ev)}R`] : [])],
+    rows: levelRows(x, null, CARD_USD), ohlc, from: Math.max(0, n - 48), to: n, levels: levelLines(x), mark: x.idx, bg: true, classic: true,
+    footer: [`RISK ${usd(CARD_USD)} · ${lev}X`, `MARGIN ~${usd(marginUsd)}`, `LIQ ${fmt(liq)}`, ...(x.model ? [`${x.model.skipped ? 'SKIPPED' : x.model.shadow ? 'SHADOW' : 'MODEL'} ${Math.round(x.model.p * 100)}% ${sgn(x.model.ev)}R`] : [])],
   });
   const dirIcon = x.side === 'LONG' ? '🟢' : '🔴';
   const trigger = x.kind === 'RETEST' ? interval + (x.side === 'LONG' ? ' broke the ' + BREAKOUT_LOOKBACK + '-candle high, retested it and bounced' : ' broke the ' + BREAKOUT_LOOKBACK + '-candle low, retested it and failed') : x.kind === 'DI' ? interval + ' ' + (x.side === 'LONG' ? '+DI crossed above -DI' : '-DI crossed above +DI') + ', ADX trending' : interval + ' close crossed ' + (x.side === 'LONG' ? 'above' : 'below') + ' SMA20';
@@ -1296,13 +1299,14 @@ function entryCard(x, ohlc, n, interval, useTrend, opts = {}) { // opts.htf === 
     `<b>Entry</b>  <code>${fmt(x.zoneLo)} – ${fmt(x.zoneHi)}</code>`,
     `<b>Now</b>  <code>${x.live ? fmt(x.live) : 'n/a'}</code>`,
     '',
-    `<b>TP1</b>  <code>${fmt(x.tp1)}</code>  · 1R`,
-    `<b>TP2</b>  <code>${fmt(x.tp2)}</code>  · 2R`,
-    `<b>TP3</b>  <code>${fmt(x.tp3)}</code>  · ${x.tp3R ? +x.tp3R.toFixed(1) : 3}R${x.tp3R && x.tp3R !== 3 ? ' (measured move)' : ''}`,
-    `<b>Stop</b>  <code>${fmt(x.stop)}</code>  · ${stopPct.toFixed(1)}% away`,
+    `<b>TP1</b>  <code>${fmt(x.tp1)}</code>  · 1R · <b>+${usd(CARD_USD / 3)}</b>`,
+    `<b>TP2</b>  <code>${fmt(x.tp2)}</code>  · 2R · <b>+${usd(CARD_USD * 2 / 3)}</b>`,
+    `<b>TP3</b>  <code>${fmt(x.tp3)}</code>  · ${x.tp3R ? +x.tp3R.toFixed(1) : 3}R · <b>+${usd(CARD_USD * (x.tp3R || 3) / 3)}</b>${x.tp3R && x.tp3R !== 3 ? ' (measured move)' : ''}`,
+    `<b>Stop</b>  <code>${fmt(x.stop)}</code>  · ${stopPct.toFixed(1)}% away · <b>−${usd(CARD_USD)}</b>`,
     '',
     `⚙️ <b>${lev}x</b> · Liq ≈ <code>${fmt(liq)}</code> (${liqDist.toFixed(1)}% away) · stop = ${Math.round(stopPct * lev)}% of margin`,
-    `💰 <b>Margin ≈ ${marginPct < 1 ? marginPct.toFixed(2) : marginPct.toFixed(1)}% of balance</b> → a stop loses ${CARD_RISK}% of balance`,
+    `💰 <b>Risk ${usd(CARD_USD)} at ${lev}x</b> → margin ≈ <b>${usd(marginUsd)}</b> · all TPs ≈ <b>+${usd(CARD_USD * (1 + 2 + (x.tp3R || 3)) / 3)}</b>`,
+    `<i>USDT amounts: ⅓ of the position closes at each TP, before fees</i>`,
     ...(liqFirst ? [`⚠️ Stop is past liquidation at ${lev}x: use ${maxLev}x or less`] : []),
     `24H vol $${fmtVol(x.vol || 0)}${modelLine(x.model)}`,
     '',
@@ -1459,8 +1463,9 @@ function reportCaption(rep, dateLabel) {
 }
 
 // ---------------------------------------------------------------- delivery
+const keyboard = (url, take) => ({ inline_keyboard: [[{ text: '📈 Open on chart', url }, ...(take ? [{ text: '⚡ Take trade', url: url + '&take=1' }] : [])]] });
 const toMd = (s) => s.replace(/<a href="(.*?)">(.*?)<\/a>/g, (m, u, t) => `[${t}](${u.replace(/&amp;/g, '&')})`).replace(/<b>(.*?)<\/b>/g, '**$1**').replace(/<[^>]+>/g, '');
-async function deliver(caption, png, replyTo, linkUrl) {
+async function deliver(caption, png, replyTo, linkUrl, take) { // take: add the ⚡ Take trade button (opens the confirm screen on the chart)
   const out = [];
   let msgId = null, tgOk = true;
   const { TG_TOKEN, TG_CHAT_ID, DISCORD_WEBHOOK } = process.env;
@@ -1470,13 +1475,13 @@ async function deliver(caption, png, replyTo, linkUrl) {
         const fd = new FormData();
         fd.append('chat_id', TG_CHAT_ID); fd.append('caption', caption); fd.append('parse_mode', 'HTML');
         if (replyTo) { fd.append('reply_to_message_id', String(replyTo)); fd.append('allow_sending_without_reply', 'true'); }
-        if (linkUrl) fd.append('reply_markup', JSON.stringify({ inline_keyboard: [[{ text: '📈 Open on chart', url: linkUrl }]] }));
+        if (linkUrl) fd.append('reply_markup', JSON.stringify(keyboard(linkUrl, take)));
         fd.append('photo', new Blob([png], { type: 'image/png' }), 'signal.png');
         return fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendPhoto`, { method: 'POST', body: fd });
       }
       return fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: TG_CHAT_ID, text: caption, parse_mode: 'HTML', ...(linkUrl ? { reply_markup: { inline_keyboard: [[{ text: '📈 Open on chart', url: linkUrl }]] } } : {}), ...(replyTo ? { reply_to_message_id: +replyTo, allow_sending_without_reply: true } : {}) }),
+        body: JSON.stringify({ chat_id: TG_CHAT_ID, text: caption, parse_mode: 'HTML', ...(linkUrl ? { reply_markup: keyboard(linkUrl, take) } : {}), ...(replyTo ? { reply_to_message_id: +replyTo, allow_sending_without_reply: true } : {}) }),
       });
     };
     let r = await call(!!png);
@@ -1611,6 +1616,7 @@ async function handleScan(req, res) {
   const risk = +(q.risk || process.env.RISK_PCT || 1);
   const lev = +(q.lev || process.env.LEVERAGE || 25);
   CARD_LEV = lev > 0 ? lev : 25; CARD_RISK = risk > 0 ? risk : 1;
+  const riskUsd = +(q.riskusd || process.env.RISK_USD || 1); CARD_USD = riskUsd > 0 ? riskUsd : 1;
   const dry = q.dry === '1';
   const useTrend = q.trend !== '0';
   const useLive = q.live !== '0';
@@ -1981,11 +1987,11 @@ async function handleScan(req, res) {
         let got;
         try { got = (await redis([['SET', key, 'pending', 'NX', 'EX', TTL]]))[0]; } catch (e) { redisErr = String(e.message || e); continue; }
         if (got !== 'OK') { skipped.push(`${x.sym}: setup already sent`); continue; }
-        const d = await deliver(caption, await renderPng(tree), undefined, terminalLink(x, interval));
+        const d = await deliver(caption, await renderPng(tree), undefined, terminalLink(x, interval), true);
         try { await redis([d.ok ? ['SET', key, String(d.msgId || '1'), 'EX', TTL] : ['DEL', key]]); } catch (e) {}
         sent.push({ sym: x.sym, type: 'entry', via: d.via });
       } else {
-        sent.push({ sym: x.sym, type: 'entry', via: (await deliver(caption, await renderPng(tree), undefined, terminalLink(x, interval))).via });
+        sent.push({ sym: x.sym, type: 'entry', via: (await deliver(caption, await renderPng(tree), undefined, terminalLink(x, interval), true)).via });
       }
       await sleep(SEND_GAP_MS);
     }
