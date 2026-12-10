@@ -2060,7 +2060,7 @@
             const lv = AL
               ? (autoFit ? [AL.stop, AL.tp1, AL.px, AL.elo, AL.ehi, minP, maxP] : [AL.stop, AL.tp1, AL.tp2, AL.tp3, AL.px, AL.elo, AL.ehi, candles[candles.length - 1].close]).filter(v => isFinite(v) && v > 0)
               : [sp.sl, sp.tp1, sp.tp2, sp.bestEntry, candles[candles.length - 1].close];
-            const lo = Math.min(...lv), hi = Math.max(...lv), padF = (hi - lo) * 0.1;
+            const lo = Math.min(...lv), hi = Math.max(...lv), padF = (hi - lo) * (autoFit ? 0.2 : 0.1);
             state.yPanOffset = (hi + lo) / 2 - (maxP + minP) / 2;
             state.yScaleMult = Math.max(0.25, Math.min(6.0, ((maxP - minP) / 2 * 1.16) / ((hi - lo) / 2 + padF)));
           }
