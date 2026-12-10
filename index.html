@@ -687,7 +687,7 @@
     .am-user .btn{margin-left:auto;height:32px}
     /* ---- ⚡ Take trade sheet ---- */
     #tsBack{position:fixed;inset:0;z-index:79;background:rgba(0,0,0,.55)}
-    #tsBack[hidden],#tradeSheet[hidden],#tsWarn[hidden],#tsMsg[hidden],#tsConnect[hidden]{display:none!important}
+    #tsBack[hidden],#tradeSheet[hidden],#tsAdj[hidden],#tsWarn[hidden],#tsMsg[hidden],#tsConnect[hidden]{display:none!important}
     #tradeSheet{position:fixed;left:0;right:0;bottom:0;z-index:80;max-height:92dvh;overflow-y:auto;background:#131722;border-top:1px solid #2a2e39;border-radius:16px 16px 0 0;box-shadow:0 -12px 30px rgba(0,0,0,.6);padding:14px 14px calc(env(safe-area-inset-bottom) + 14px);font-family:var(--font-sans);user-select:text;-webkit-user-select:text}
     @media (min-width:640px){#tradeSheet{left:50%;right:auto;width:420px;transform:translateX(-50%)}}
     .ts-head{display:flex;align-items:center;justify-content:space-between;font-size:18px}
@@ -699,6 +699,9 @@
     .ts-grid input:focus,.ts-grid select:focus{outline:2px solid #2962ff;outline-offset:0}
     .ts-step{display:flex;gap:4px}.ts-step input{text-align:center}
     .ts-step button{flex:none;width:40px;height:40px;border-radius:8px;border:1px solid #2a2e39;background:#1e222d;color:#fff;font-size:18px;cursor:pointer}
+    .ts-adj{display:flex;align-items:center;gap:6px;width:100%;margin:8px 0 4px;padding:8px 0;background:none;border:0;color:#9ba7bd;font:500 13px var(--font-sans);cursor:pointer;text-align:left}
+    .ts-adj span{color:#cbd5e1;font-family:var(--font-mono)}.ts-adj i{margin-left:auto;font-style:normal;transition:transform .15s}
+    .ts-adj.on i{transform:rotate(180deg)}
     .ts-r{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #20242f;font-size:13.5px}
     .ts-r span{color:#9ba7bd}.ts-r b{font-family:var(--font-mono);font-weight:600;text-align:right}
     .ts-r b.pos{color:#22c55e}.ts-r b.neg{color:#f23645}
@@ -846,18 +849,19 @@
   <section id="tradeSheet" hidden role="dialog" aria-modal="true" aria-labelledby="tsTitle">
     <div class="ts-head"><b id="tsTitle">Take trade</b><button id="tsClose" class="btn" aria-label="Close">✕</button></div>
     <div id="tsSub" class="ts-sub"></div>
-    <div class="ts-grid">
+    <div id="tsRows"></div>
+    <button id="tsAdjBtn" type="button" class="ts-adj">⚙ Adjust <span id="tsAdjSum"></span><i>▾</i></button>
+    <div id="tsAdj" class="ts-grid" hidden>
       <label>Entry<select id="tsType"><option value="LIMIT">Limit (alert)</option><option value="MARKET">Market now</option></select></label>
       <label>Leverage<span class="ts-step"><button type="button" data-lev="-1">−</button><input id="tsLev" type="number" inputmode="numeric" min="1" max="25" step="1"><button type="button" data-lev="1">+</button></span></label>
       <label>Risk (USDT)<input id="tsRisk" type="number" inputmode="decimal" min="0.1" step="0.1"></label>
       <label>Margin (USDT)<input id="tsMargin" type="number" inputmode="decimal" min="0.1" step="0.1"></label>
     </div>
-    <div id="tsRows"></div>
     <div id="tsWarn" class="ts-warn" hidden></div>
     <div id="tsMsg" class="ts-msg" hidden></div>
     <button id="tsConnect" class="btn" hidden>🔑 Connect Binance</button>
     <div class="ts-btns"><button id="tsCancel" class="btn">Cancel</button><button id="tsGo" class="btn">Confirm</button></div>
-    <p class="ts-note">Risk = what you lose in USDT if the stop is hit. Change risk or margin and the other follows. The stop and take-profits are placed on Binance together with the entry.</p>
+    <p class="ts-note">Stop and take-profits are placed together with the entry.</p>
   </section>
 
   <!-- MAIN MENU (the S button) -->
@@ -4302,13 +4306,16 @@
           if (from !== 'margin' && !(from === 'tick' && document.activeElement === $('tsMargin'))) $('tsMargin').value = k.margin > 0 ? k.margin.toFixed(2) : '';
           const liq = long ? k.px * (1 - (1 / k.lev - 0.004)) : k.px * (1 + (1 / k.lev - 0.004));
           const tpName = t => t === A.tp1 ? 'TP1' : t === A.tp2 ? 'TP2' : 'TP3';
-          const rows = [['Entry', ($('tsType').value === 'MARKET' ? 'market ~' : 'limit ') + formatPrice(k.px)],
-            ['Stop loss', formatPrice(A.stop) + '   ' + money(-k.risk), 'neg'],
-            ...tps.map(t => [tpName(t) + (tps.length > 1 ? ' (closes ⅓)' : ' (closes all)'), formatPrice(t) + '   ' + money(part * Math.abs(t - k.px)), 'pos']),
-            ...(tps.length > 1 ? [['All TPs hit', money(tps.reduce((a, t) => a + part * Math.abs(t - k.px), 0)), 'pos']] : []),
-            ['Position size', '$' + k.notional.toFixed(2)],
-            ['Liquidation ~', formatPrice(liq)],
-            ...(avail != null ? [['Available', '$' + avail.toFixed(2)]] : [])];
+          const adj = !$('tsAdj').hidden, gains = tps.map(t => part * Math.abs(t - k.px));
+          const rows = [['Entry (' + ($('tsType').value === 'MARKET' ? 'market' : 'limit') + ')', formatPrice(k.px)],
+            ['Stop', formatPrice(A.stop) + '  ' + money(-k.risk), 'neg'],
+            [tps.map(tpName).join(' / '), tps.map(t => formatPrice(t)).join(' / '), 'pos'],
+            ['Profit', gains.map(money).join(' / '), 'pos'],
+            ['Size', '$' + k.risk.toFixed(2) + ' risk · ' + k.lev + 'x'],
+            ['Margin', '≈ $' + k.margin.toFixed(2)],
+            ...(adj ? [['Position size', '$' + k.notional.toFixed(2)], ['Liquidation ~', formatPrice(liq)]] : []),
+            ...(adj && avail != null ? [['Available', '$' + avail.toFixed(2)]] : [])];
+          $('tsAdjSum').textContent = '$' + k.risk.toFixed(2) + ' · ' + k.lev + 'x · ' + ($('tsType').value === 'MARKET' ? 'market' : 'limit');
           $('tsRows').innerHTML = rows.map(r => `<div class="ts-r"><span>${r[0]}</span><b class="${r[2] || ''}">${r[1]}</b></div>`).join('');
           const w = [];
           if (k.sd >= k.px * (1 / k.lev - 0.005)) w.push('At ' + k.lev + 'x the stop is past liquidation: lower the leverage.');
@@ -4326,6 +4333,7 @@
           $('tsGo').textContent = 'Confirm ' + (long ? 'long' : 'short'); $('tsGo').className = 'btn ' + (long ? 'long' : 'short');
           $('tsRisk').value = D.risk; $('tsLev').value = D.lev; $('tsType').value = D.type === 'MARKET' ? 'MARKET' : 'LIMIT';
           $('tsSub').textContent = (TR.key ? ($('trNet').value === 'live' ? 'Binance LIVE (real money)' : 'Binance TESTNET') : 'Binance not connected') + ' · USD-M · isolated';
+          $('tsAdj').hidden = true; $('tsAdjBtn').classList.remove('on');
           msg(''); sheet.hidden = false; back.hidden = false; paint();
           if (TR.key) { try { const b = (await trReq('GET', '/fapi/v2/balance')).find(x => x.asset === 'USDT'); avail = b ? parseFloat(b.availableBalance) : 0; paint(); } catch (e) {} }
         }
@@ -4336,6 +4344,7 @@
         $('tsLev').addEventListener('input', () => { paint('lev'); saveD(); });
         sheet.querySelectorAll('[data-lev]').forEach(b => b.addEventListener('click', () => { $('tsLev').value = Math.max(1, Math.min(TR_LIM.maxLev, levNow() + +b.dataset.lev)); paint('lev'); saveD(); }));
         $('tsType').addEventListener('change', () => { paint(); saveD(); });
+        $('tsAdjBtn').onclick = () => { const h = !$('tsAdj').hidden; $('tsAdj').hidden = h; $('tsAdjBtn').classList.toggle('on', !h); paint(); };
         $('tsClose').onclick = close; $('tsCancel').onclick = close; back.onclick = () => { if (!busy) close(); };
         $('tsConnect').onclick = () => { close(); $('appMenuBtn').click(); setTimeout(() => { const b = document.querySelector('[data-am="account"]'); if (b) b.click(); }, 50); };
         $('tsGo').addEventListener('click', async () => {
