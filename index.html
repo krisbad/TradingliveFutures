@@ -608,15 +608,24 @@
     body.focus .header-shell,body.focus #chartStrip,body.focus #drawBar{display:none!important}
 
     /* ---- drawing tools (collapsed to one button) ---- */
-    #drawBar{position:absolute;left:6px;top:8px;z-index:30;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-height:calc(100% - 38px)}
-    #drawBar button{height:34px;border:1px solid #26324a;border-radius:8px;background:rgba(10,14,22,.9);color:#cbd5e1;font:600 12px var(--font-sans);cursor:pointer;touch-action:manipulation;padding:0 10px;white-space:nowrap}
-    #drawBar button.on{background:#2563eb;color:#fff}
-    #drawMenu{display:grid;grid-template-columns:1fr 1fr;gap:4px;overflow-y:auto;min-height:0;background:rgba(10,14,22,.95);border:1px solid #26324a;border-radius:10px;padding:5px;width:262px}
-    #drawMenu[hidden]{display:none}
-    #drawMenu button{flex:none;text-align:left;border-color:transparent}
+    #drawBar{position:absolute;left:6px;top:6px;z-index:30;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-height:calc(100% - 12px)}
+    #drawBar button,#drawSel button{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:0;border-radius:6px;background:transparent;color:#b2b5be;cursor:pointer;touch-action:manipulation;padding:0}
+    #drawBar>button{background:rgba(19,23,34,.94);border:1px solid #2a2e39;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+    #drawBar>button.mag{color:#2962ff}
+    #drawBar .db-col{display:none;flex-direction:column;gap:1px;padding:3px;background:rgba(19,23,34,.96);border:1px solid #2a2e39;border-radius:8px;overflow-y:auto;scrollbar-width:none;min-height:0;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+    #drawBar .db-col::-webkit-scrollbar{display:none}
+    #drawBar.open .db-col{display:flex}
+    #drawBar .db-col button:hover{background:#2a2e39;color:#fff}
+    #drawBar .db-col button.on{background:rgba(41,98,255,.22);color:#5b8cff}
+    #drawBar .db-sep{display:block;height:1px;margin:3px 4px;background:#2a2e39}
+    #drawSel{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:31;display:flex;align-items:center;gap:2px;padding:3px 4px;background:rgba(19,23,34,.96);border:1px solid #2a2e39;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+    #drawSel[hidden]{display:none}
+    #drawSel .ds-sw{width:22px!important;height:22px!important;border-radius:50%!important;margin:0 3px;border:2px solid #131722!important;box-shadow:0 0 0 1px #3a3f4b}
+    #drawSel .ds-w{color:#e8ecf4}
+    #drawSel button:hover{background:#2a2e39}
     #drawCanvas{position:absolute;left:0;top:0;z-index:20;pointer-events:none;touch-action:none}
     #drawCanvas.live{pointer-events:auto;cursor:crosshair}
-    #drawHint{position:absolute;right:76px;top:10px;z-index:30;background:rgba(10,14,22,.9);border:1px solid #26324a;color:#94a3b8;font-size:11px;padding:4px 8px;border-radius:7px;display:none;pointer-events:none}
+    #drawHint{position:absolute;left:50%;transform:translateX(-50%);bottom:34px;top:auto;z-index:30;background:rgba(10,14,22,.9);border:1px solid #26324a;color:#94a3b8;font-size:11px;padding:4px 8px;border-radius:7px;display:none;pointer-events:none}
     /* ---- phone layout: two-row header, chart edge to edge ---- */
     @media (max-width:640px){
       :root{--cm:0px}
@@ -3564,6 +3573,7 @@
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
         downPos = { x, y };
+        if (window.__tlfDrawGrab && window.__tlfDrawGrab(x, y)) return; // pressed on a drawing: it moves, not the chart
         if (x > rect.width - state.yAxisWidth) {
           state.draggingAxis = true;
           state.dragStartY = y;
@@ -3650,6 +3660,7 @@
         } else if (e.touches.length === 1) {
           const x = e.touches[0].clientX - rect.left, y = e.touches[0].clientY - rect.top;
           downPos = { x, y }; state.mouseX = x; state.mouseY = y;
+          if (window.__tlfDrawGrab && window.__tlfDrawGrab(x, y)) { tg = null; return; } // touched a drawing: it moves, not the chart
           if (x > rect.width - state.yAxisWidth) {
             state.draggingAxis = true; state.dragStartY = y; state.dragStartYScale = state.yScaleMult; tg = null;
           } else {
@@ -4428,51 +4439,103 @@
   </script>
 
 <script>
+// ---- Drawing tools (TradingView-style): icon toolbar on the left, magnet, select / drag / recolor / delete ----
 (function () {
   'use strict';
   var host = document.getElementById('chartContainer'), base = document.getElementById('chartCanvas');
   if (!host || !base) return;
-  var TOOLS = [['trend', '\u2571', 'Trendline'], ['ray', '\u2197', 'Ray'], ['arrow', '\u27B6', 'Arrow'], ['hline', '\u2500', 'Level line'], ['vline', '\u2502', 'Time line'], ['rect', '\u25AD', 'Box / zone'], ['fib', '\u03C6', 'Fib retrace'], ['measure', '\u21C5', 'Measure'], ['pos', '\u2696', 'Trade 2R'], ['text', 'T', 'Text label']];
-  var ONE_TAP = { hline: 1, vline: 1, text: 1 }, magnet = false, hidden = false;
-  var tool = null, drafting = null, store = {}, COLORS = { trend: '#38bdf8', hline: '#facc15', rect: '#a78bfa', fib: '#f59e0b', measure: '#e2e8f0', ray: '#38bdf8', arrow: '#34d399', vline: '#94a3b8', text: '#ffffff', pos: '#60a5fa' };
-  var FIBS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+  var SV = function (inner) { return '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>'; };
+  var ICON = {
+    cursor: SV('<path d="M5 3l11 6.2-4.6 1.1 2.7 5-1.9 1-2.7-5L5 15z" fill="currentColor" stroke="none"/>'),
+    trend: SV('<line x1="4" y1="16" x2="16" y2="4"/><circle cx="4" cy="16" r="1.9" fill="currentColor"/><circle cx="16" cy="4" r="1.9" fill="currentColor"/>'),
+    ray: SV('<line x1="4" y1="15" x2="19" y2="3"/><circle cx="4" cy="15" r="1.9" fill="currentColor"/>'),
+    hray: SV('<line x1="4" y1="10" x2="19" y2="10"/><circle cx="4" cy="10" r="1.9" fill="currentColor"/>'),
+    hline: SV('<line x1="1" y1="10" x2="19" y2="10"/><circle cx="10" cy="10" r="1.9" fill="currentColor"/>'),
+    vline: SV('<line x1="10" y1="1" x2="10" y2="19"/><circle cx="10" cy="10" r="1.9" fill="currentColor"/>'),
+    rect: SV('<rect x="3" y="5" width="14" height="10" rx="1"/><circle cx="3" cy="5" r="1.6" fill="currentColor"/><circle cx="17" cy="15" r="1.6" fill="currentColor"/>'),
+    fib: SV('<line x1="3" y1="4" x2="17" y2="4"/><line x1="3" y1="8" x2="17" y2="8"/><line x1="3" y1="12" x2="17" y2="12"/><line x1="3" y1="16" x2="17" y2="16"/><line x1="3" y1="16" x2="17" y2="4" stroke-dasharray="2 2"/>'),
+    long: SV('<rect x="3" y="3" width="14" height="7" fill="#089981" fill-opacity=".45" stroke="#089981"/><rect x="3" y="10" width="14" height="5" fill="#f23645" fill-opacity=".45" stroke="#f23645"/>'),
+    short: SV('<rect x="3" y="5" width="14" height="5" fill="#f23645" fill-opacity=".45" stroke="#f23645"/><rect x="3" y="10" width="14" height="7" fill="#089981" fill-opacity=".45" stroke="#089981"/>'),
+    measure: SV('<path d="M10 3v14M7 6l3-3 3 3M7 14l3 3 3-3"/><line x1="3" y1="3" x2="17" y2="3" stroke-dasharray="2 2"/><line x1="3" y1="17" x2="17" y2="17" stroke-dasharray="2 2"/>'),
+    arrow: SV('<line x1="4" y1="16" x2="15" y2="5"/><path d="M9 5h6v6"/>'),
+    text: SV('<path d="M4 5V3.5h12V5M10 3.5V17M7.5 17h5"/>'),
+    magnet: SV('<path d="M5 3v7a5 5 0 0 0 10 0V3h-3.2v7a1.8 1.8 0 0 1-3.6 0V3z"/><line x1="5" y1="6" x2="8.2" y2="6"/><line x1="11.8" y1="6" x2="15" y2="6"/>'),
+    eye: SV('<path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.6"/>'),
+    eyeOff: SV('<path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10z"/><line x1="3" y1="17" x2="17" y2="3"/>'),
+    trash: SV('<path d="M3.5 5.5h13M8 5.5V3.5h4v2M5.5 5.5l.8 11h7.4l.8-11M8.5 8.5v5.5M11.5 8.5v5.5"/>'),
+    pencil: SV('<path d="M13.5 3.5l3 3L7 16H4v-3z"/><line x1="11.5" y1="5.5" x2="14.5" y2="8.5"/>'),
+    close: SV('<path d="M5 5l10 10M15 5L5 15"/>'),
+  };
+  var TOOLS = [['trend', 'Trend line'], ['ray', 'Ray'], ['hray', 'Horizontal ray'], ['hline', 'Horizontal line'], ['vline', 'Vertical line'], ['rect', 'Rectangle'],
+    ['fib', 'Fib retracement'], ['long', 'Long position'], ['short', 'Short position'], ['measure', 'Price range'], ['arrow', 'Arrow'], ['text', 'Text']];
+  var ONE_TAP = { hline: 1, hray: 1, vline: 1, text: 1 };
+  var DEF = { trend: '#2962ff', ray: '#2962ff', hray: '#f7a600', hline: '#f7a600', vline: '#787b86', rect: '#9c27b0', fib: '#787b86', measure: '#2962ff', arrow: '#2962ff', text: '#e8ecf4', long: '#089981', short: '#f23645' };
+  var SWATCH = ['#2962ff', '#f7a600', '#089981', '#f23645', '#9c27b0', '#e8ecf4'];
+  var FIBS = [[0, '#787b86'], [0.236, '#f23645'], [0.382, '#ff9800'], [0.5, '#4caf50'], [0.618, '#089981'], [0.786, '#00bcd4'], [1, '#787b86']];
+  var LS = function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+  var LSset = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+  var tool = null, drafting = null, store = {}, sel = null, drag = null;
+  var magnet = LS('tlf.magnet', '0') === '1', hidden = false, open = LS('tlf.drawOpen', '0') === '1';
+
   function curSym() { var v = window.__tlfView, el = document.getElementById('activeSymbolText'); return (v && v.sym) || (el && el.textContent.trim()) || 'x'; }
   function symKey() { return 'tlf.draw.' + curSym(); }
-  function load() { try { store[symKey()] = JSON.parse(localStorage.getItem(symKey()) || '[]') || []; } catch (e) { store[symKey()] = []; } }
-  function save() { try { localStorage.setItem(symKey(), JSON.stringify(store[symKey()] || [])); } catch (e) {} }
+  function upgrade(d) { // drawings saved by the older tools
+    if (d.k === 'pos') { d.k = d.p2 < d.p1 ? 'long' : 'short'; d.p3 = d.p1 + (d.p1 - d.p2) * 2; }
+    if (d.k === 'fib' && d.p2 != null && !d.v2) { var tp = d.p1, tt = d.t1; d.p1 = d.p2; d.t1 = d.t2; d.p2 = tp; d.t2 = tt; d.v2 = 1; } // old fib stored the high first; level 0 is now the 2nd point
+    return d;
+  }
+  function load() { try { store[symKey()] = (JSON.parse(localStorage.getItem(symKey()) || '[]') || []).map(upgrade); } catch (e) { store[symKey()] = []; } }
+  function save() { LSset(symKey(), JSON.stringify(store[symKey()] || [])); }
   function list() { var k = symKey(); if (!store[k]) load(); return store[k]; }
 
+  // ---- DOM: drawing canvas, left toolbar, selection bar, hint
   var cv = document.createElement('canvas'); cv.id = 'drawCanvas'; host.appendChild(cv);
   var cx = cv.getContext('2d');
-  var bar = document.createElement('div'); bar.id = 'drawBar';
-  var hint = document.createElement('div'); hint.id = 'drawHint';
-  host.appendChild(bar); host.appendChild(hint);
-  var toggle = document.createElement('button'); toggle.textContent = '\u270F\uFE0F Draw'; toggle.setAttribute('aria-expanded', 'false');
-  var menu = document.createElement('div'); menu.id = 'drawMenu'; menu.hidden = true;
-  bar.appendChild(toggle); bar.appendChild(menu);
-  function openMenu(on) { menu.hidden = !on; toggle.setAttribute('aria-expanded', on); }
-  toggle.addEventListener('click', function (e) { e.stopPropagation(); if (tool) { setTool(null); return; } openMenu(menu.hidden); });
-  base.addEventListener('pointerdown', function () { openMenu(false); });
-  function add(label, fn) { var b = document.createElement('button'); b.textContent = label; b.addEventListener('click', function (e) { e.stopPropagation(); fn(b); }); menu.appendChild(b); return b; }
-  TOOLS.forEach(function (t) { add(t[1] + '  ' + t[2], function () { openMenu(false); showDrawings(true); setTool(t[0]); }); });
-  add('\uD83E\uDDF2  Magnet: off', function (b) { magnet = !magnet; b.textContent = '\uD83E\uDDF2  Magnet: ' + (magnet ? 'on' : 'off'); b.classList.toggle('on', magnet); });
-  var eye = add('\uD83D\uDC41  Hide drawings', function () { showDrawings(hidden); });
-  add('\u21B6  Undo', function () { list().pop(); save(); redraw(); });
-  add('\u2715  Clear all', function () { if (list().length && confirm('Clear all drawings on ' + curSym() + '?')) { store[symKey()] = []; save(); redraw(); } });
-  function showDrawings(on) { hidden = !on; cv.style.display = on ? '' : 'none'; eye.textContent = '\uD83D\uDC41  ' + (on ? 'Hide drawings' : 'Show drawings'); }
-
+  var bar = document.createElement('div'); bar.id = 'drawBar'; host.appendChild(bar);
+  var hint = document.createElement('div'); hint.id = 'drawHint'; host.appendChild(hint);
+  var selBar = document.createElement('div'); selBar.id = 'drawSel'; selBar.hidden = true; host.appendChild(selBar);
+  function btn(parent, icon, title, fn) { var b = document.createElement('button'); b.type = 'button'; b.innerHTML = ICON[icon]; b.title = title; b.setAttribute('aria-label', title); b.addEventListener('click', function (e) { e.stopPropagation(); fn(b); }); parent.appendChild(b); return b; }
+  var toggle = btn(bar, 'pencil', 'Drawing tools', function () { setOpen(!open); });
+  var col = document.createElement('div'); col.className = 'db-col'; bar.appendChild(col);
+  var toolBtns = {};
+  toolBtns.cursor = btn(col, 'cursor', 'Cursor', function () { setTool(null); });
+  TOOLS.forEach(function (t) { toolBtns[t[0]] = btn(col, t[0], t[1], function () { setTool(tool === t[0] ? null : t[0]); }); });
+  var sep = document.createElement('i'); sep.className = 'db-sep'; col.appendChild(sep);
+  var magBtn = btn(col, 'magnet', 'Magnet: snap to candle open/high/low/close', function () { magnet = !magnet; LSset('tlf.magnet', magnet ? '1' : '0'); paintBar(); toast(magnet ? 'Magnet on: points snap to candle prices' : 'Magnet off'); });
+  var eyeBtn = btn(col, 'eye', 'Hide drawings', function () { hidden = !hidden; cv.style.display = hidden ? 'none' : ''; if (hidden) select(null); paintBar(); });
+  btn(col, 'trash', 'Remove drawings', function () {
+    if (sel) { remove(sel); return; }
+    if (list().length && confirm('Remove all drawings on ' + curSym() + '?')) { store[symKey()] = []; save(); redraw(); }
+  });
+  function toast(t) { try { if (typeof showToast === 'function') showToast(t); } catch (e) {} }
+  function setOpen(on) { open = on; LSset('tlf.drawOpen', on ? '1' : '0'); if (!on) setTool(null); paintBar(); }
+  function paintBar() {
+    bar.classList.toggle('open', open);
+    toggle.innerHTML = open ? ICON.close : ICON.pencil; toggle.title = open ? 'Close drawing tools' : 'Drawing tools';
+    toggle.classList.toggle('mag', !open && magnet);
+    Object.keys(toolBtns).forEach(function (k) { toolBtns[k].classList.toggle('on', k === 'cursor' ? !tool : tool === k); });
+    magBtn.classList.toggle('on', magnet);
+    eyeBtn.innerHTML = hidden ? ICON.eyeOff : ICON.eye; eyeBtn.classList.toggle('on', hidden); eyeBtn.title = hidden ? 'Show drawings' : 'Hide drawings';
+  }
   function setTool(t) {
     tool = t; drafting = null;
-    var info = TOOLS.filter(function (x) { return x[0] === t; })[0];
-    toggle.textContent = info ? '\u2715 ' + info[2] : '\u270F\uFE0F Draw';
-    toggle.classList.toggle('on', !!t);
+    if (t) { select(null); if (hidden) { hidden = false; cv.style.display = ''; } }
     cv.classList.toggle('live', !!t);
     hint.style.display = t ? 'block' : 'none';
-    hint.textContent = ONE_TAP[t] ? 'Tap once to place' : t === 'pos' ? 'Tap entry, then stop' : 'Tap start, then end';
-    redraw();
+    hint.textContent = !t ? '' : ONE_TAP[t] ? 'Tap the chart to place' : (t === 'long' || t === 'short') ? 'Tap the entry, then the stop' : 'Tap (or press and drag) start, then end';
+    paintBar(); redraw();
   }
 
-  // ---- coordinate mapping: price <-> y, candle time <-> x (candles can extend past the last real one)
+  // selection bar: colours, line width, delete
+  SWATCH.forEach(function (c) { var b = document.createElement('button'); b.type = 'button'; b.className = 'ds-sw'; b.style.background = c; b.title = 'Colour'; b.addEventListener('click', function (e) { e.stopPropagation(); if (sel) { sel.c = c; save(); redraw(); } }); selBar.appendChild(b); });
+  var wBtn = document.createElement('button'); wBtn.type = 'button'; wBtn.className = 'ds-w'; wBtn.title = 'Line width';
+  wBtn.addEventListener('click', function (e) { e.stopPropagation(); if (sel) { sel.w = ((sel.w || 2) % 4) + 1; save(); paintSel(); redraw(); } }); selBar.appendChild(wBtn);
+  btn(selBar, 'trash', 'Delete drawing', function () { if (sel) remove(sel); });
+  function paintSel() { selBar.hidden = !sel; if (sel) wBtn.innerHTML = '<span style="display:block;width:18px;height:' + (sel.w || 2) + 'px;background:currentColor;border-radius:2px"></span>'; }
+  function select(d) { sel = d; paintSel(); redraw(); }
+  function remove(d) { var L = list(), i = L.indexOf(d); if (i >= 0) L.splice(i, 1); save(); select(null); }
+
+  // ---- coordinate mapping: price <-> y, candle time <-> x (times can extend past the last candle)
   function V() { return window.__tlfView; }
   function p2y(v, p) { return v.mainBottom - (p - v.viewMin) / (v.viewMax - v.viewMin) * v.mainH; }
   function y2p(v, y) { return v.viewMin + (v.mainBottom - y) / v.mainH * (v.viewMax - v.viewMin); }
@@ -4487,6 +4550,8 @@
     return idxToX(v, lo + (t - v.times[lo]) / (v.times[hi] - v.times[lo]));
   }
   function fmt(p) { try { return typeof formatPrice === 'function' ? formatPrice(p) : String(+p.toPrecision(6)); } catch (e) { return String(p); } }
+  function dur(ms) { var m = Math.round(Math.abs(ms) / 60000); return m < 60 ? m + 'm' : m < 1440 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : Math.floor(m / 1440) + 'd' + (Math.floor(m % 1440 / 60) ? ' ' + Math.floor(m % 1440 / 60) + 'h' : ''); }
+  function rgba(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
 
   function sizeCv() {
     var v = V(); if (!v) return false;
@@ -4495,88 +4560,192 @@
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); return true;
   }
 
+  // handle points of a drawing (screen coords) — the circles you drag
+  function handles(v, d) {
+    var x1 = timeToX(v, d.t1), y1 = p2y(v, d.p1), x2 = d.t2 != null ? timeToX(v, d.t2) : x1, y2 = d.p2 != null ? p2y(v, d.p2) : y1;
+    if (d.k === 'hline') return [[(v.plotLeft + v.plotRight) / 2, y1]];
+    if (d.k === 'vline') return [[x1, (v.mainTop + v.mainBottom) / 2]];
+    if (d.k === 'hray' || d.k === 'text') return [[x1, y1]];
+    if (d.k === 'long' || d.k === 'short') return [[x1, y1], [x1, y2], [x1, p2y(v, d.p3)], [x2, y1]];
+    return [[x1, y1], [x2, y2]];
+  }
+  function setHandle(d, i, q) {
+    if (d.k === 'hline') { d.p1 = q.p; return; }
+    if (d.k === 'vline') { d.t1 = q.t; return; }
+    if (d.k === 'long' || d.k === 'short') {
+      if (i === 0) { d.t1 = q.t; d.p1 = q.p; } else if (i === 1) d.p2 = q.p; else if (i === 2) d.p3 = q.p; else d.t2 = Math.max(q.t, d.t1);
+      return;
+    }
+    if (i === 0) { d.t1 = q.t; d.p1 = q.p; } else { d.t2 = q.t; d.p2 = q.p; }
+  }
+
+  function label(text, x, y, bg, fg, align) { // small filled tag like TradingView's
+    cx.font = '600 11px system-ui,sans-serif';
+    var w = cx.measureText(text).width + 10, h = 17, lx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+    cx.fillStyle = bg; cx.beginPath(); if (cx.roundRect) cx.roundRect(lx, y - h / 2, w, h, 3); else cx.rect(lx, y - h / 2, w, h); cx.fill();
+    cx.fillStyle = fg; cx.textBaseline = 'middle'; cx.fillText(text, lx + 5, y + .5); cx.textBaseline = 'alphabetic';
+  }
+  function axisTag(v, p, colr) { var y = p2y(v, p); if (y < v.mainTop || y > v.mainBottom) return; cx.fillStyle = colr; cx.fillRect(v.plotRight + 1, y - 9, v.W - v.plotRight - 1, 18); cx.fillStyle = '#fff'; cx.font = 'bold 10px monospace'; cx.textBaseline = 'middle'; cx.fillText(fmt(p), v.plotRight + 4, y + .5); cx.textBaseline = 'alphabetic'; }
+
   function drawOne(v, d, preview) {
-    var col = COLORS[d.k] || '#fff', x1 = timeToX(v, d.t1), y1 = p2y(v, d.p1), x2 = d.t2 != null ? timeToX(v, d.t2) : x1, y2 = d.p2 != null ? p2y(v, d.p2) : y1;
-    cx.save(); cx.strokeStyle = col; cx.fillStyle = col; cx.lineWidth = 1.5; cx.font = '11px system-ui,sans-serif';
+    var c = d.c || DEF[d.k] || '#2962ff', lw = d.w || 2;
+    var x1 = timeToX(v, d.t1), y1 = p2y(v, d.p1), x2 = d.t2 != null ? timeToX(v, d.t2) : x1, y2 = d.p2 != null ? p2y(v, d.p2) : y1;
+    cx.save(); cx.strokeStyle = c; cx.fillStyle = c; cx.lineWidth = lw;
     cx.beginPath(); cx.rect(v.plotLeft, v.mainTop, v.plotRight - v.plotLeft, v.mainBottom - v.mainTop); cx.clip();
-    if (preview) cx.setLineDash([5, 4]);
-    if (d.k === 'trend') {
+    var L = Math.min(x1, x2), R = Math.max(x1, x2), T = Math.min(y1, y2), B = Math.max(y1, y2);
+    if (d.k === 'trend' || d.k === 'arrow') {
       cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
-      [[x1, y1], [x2, y2]].forEach(function (q) { cx.beginPath(); cx.arc(q[0], q[1], 3, 0, 6.3); cx.fill(); });
+      if (d.k === 'arrow') { var an = Math.atan2(y2 - y1, x2 - x1), hs = 8 + lw * 2; cx.beginPath(); cx.moveTo(x2, y2); cx.lineTo(x2 - hs * Math.cos(an - .42), y2 - hs * Math.sin(an - .42)); cx.lineTo(x2 - hs * Math.cos(an + .42), y2 - hs * Math.sin(an + .42)); cx.closePath(); cx.fill(); }
     } else if (d.k === 'ray') {
       var dx = x2 - x1, dy = y2 - y1, k = (dx || dy) ? 1e5 / Math.hypot(dx, dy) : 0;
       cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x1 + dx * k, y1 + dy * k); cx.stroke();
-      cx.beginPath(); cx.arc(x1, y1, 3, 0, 6.3); cx.fill();
-    } else if (d.k === 'arrow') {
-      var an = Math.atan2(y2 - y1, x2 - x1);
-      cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
-      cx.beginPath(); cx.moveTo(x2, y2); cx.lineTo(x2 - 10 * Math.cos(an - .45), y2 - 10 * Math.sin(an - .45)); cx.lineTo(x2 - 10 * Math.cos(an + .45), y2 - 10 * Math.sin(an + .45)); cx.fill();
+    } else if (d.k === 'hline' || d.k === 'hray') {
+      cx.beginPath(); cx.moveTo(d.k === 'hline' ? v.plotLeft : x1, y1); cx.lineTo(v.plotRight, y1); cx.stroke();
     } else if (d.k === 'vline') {
       cx.beginPath(); cx.moveTo(x1, v.mainTop); cx.lineTo(x1, v.mainBottom); cx.stroke();
     } else if (d.k === 'text') {
-      cx.font = 'bold 12px system-ui,sans-serif'; cx.fillText(d.txt || '', x1, y1);
-    } else if (d.k === 'pos') {
-      var target = d.p1 + (d.p1 - d.p2) * 2, yt = p2y(v, target), left = Math.min(x1, x2), w = Math.max(Math.abs(x2 - x1), 110);
-      cx.globalAlpha = .15; cx.fillStyle = '#fb7185'; cx.fillRect(left, Math.min(y1, y2), w, Math.abs(y2 - y1));
-      cx.fillStyle = '#34d399'; cx.fillRect(left, Math.min(y1, yt), w, Math.abs(yt - y1)); cx.globalAlpha = 1;
-      [[y1, '#60a5fa', (d.p2 < d.p1 ? 'Long ' : 'Short ') + fmt(d.p1)], [y2, '#fb7185', 'Stop ' + fmt(d.p2)], [yt, '#34d399', '2R ' + fmt(target)]].forEach(function (q) {
-        cx.strokeStyle = q[1]; cx.fillStyle = q[1]; cx.beginPath(); cx.moveTo(left, q[0]); cx.lineTo(left + w, q[0]); cx.stroke(); cx.fillText(q[2], left + 4, q[0] - 3);
-      });
-    } else if (d.k === 'hline') {
-      cx.beginPath(); cx.moveTo(v.plotLeft, y1); cx.lineTo(v.plotRight, y1); cx.stroke();
-      cx.fillText(fmt(d.p1), v.plotLeft + 6, y1 - 4);
+      cx.font = '600 13px system-ui,sans-serif'; cx.textBaseline = 'middle'; cx.fillText(d.txt || '', x1 + 6, y1); cx.textBaseline = 'alphabetic';
     } else if (d.k === 'rect') {
-      cx.globalAlpha = .12; cx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); cx.globalAlpha = 1;
-      cx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+      cx.fillStyle = rgba(c, .18); cx.fillRect(L, T, R - L, B - T); cx.strokeRect(L, T, R - L, B - T);
     } else if (d.k === 'fib') {
-      var hi = d.p1, lo = d.p2 != null ? d.p2 : d.p1, L = Math.min(x1, x2), R = Math.max(x1, x2, v.plotRight - 4 > x2 ? Math.max(x1, x2) : x2);
-      FIBS.forEach(function (r) {
-        var pr = lo + (hi - lo) * r, yy = p2y(v, pr);
-        cx.globalAlpha = r === 0 || r === 1 ? .9 : .6; cx.beginPath(); cx.moveTo(L, yy); cx.lineTo(Math.max(R, L + 80), yy); cx.stroke();
-        cx.globalAlpha = 1; cx.fillText(r + '  ' + fmt(pr), L + 4, yy - 3);
-      });
-      cx.globalAlpha = .5; cx.setLineDash([3, 3]); cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
+      var fl = L, fr = Math.max(R, L + 60);
+      for (var i = 0; i < FIBS.length; i++) {
+        var pr = d.p2 + (d.p1 - d.p2) * FIBS[i][0], yy = p2y(v, pr);
+        if (i < FIBS.length - 1) { var yn = p2y(v, d.p2 + (d.p1 - d.p2) * FIBS[i + 1][0]); cx.fillStyle = rgba(FIBS[i + 1][1], .12); cx.fillRect(fl, Math.min(yy, yn), fr - fl, Math.abs(yn - yy)); }
+        cx.strokeStyle = FIBS[i][1]; cx.lineWidth = Math.max(1, lw - .5); cx.beginPath(); cx.moveTo(fl, yy); cx.lineTo(fr, yy); cx.stroke();
+        cx.fillStyle = FIBS[i][1]; cx.font = '600 11px system-ui,sans-serif'; cx.fillText(FIBS[i][0] + ' (' + fmt(pr) + ')', fl + 4, yy - 4);
+      }
+      cx.strokeStyle = rgba('#787b86', .8); cx.lineWidth = 1; cx.setLineDash([4, 4]); cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke(); cx.setLineDash([]);
+    } else if (d.k === 'long' || d.k === 'short') {
+      var yt = p2y(v, d.p3), pr0 = d.p1, rw = Math.max(R - x1, 60), bx = x1;
+      cx.fillStyle = 'rgba(8,153,129,.22)'; cx.fillRect(bx, Math.min(y1, yt), rw, Math.abs(yt - y1));
+      cx.fillStyle = 'rgba(242,54,69,.22)'; cx.fillRect(bx, Math.min(y1, y2), rw, Math.abs(y2 - y1));
+      cx.lineWidth = 1; cx.strokeStyle = '#089981'; cx.beginPath(); cx.moveTo(bx, yt); cx.lineTo(bx + rw, yt); cx.stroke();
+      cx.strokeStyle = '#f23645'; cx.beginPath(); cx.moveTo(bx, y2); cx.lineTo(bx + rw, y2); cx.stroke();
+      cx.strokeStyle = '#9ba7bd'; cx.beginPath(); cx.moveTo(bx, y1); cx.lineTo(bx + rw, y1); cx.stroke();
+      var risk = Math.abs(pr0 - d.p2), reward = Math.abs(d.p3 - pr0), mid = bx + rw / 2;
+      var tp = (d.p3 - pr0) / pr0 * 100, sp = (d.p2 - pr0) / pr0 * 100;
+      label('Target ' + fmt(d.p3) + ' (' + (tp >= 0 ? '+' : '') + tp.toFixed(2) + '%)', mid, yt + (d.p3 > pr0 ? -11 : 11), '#089981', '#fff', 'center');
+      label('Stop ' + fmt(d.p2) + ' (' + (sp >= 0 ? '+' : '') + sp.toFixed(2) + '%)', mid, y2 + (d.p2 < pr0 ? 11 : -11), '#f23645', '#fff', 'center');
+      label((d.k === 'long' ? 'Long ' : 'Short ') + fmt(pr0) + '  ·  R:R ' + (risk > 0 ? (reward / risk).toFixed(2) : '–'), mid, y1, 'rgba(19,23,34,.92)', '#e8ecf4', 'center');
     } else if (d.k === 'measure') {
-      var up = d.p2 >= d.p1; cx.strokeStyle = up ? '#34d399' : '#fb7185'; cx.fillStyle = cx.strokeStyle;
-      cx.globalAlpha = .12; cx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); cx.globalAlpha = 1;
-      cx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+      var up = d.p2 >= d.p1, mc = up ? '#2962ff' : '#f23645';
+      cx.fillStyle = rgba(mc, .18); cx.fillRect(L, T, R - L, B - T);
+      cx.strokeStyle = mc; cx.lineWidth = 1.5; var mx = (L + R) / 2, my = (T + B) / 2;
+      cx.beginPath(); cx.moveTo(mx, y1); cx.lineTo(mx, y2); cx.moveTo(x1, my); cx.lineTo(x2, my); cx.stroke();
+      var ah = up ? -1 : 1; cx.beginPath(); cx.moveTo(mx - 5, y2 - ah * 6); cx.lineTo(mx, y2); cx.lineTo(mx + 5, y2 - ah * 6); cx.stroke();
       var pct = (d.p2 - d.p1) / d.p1 * 100, bars = Math.round((d.t2 - d.t1) / barMs(v));
-      var txt = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%   ' + bars + ' bars';
-      var tw = cx.measureText(txt).width + 12, bx = Math.min(Math.max((x1 + x2) / 2 - tw / 2, v.plotLeft + 2), v.plotRight - tw - 2), by = Math.max(Math.min(y1, y2) - 22, v.mainTop + 2);
-      cx.fillStyle = 'rgba(10,14,22,.92)'; cx.fillRect(bx, by, tw, 18); cx.fillStyle = up ? '#34d399' : '#fb7185'; cx.fillText(txt, bx + 6, by + 13);
+      label(fmt(d.p2 - d.p1) + ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)  ·  ' + bars + ' bars, ' + dur(d.t2 - d.t1), Math.min(Math.max(mx, v.plotLeft + 90), v.plotRight - 90), up ? T - 12 : B + 12, mc, '#fff', 'center');
     }
     cx.restore();
+    if (d.k === 'hline' || d.k === 'hray') axisTag(v, d.p1, c);
+    if (d === sel || preview) { // handles: white dots with a coloured ring
+      cx.save(); cx.lineWidth = 2; cx.strokeStyle = d.k === 'long' || d.k === 'short' ? '#2962ff' : c; cx.fillStyle = '#fff';
+      handles(v, d).forEach(function (q) { cx.beginPath(); cx.arc(q[0], q[1], 5.5, 0, 6.3); cx.fill(); cx.stroke(); });
+      cx.restore();
+    }
   }
 
   function redraw() {
     if (!sizeCv()) return; var v = V();
     cx.clearRect(0, 0, v.W, v.H);
+    if (hidden) return;
     list().forEach(function (d) { drawOne(v, d, false); });
     if (drafting) drawOne(v, drafting, true);
   }
   window.__tlfDrawRedraw = redraw;
 
-  function pt(e) { var r = cv.getBoundingClientRect(), v = V(), x = e.clientX - r.left, y = e.clientY - r.top; x = Math.max(v.plotLeft, Math.min(v.plotRight, x)); y = Math.max(v.mainTop, Math.min(v.mainBottom, y)); var i = Math.round(xToIdx(v, x)), c = magnet && v.bars[i];
-    if (c) { var near = [c.open, c.high, c.low, c.close].sort(function (a, b) { return Math.abs(p2y(v, a) - y) - Math.abs(p2y(v, b) - y); })[0]; return { t: c.time, p: near }; }
-    return { t: xToTime(v, x), p: y2p(v, y) }; }
+  // ---- hit testing (for tapping a drawing to select / drag it)
+  function segDist(px, py, ax, ay, bx, by) { var dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)) : 0; return Math.hypot(px - ax - t * dx, py - ay - t * dy); }
+  function hit(v, x, y) {
+    var L = list(), TOL = 12;
+    if (sel) { var hs = handles(v, sel); for (var j = 0; j < hs.length; j++) if (Math.hypot(hs[j][0] - x, hs[j][1] - y) < 18) return { d: sel, h: j }; }
+    for (var i = L.length - 1; i >= 0; i--) {
+      var d = L[i], x1 = timeToX(v, d.t1), y1 = p2y(v, d.p1), x2 = d.t2 != null ? timeToX(v, d.t2) : x1, y2 = d.p2 != null ? p2y(v, d.p2) : y1, ok = false;
+      var l = Math.min(x1, x2) - 6, r = Math.max(x1, x2) + 6, t = Math.min(y1, y2) - 6, b = Math.max(y1, y2) + 6;
+      if (d.k === 'trend' || d.k === 'arrow') ok = segDist(x, y, x1, y1, x2, y2) < TOL;
+      else if (d.k === 'ray') { var dx = x2 - x1, dy = y2 - y1, k = (dx || dy) ? 1e4 / Math.hypot(dx, dy) : 0; ok = segDist(x, y, x1, y1, x1 + dx * k, y1 + dy * k) < TOL; }
+      else if (d.k === 'hline') ok = Math.abs(y - y1) < TOL;
+      else if (d.k === 'hray') ok = x > x1 - 8 && Math.abs(y - y1) < TOL;
+      else if (d.k === 'vline') ok = Math.abs(x - x1) < TOL;
+      else if (d.k === 'text') { cx.font = '600 13px system-ui,sans-serif'; ok = x > x1 - 4 && x < x1 + 10 + cx.measureText(d.txt || '').width && Math.abs(y - y1) < 12; }
+      else if (d.k === 'long' || d.k === 'short') { var yt = p2y(v, d.p3); ok = x > x1 - 6 && x < Math.max(x2, x1 + 60) + 6 && y > Math.min(y1, y2, yt) - 6 && y < Math.max(y1, y2, yt) + 6; }
+      else if (d.k === 'fib') ok = x > l && x < Math.max(r, l + 66) && y > t && y < b;
+      else ok = x > l && x < r && y > t && y < b;
+      if (ok) return { d: d, h: -1 };
+    }
+    return null;
+  }
+
+  // ---- pointer position -> time/price, with the magnet
+  function rel(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function toTP(v, x, y, snap) {
+    x = Math.max(v.plotLeft, Math.min(v.plotRight, x)); y = Math.max(v.mainTop, Math.min(v.mainBottom, y));
+    var i = Math.round(xToIdx(v, x)), c = snap && magnet && v.bars[i];
+    if (c) {
+      var near = [c.open, c.high, c.low, c.close].sort(function (a, b) { return Math.abs(p2y(v, a) - y) - Math.abs(p2y(v, b) - y); })[0];
+      if (Math.abs(p2y(v, near) - y) < 40) return { t: c.time, p: near };
+    }
+    return { t: xToTime(v, x), p: y2p(v, y) };
+  }
+
+  // ---- drawing a new object: tap-tap or press-drag-release
+  var down = null;
+  function finish(d) {
+    var v = V();
+    if (d.k === 'long' || d.k === 'short') {
+      var risk = Math.abs(d.p1 - d.p2) || d.p1 * 0.01;
+      d.p2 = d.k === 'long' ? d.p1 - risk : d.p1 + risk; // stop on the losing side whichever way you tapped
+      d.p3 = d.k === 'long' ? d.p1 + risk * 2 : d.p1 - risk * 2; // target 2R, drag it to change
+      d.t2 = Math.max(d.t2, d.t1 + barMs(v) * 20);
+    }
+    if (d.k === 'fib') d.v2 = 1;
+    list().push(d); save(); drafting = null; setTool(null); select(d);
+  }
   cv.addEventListener('pointerdown', function (e) {
     if (!tool || !V()) return; e.preventDefault(); e.stopPropagation();
-    var q = pt(e);
+    var v = V(), p = rel(e), q = toTP(v, p.x, p.y, true);
     if (ONE_TAP[tool]) {
       var d = { k: tool, t1: q.t, p1: q.p };
-      if (tool === 'text') { d.txt = (prompt('Label text') || '').slice(0, 60); if (!d.txt) { setTool(null); return; } }
-      list().push(d); save(); setTool(null); return;
+      if (tool === 'text') { d.txt = (prompt('Text') || '').slice(0, 80); if (!d.txt) { setTool(null); return; } }
+      list().push(d); save(); setTool(null); select(d); return;
     }
-    if (!drafting) { drafting = { k: tool, t1: q.t, p1: q.p, t2: q.t, p2: q.p }; hint.textContent = 'Now tap the end point'; }
-    else { drafting.t2 = q.t; drafting.p2 = q.p; if (tool === 'fib' && drafting.p2 > drafting.p1) { var tp = drafting.p1; drafting.p1 = drafting.p2; drafting.p2 = tp; var tt = drafting.t1; drafting.t1 = drafting.t2; drafting.t2 = tt; } list().push(drafting); save(); drafting = null; redraw(); setTool(null); }
+    if (!drafting) { drafting = { k: tool, t1: q.t, p1: q.p, t2: q.t, p2: q.p }; down = p; hint.textContent = (tool === 'long' || tool === 'short') ? 'Now tap the stop' : 'Now tap the end point'; try { cv.setPointerCapture(e.pointerId); } catch (x) {} }
+    else { drafting.t2 = q.t; drafting.p2 = q.p; finish(drafting); }
     redraw();
   });
-  cv.addEventListener('pointermove', function (e) { if (!tool || !drafting) return; var q = pt(e); drafting.t2 = q.t; drafting.p2 = q.p; redraw(); });
+  cv.addEventListener('pointermove', function (e) { if (!tool || !drafting) return; var v = V(), p = rel(e), q = toTP(v, p.x, p.y, true); drafting.t2 = q.t; drafting.p2 = q.p; redraw(); });
+  cv.addEventListener('pointerup', function (e) { if (!drafting || !down) return; var p = rel(e); if (Math.hypot(p.x - down.x, p.y - down.y) > 14) finish(drafting); down = null; }); // dragged: done in one move
   ['wheel', 'touchstart', 'touchmove'].forEach(function (n) { cv.addEventListener(n, function (e) { if (tool) e.stopPropagation(); }, { passive: true }); });
 
+  // ---- selecting and dragging existing drawings (called by the chart's own touch/mouse handlers)
+  window.__tlfDrawGrab = function (x, y) {
+    var v = V(); if (!v || tool || hidden) return false;
+    var h = hit(v, x, y);
+    if (!h) { if (sel) select(null); return false; }
+    select(h.d);
+    var start = toTP(v, x, y, false), orig = JSON.parse(JSON.stringify(h.d));
+    drag = { h: h.h, d: h.d, start: start, orig: orig };
+    var mv = function (e) {
+      var v2 = V(); if (!v2 || !drag) return; var p = rel(e);
+      if (drag.h >= 0) setHandle(drag.d, drag.h, toTP(v2, p.x, p.y, true));
+      else { // move the whole drawing
+        var q = toTP(v2, p.x, p.y, false), dt = q.t - drag.start.t, dp = q.p - drag.start.p, o = drag.orig, d = drag.d;
+        ['t1', 't2'].forEach(function (k) { if (o[k] != null) d[k] = o[k] + dt; });
+        ['p1', 'p2', 'p3'].forEach(function (k) { if (o[k] != null) d[k] = o[k] + dp; });
+      }
+      redraw();
+    };
+    var up = function () { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); drag = null; save(); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    return true;
+  };
+  document.addEventListener('keydown', function (e) { if ((e.key === 'Delete' || e.key === 'Backspace') && sel && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) { remove(sel); } if (e.key === 'Escape') { setTool(null); select(null); } });
+
   var lastSym = null;
-  setInterval(function () { try { var cs = curSym(); if (cs !== lastSym) { lastSym = cs; drafting = null; redraw(); } } catch (e) {} }, 400);
+  setInterval(function () { try { var cs = curSym(); if (cs !== lastSym) { lastSym = cs; drafting = null; sel = null; paintSel(); redraw(); } } catch (e) {} }, 400);
   window.addEventListener('resize', function () { setTimeout(redraw, 60); });
+  paintBar();
 })();
 </script>
 </body>
