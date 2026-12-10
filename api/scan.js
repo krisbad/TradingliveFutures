@@ -174,7 +174,7 @@ async function logClosedTrades(finals, tick, iv) {
     const last = t.events[t.events.length - 1];
     return { key: `${t.sym}:${iv}:${t.closeTime}`, legacy: `${t.sym}:${t.closeTime}`, t: t.closeTime, rec: { v: 2, iv, sym: t.sym, side: t.side, t: t.closeTime,
       rs: +rs.rs.toFixed(3), rh: +rs.rh.toFixed(3), rb: +rs.rb.toFixed(3), sp: +(t.risk / t.entry * 100).toFixed(3), k: t.kind || 'SMA',
-      vol: tick[t.sym] ? Math.round(tick[t.sym].vol) : 0, held: last ? last.time - t.closeTime : 0, f: t.feat, c24: t.ch24 ?? null } };
+      vol: tick[t.sym] ? Math.round(tick[t.sym].vol) : 0, held: last ? last.time - t.closeTime : 0, f: t.feat, c24: t.ch24 ?? null, p: Array.isArray(t.pat) ? t.pat : [] } };
   }).filter(Boolean);
   if (!recs.length) return 0;
   // one command: which are already logged? (new key with the interval, or the old key without it = logged before intervals were tracked)
@@ -218,11 +218,12 @@ function forInterval(log, iv) {
   if (own.length >= MIN_OWN) return { list: own, mode: 'own', own: own.length };
   return { list: log.filter(x => !x.iv || x.iv === iv), mode: 'pooled (older untagged trades included)', own: own.length };
 }
-function breakdowns(log) { // plain data for deciding on filters: result per timeframe, and per signal-volume ratio
+function breakdowns(log, iv) { // plain data for deciding on filters: result per timeframe, and per signal-volume ratio
   const ivs = [...new Set(log.map(x => x.iv || 'untagged'))].sort(), byInterval = {};
   ivs.forEach(v => { byInterval[v] = summarise(log.filter(x => (x.iv || 'untagged') === v)); });
   const edges = [[0, 1, '<1.0x'], [1, 1.2, '1.0-1.2x'], [1.2, 1.5, '1.2-1.5x'], [1.5, 2, '1.5-2x'], [2, 1e9, '2x+']], byVolRatio = {};
-  edges.forEach(([a, b, n]) => { byVolRatio[n] = summarise(log.filter(x => x.f && x.f[3] >= a && x.f[3] < b)); });
+  const mine = iv ? log.filter(x => x.iv === iv) : log; // this timeframe only (15m and 30m never mix)
+  edges.forEach(([a, b, n]) => { byVolRatio[n] = summarise(mine.filter(x => x.f && x.f[3] >= a && x.f[3] < b)); });
   return { byInterval, byVolRatio };
 }
 function summarise(list) {
@@ -393,15 +394,15 @@ function shadowStats(log, iv) { // live shadow log: trades whose entry-time mode
   if (pass.length >= 10 && skip.length >= 10) out.gateEdgeR = +(avg(pass.map(netR)) - avg(skip.map(netR))).toFixed(2); // avg R of kept minus avg R of skipped
   return out;
 }
-async function snapshotModel(pub, learning) { // at most one snapshot per 6h, so the history shows whether learning is really improving
-  if ((await redis([['SET', 'lm:tick', '1', 'NX', 'EX', 6 * 3600]]))[0] !== 'OK') return false;
+async function snapshotModel(pub, learning, iv) { // per timeframe (lm:tick:<iv>, lm:hist:<iv>), so 15m and 30m progress never mix // at most one snapshot per 6h, so the history shows whether learning is really improving
+  if ((await redis([['SET', 'lm:tick:' + iv, '1', 'NX', 'EX', 6 * 3600]]))[0] !== 'OK') return false;
   const snap = { t: Date.now(), n: pub.n, active: pub.active, auc: pub.auc, valAll: pub.valAvgAll, valGated: pub.valAvgGated,
     longR: learning.sides.LONG.avgR, shortR: learning.sides.SHORT.avgR, paused: Object.keys(learning.blockSide).length + Object.keys(learning.blockCoin).length };
-  await redis([['LPUSH', 'lm:hist', JSON.stringify(snap)], ['LTRIM', 'lm:hist', 0, 199]]);
+  await redis([['LPUSH', 'lm:hist:' + iv, JSON.stringify(snap)], ['LTRIM', 'lm:hist:' + iv, 0, 199]]);
   return true;
 }
-async function loadModelHistory() {
-  return ((await redis([['LRANGE', 'lm:hist', 0, 19]]))[0] || []).map(s => { try { return JSON.parse(s); } catch (e) { return null; } }).filter(Boolean);
+async function loadModelHistory(iv) {
+  return ((await redis([['LRANGE', 'lm:hist:' + iv, 0, 19]]))[0] || []).map(s => { try { return JSON.parse(s); } catch (e) { return null; } }).filter(Boolean);
 }
 function learnLine(learning, modelObj) { // short block under the daily report
   if (!learning) return '';
@@ -892,6 +893,33 @@ function dumpShadow(trades) {
   return out;
 }
 
+function logPick(list) {
+  const rs = list.map(netR), n = rs.length, w = rs.filter(r => r > 0).length, tot = rs.reduce((a, b) => a + b, 0);
+  return { closed: n, winRate: n ? +(w / n * 100).toFixed(1) + '%' : 'n/a', avgR: n ? +(tot / n).toFixed(2) : null, totalR: +tot.toFixed(1) };
+}
+function logDumpShadow(recs) { // same as dumpShadow, from the trade log (this timeframe), so the sample keeps growing
+  const has = (r) => typeof r.c24 === 'number', out = { source: 'trade log (this timeframe, all finished trades)', LONG: {}, SHORT: {} };
+  const L = recs.filter(r => r.side === 'LONG' && has(r)), S = recs.filter(r => r.side === 'SHORT' && has(r));
+  for (const cut of [3, 5, 8]) {
+    out.LONG[`down${cut}`] = { skipped: logPick(L.filter(r => r.c24 <= -cut)), kept: logPick(L.filter(r => r.c24 > -cut)) };
+    out.SHORT[`up${cut}`] = { skipped: logPick(S.filter(r => r.c24 >= cut)), kept: logPick(S.filter(r => r.c24 < cut)) };
+  }
+  out.noData = recs.filter(r => !has(r)).length;
+  out.note = 'shadow only: "skipped" = trades the rule WOULD have dropped (LONG on a coin down X%+ in 24h; SHORT up X%+). A good rule has skipped avgR clearly below kept avgR. Trust it only past ~50 skipped trades.';
+  return out;
+}
+function logPatternShadow(recs) { // same as patternShadow, from the trade log; only trades logged with pattern tags count
+  const tagged = recs.filter(r => Array.isArray(r.p)), out = { source: 'trade log (this timeframe)', taggedTrades: tagged.length };
+  for (const name of PATTERN_NAMES) {
+    out[name] = {};
+    for (const sd of ['LONG', 'SHORT']) {
+      const l = tagged.filter(r => r.side === sd);
+      out[name][sd] = { with: logPick(l.filter(r => r.p.includes(name))), without: logPick(l.filter(r => !r.p.includes(name))) };
+    }
+  }
+  out.note = 'shadow only: nothing is filtered. Counts start when pattern tags began to be saved. Trust a gap only past ~100 trades WITH the pattern.';
+  return out;
+}
 const PATTERN_NAMES = ['double', 'triple', 'flag', 'pennant', 'hs', 'triangle', 'wedge', 'rectangle', 'cup', 'pin', 'engulf', 'star', 'tweezer', 'soldiers', 'marubozu', 'inside3', 'doji'];
 function patternShadow(trades) {
   const out = {};
@@ -1623,7 +1651,7 @@ async function handleScan(req, res) {
          SHORT: { brk: fl('sbreak'), pstop: fl('sstop'), mm: fl('smm'), retest: fl('sretest'), htf: fl('shtf') } };
   const SHADOW_NR = { LONG: rulesOf(true), SHORT: rulesOf(true) };
   const resultsOnly = q.only === 'results'; // light result checker, see the pair list below
-  const shadowOn = !resultsOnly && q.shadowrules !== '0' && ['LONG', 'SHORT'].some(sd => RULE_KEYS.some(k => !NR[sd][k])); // shadow pass = every new rule ON, on the same candles. &shadowrules=0 off.
+  const shadowOn = !resultsOnly && q.shadowrules === '1' && ['LONG', 'SHORT'].some(sd => RULE_KEYS.some(k => !NR[sd][k])); // shadow pass = every new rule ON, on the same candles. &shadowrules=0 off.
   PSTOP_BARS = q.stopn !== undefined && +q.stopn >= 2 ? Math.round(+q.stopn) : 10;
   MM_MIN_R = q.mmmin !== undefined && +q.mmmin > 0 ? +q.mmmin : 2.5; MM_MAX_R = q.mmmax !== undefined && +q.mmmax > MM_MIN_R ? +q.mmmax : 6;
   HTF_MIN_SLOPE_PCT = q.htfslope !== undefined && +q.htfslope >= 0 ? +q.htfslope : 0.05;
@@ -1737,18 +1765,22 @@ async function handleScan(req, res) {
 
   // ---------- self-learning: log finished trades, read the rolling history, train the model ----------
   const useLearn = q.learn !== '0', useModel = q.model !== '0';
-  let learning = null, logged = 0, logSize = 0, logTotal = 0, pruned = 0, modelObj = null, progress = null, shadow = null;
+  let learning = null, logged = 0, logSize = 0, logTotal = 0, pruned = 0, modelObj = null, progress = null, shadow = null, excludedKinds = 0, logReports = null;
   if (HAS_REDIS && !dry && !resultsOnly) {
     try { logged = await logClosedTrades(ok.flatMap(x => x.trades).filter(isFinal), tick, interval); if (logged) pruned = await pruneTradeLog(); } catch (e) { redisErr = String(e.message || e); }
   }
   if (HAS_REDIS && !resultsOnly) {
     try {
-      const log = await loadTradeLog(); logSize = log.length; logTotal = log.total;
+      const rawLog = await loadTradeLog(); logSize = rawLog.length; logTotal = rawLog.total;
+      // Trades of a trigger that is NOT live (e.g. RETEST trades replayed while SHORT_RULES_15M was on) never judge or train the live strategy.
+      const log = rawLog.filter(r => r.k !== 'RETEST' || (NR[r.side] && NR[r.side].retest));
+      log.total = rawLog.total; excludedKinds = rawLog.length - log.length;
       const view = forInterval(log, interval);
-      learning = buildLearning(view.list); learning.basis = view.mode; learning.ownTrades = view.own; learning.breakdown = breakdowns(log);
+      learning = buildLearning(view.list); learning.basis = view.mode; learning.ownTrades = view.own; learning.breakdown = breakdowns(log, interval);
+      logReports = { patterns: logPatternShadow(log.filter(r => r.iv === interval)), dump: logDumpShadow(log.filter(r => r.iv === interval)) };
       modelObj = buildModel(view.list);
       shadow = shadowStats(log, interval);
-      if (!dry) await snapshotModel(modelObj.pub, learning);
+      if (!dry) await snapshotModel(modelObj.pub, learning, interval);
       if (!dry && useModel && modelObj.pub.active) { // one Telegram note per timeframe the first time the model passes the walk-forward test
         try {
           const first = await redis([['SET', 'modelready:' + interval, String(Date.now()), 'NX']]);
@@ -1758,7 +1790,7 @@ async function handleScan(req, res) {
           }
         } catch (e) {}
       }
-      const hist = await loadModelHistory();
+      const hist = await loadModelHistory(interval);
       if (hist.length > 1) { const a = hist[hist.length - 1], b = hist[0]; progress = { snapshots: hist.length, since: new Date(a.t).toISOString(), tradesAdded: b.n - a.n, aucThen: a.auc, aucNow: b.auc, holdoutGatedThen: a.valGated, holdoutGatedNow: b.valGated, history: hist.slice(0, 8) }; }
     } catch (e) { redisErr = String(e.message || e); }
   }
@@ -1774,6 +1806,10 @@ async function handleScan(req, res) {
     x.drift = useLive && x.live ? Math.abs(x.live - x.entry) / x.entry * 100 : 0;
   }
   let alerts = fresh.filter(x => !useLive || x.drift <= maxDrift);
+  const sidesRaw = String(process.env[`SIDES_${interval.toUpperCase()}`] || 'both').trim().toUpperCase();
+  const sidesOn = sidesRaw === 'BOTH' || sidesRaw === '' ? ['LONG', 'SHORT'] : sidesRaw === 'NONE' || sidesRaw === 'OFF' ? [] : sidesRaw.split(/[\s,]+/).filter(x => x === 'LONG' || x === 'SHORT');
+  alerts.filter(x => !sidesOn.includes(x.side)).forEach(x => skipped.push(`${x.sym}: ${x.side} switched off on ${interval} (SIDES_${interval.toUpperCase()}=${sidesRaw})`));
+  alerts = alerts.filter(x => sidesOn.includes(x.side));
   fresh.filter(x => !alerts.includes(x)).forEach(x => skipped.push(`${x.sym}: price moved ${x.drift.toFixed(2)}% from entry`));
   if (resultsOnly) alerts = []; // result checker: never sends entries
   const regimeAllowed = [];
@@ -1992,7 +2028,7 @@ async function handleScan(req, res) {
     learning: learning ? { enabled: useLearn, logged, logSize, logTotal, pruned, rMode: rModeName, feePct: FEE_PCT, minSide: MIN_SIDE_TRADES, minCoin: MIN_COIN_TRADES, sideWindow: SIDE_WINDOW, coinWindow: COIN_WINDOW, pauseSince: PAUSE_SINCE ? new Date(PAUSE_SINCE).toISOString() : null,
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
-    shadow, mood, runnerShadow, patternShadow: patternShadow(allTrades), dumpShadow: dumpShadow(allTrades),
+    sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', shadow, mood, runnerShadow, patternShadow: logReports ? logReports.patterns : patternShadow(allTrades), dumpShadow: logReports ? logReports.dump : dumpShadow(allTrades), excludedFromLearning: excludedKinds,
     rules: { mode: rulesLive ? 'new (live)' : (envOn.LONG.size || envOn.SHORT.size) ? 'per-timeframe env (live)' : 'old (live)', fromEnv: { LONG: [...envOn.LONG], SHORT: [...envOn.SHORT] }, liveRules: NR, shadowPass: shadowOn }, rulesShadow, rulesShadowNow,
     sent, imageError: lastImageError,
     errors: errors.slice(0, 20), errorCount: errors.length, badData: badData.slice(0, 20), badDataCount: badData.length,
