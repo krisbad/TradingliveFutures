@@ -1376,9 +1376,11 @@
       // candle width that fits about 45 candles on a phone (90 on a computer) in the visible chart
       function fitCandleWidth() {
         const c = document.getElementById('chartContainer'), W = (c && c.clientWidth) || window.innerWidth;
-        const plotW = Math.max(120, W - state.yAxisWidth - 10), n = W < 640 ? 45 : 90;
-        return Math.max(3, Math.min(16, plotW * (1 - state.rightMarginPct) / n / 1.3));
+        const plotW = Math.max(120, W - state.yAxisWidth - 10), n = W < 640 ? 32 : 90;
+        return Math.max(minCandleW(), Math.min(16, plotW * (1 - state.rightMarginPct) / n / 1.3));
       }
+      // smallest candle you can zoom out to: on phones candles stay thick enough to see their shape
+      function minCandleW() { return window.innerWidth < 640 ? 4 : 3; }
 
       // ---- Candle look: style + vivid palettes (saved in this browser) ----
       const CANDLE_PALETTES = {
@@ -2591,14 +2593,14 @@
             if (x < plotLeft - bw || x > plotRight + bw) continue;
             const isBull = c.close >= c.open, col = isBull ? P.up : P.down;
             const yO = priceToY(c.open), yC = priceToY(c.close), yH = priceToY(c.high), yL = priceToY(c.low);
-            ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = bw >= 6 ? 1.4 : 1.15;
+            ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = bw >= 6 ? 1.4 : 1.2;
             if (st === 'bars') {
               ctx.lineWidth = Math.max(1.3, Math.min(2.4, bw / 4));
               ctx.beginPath(); ctx.moveTo(x, yH); ctx.lineTo(x, yL); ctx.moveTo(x - bw / 2, yO); ctx.lineTo(x, yO); ctx.moveTo(x, yC); ctx.lineTo(x + bw / 2, yC); ctx.stroke();
               continue;
             }
             const top = Math.min(yO, yC), bodyH = Math.max(1.5, Math.abs(yC - yO));
-            const hollow = st === 'outline' || (st === 'hollow' && isBull);
+            const hollow = bw >= 6 && (st === 'outline' || (st === 'hollow' && isBull)); // thin candles are always filled so they stay visible
             if (hollow) { // wick only above and below the body so the inside stays empty
               ctx.beginPath(); ctx.moveTo(x, yH); ctx.lineTo(x, top); ctx.moveTo(x, top + bodyH); ctx.lineTo(x, yL); ctx.stroke();
               ctx.strokeRect(x - bw / 2 + 0.7, top + 0.7, Math.max(1, bw - 1.4), Math.max(1, bodyH - 1.4));
@@ -3621,7 +3623,7 @@
       // =========================================================================
       let downPos = { x: 0, y: 0 };
       const pricePerPx = () => { const v = window.__tlfView; return v && v.mainH > 0 ? (v.viewMax - v.viewMin) / v.mainH : 0; };
-      const resetAutoView = () => { state.panCandles = 0; state.yScaleMult = 1; state.yPanOffset = 0; };
+      const resetAutoView = () => { state.panCandles = 0; state.yScaleMult = 1; state.yPanOffset = 0; state.candleWidth = fitCandleWidth(); }; // double-tap: back to normal size too
 
       canvas.addEventListener('mousedown', (e) => {
         const rect = canvas.getBoundingClientRect();
@@ -3695,7 +3697,7 @@
         if (x > rect.width - state.yAxisWidth) {
           state.yScaleMult = Math.max(0.25, Math.min(6.0, state.yScaleMult * factor));
         } else {
-          state.candleWidth = Math.max(3, Math.min(34, state.candleWidth * factor));
+          state.candleWidth = Math.max(minCandleW(), Math.min(34, state.candleWidth * factor));
         }
       }, { passive: false });
 
@@ -3731,7 +3733,7 @@
           const a = e.touches[0], b = e.touches[1];
           const dx = Math.abs(a.clientX - b.clientX), dy = Math.abs(a.clientY - b.clientY);
           if (tg.dx > 30) { // sideways pinch: candle width, keeping the candle under your fingers in place
-            state.candleWidth = Math.max(2, Math.min(34, tg.w * dx / tg.dx));
+            state.candleWidth = Math.max(minCandleW(), Math.min(34, tg.w * dx / tg.dx));
             if (tg.hasView) {
               const k = (tg.base + tg.pan * tg.step - tg.cx) / tg.step, st = candleStep();
               state.panCandles = clampPan((tg.cx + k * st - tg.base) / st);
@@ -4488,7 +4490,7 @@
         $('focusBtn').onclick = () => focus(true);
         $('focusExit').onclick = () => focus(false);
         document.addEventListener('keydown', e => { if (e.key === 'Escape') { show(false); if (document.body.classList.contains('focus')) focus(false); } });
-        const zoom = f => { state.candleWidth = Math.max(3, Math.min(34, state.candleWidth * f)); };
+        const zoom = f => { state.candleWidth = Math.max(minCandleW(), Math.min(34, state.candleWidth * f)); };
         $('zoomInBtn').onclick = () => zoom(1.25);
         $('zoomOutBtn').onclick = () => zoom(0.8);
         $('latestBtn').onclick = () => { state.panCandles = 0; };
