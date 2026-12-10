@@ -1259,6 +1259,17 @@ function terminalLink(x, interval) {
 const escAttr = (u) => u.replace(/&/g, '&amp;');
 
 // ---------------------------------------------------------------- messages
+// Chart patterns found at entry (tracking only, nothing is filtered). Double top/bottom first: it is the one being watched.
+const PAT_LABEL = { double: (sd) => sd === 'LONG' ? 'double bottom' : 'double top', triple: (sd) => sd === 'LONG' ? 'triple bottom' : 'triple top', hs: (sd) => sd === 'LONG' ? 'inverse head & shoulders' : 'head & shoulders',
+  flag: () => 'flag', pennant: () => 'pennant', triangle: () => 'triangle', wedge: () => 'wedge', rectangle: () => 'rectangle', cup: () => 'cup & handle', pin: () => 'pin bar', engulf: () => 'engulfing',
+  star: (sd) => sd === 'LONG' ? 'morning star' : 'evening star', tweezer: (sd) => sd === 'LONG' ? 'tweezer bottom' : 'tweezer top', soldiers: (sd) => sd === 'LONG' ? 'three white soldiers' : 'three black crows',
+  marubozu: () => 'marubozu', inside3: (sd) => sd === 'LONG' ? 'three inside up' : 'three inside down', doji: (sd) => sd === 'LONG' ? 'dragonfly doji' : 'gravestone doji' };
+function patternLine(x) {
+  const p = Array.isArray(x.pat) ? [...x.pat] : [];
+  if (!p.length) return '';
+  p.sort((a, b) => (b === 'double') - (a === 'double'));
+  return '<b>Pattern:</b> ' + p.map(n => (PAT_LABEL[n] ? PAT_LABEL[n](x.side) : n) + (n === 'double' ? ' ✓' : '')).join(' · ') + ' <i>(tracking)</i>';
+}
 function modelLine(m) { // live gate: the score of an alert that passed; shadow mode: the score plus what the gate WOULD do (nothing is filtered)
   if (!m) return '';
   return '\n🤖 <b>Model:</b> ' + Math.round(m.p * 100) + '% win · EV ' + sgn(m.ev) + 'R' + (m.skipped ? ' → ⛔ <b>skipped by model</b> <i>(tracking only)</i>' : m.shadow ? (m.skip ? ' → would skip' : ' → would keep') + ' <i>(shadow)</i>' : '');
@@ -1295,6 +1306,7 @@ function entryCard(x, ohlc, n, interval, useTrend, opts = {}) { // opts.htf === 
     `24H vol $${fmtVol(x.vol || 0)}${modelLine(x.model)}`,
     '',
     `<b>Setup:</b> ${trigger}${useTrend ? ' · SMA50 trend ✓' : ''}`,
+    ...(patternLine(x) ? [patternLine(x)] : []),
     `<b>Stop:</b> ${opts.stopNote ? opts.stopNote : `${x.pstop ? (x.kind === 'RETEST' ? (x.side === 'LONG' ? 'just under' : 'just above') + ' the broken level' : (x.side === 'LONG' ? 'below the ' + PSTOP_BARS + '-candle low' : 'above the ' + PSTOP_BARS + '-candle high')) : STOP_ATR + 'x ATR14'} (min ${MIN_STOP_PCT}%)${STOP_MOVE === 0 ? '' : ' · ' + (STOP_MOVE === 1 ? 'entry after TP1, TP1 after TP2' : 'entry after TP1')}`}`,
     '',
     `<i>Candle closed ${new Date(x.closeTime).toISOString().slice(11, 16)} UTC · Not financial advice</i>`,
@@ -2028,7 +2040,10 @@ async function handleScan(req, res) {
     learning: learning ? { enabled: useLearn, logged, logSize, logTotal, pruned, rMode: rModeName, feePct: FEE_PCT, minSide: MIN_SIDE_TRADES, minCoin: MIN_COIN_TRADES, sideWindow: SIDE_WINDOW, coinWindow: COIN_WINDOW, pauseSince: PAUSE_SINCE ? new Date(PAUSE_SINCE).toISOString() : null,
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
-    sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', shadow, mood, runnerShadow, patternShadow: logReports ? logReports.patterns : patternShadow(allTrades), dumpShadow: logReports ? logReports.dump : dumpShadow(allTrades), excludedFromLearning: excludedKinds,
+    sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', shadow, mood, runnerShadow, doubleWatch: (() => { const rec = patternShadow(allTrades).double, lg = logReports ? logReports.patterns.double : null;
+      return { LONG_doubleBottom: { recentReplay: rec.LONG, tradeLog: lg ? lg.LONG : null }, SHORT_doubleTop: { recentReplay: rec.SHORT, tradeLog: lg ? lg.SHORT : null },
+        note: 'tracking only. recentReplay = the last ~5 days (15m) / ~10 days (30m) of candles, recomputed every scan; tradeLog = every finished trade since tags were saved (grows). Trust it past ~100 trades WITH the pattern.' }; })(),
+    patternShadow: logReports ? logReports.patterns : patternShadow(allTrades), patternShadowRecent: patternShadow(allTrades), dumpShadow: logReports ? logReports.dump : dumpShadow(allTrades), excludedFromLearning: excludedKinds,
     rules: { mode: rulesLive ? 'new (live)' : (envOn.LONG.size || envOn.SHORT.size) ? 'per-timeframe env (live)' : 'old (live)', fromEnv: { LONG: [...envOn.LONG], SHORT: [...envOn.SHORT] }, liveRules: NR, shadowPass: shadowOn }, rulesShadow, rulesShadowNow,
     sent, imageError: lastImageError,
     errors: errors.slice(0, 20), errorCount: errors.length, badData: badData.slice(0, 20), badDataCount: badData.length,
