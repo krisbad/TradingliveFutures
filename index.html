@@ -4638,8 +4638,23 @@
 
   function curSym() { var v = window.__tlfView, el = document.getElementById('activeSymbolText'); return (v && v.sym) || (el && el.textContent.trim()) || 'x'; }
   function symKey() { return 'tlf.draw.' + curSym(); }
+  // a position must keep its stop on the losing side and its target on the winning side of the entry
+  // (long: stop < entry < target, short: target < entry < stop); h = the handle being dragged
+  function fixPos(d, h) {
+    if (d.k !== 'long' && d.k !== 'short') return d;
+    var up = d.k === 'long' ? 1 : -1, gap = Math.abs(d.p1) * 0.0005 || 1e-9;
+    if (h === 0) { // entry dragged: keep it between stop and target
+      var lo = up > 0 ? d.p2 : d.p3, hi = up > 0 ? d.p3 : d.p2;
+      if (hi - lo > 2 * gap) d.p1 = Math.min(hi - gap, Math.max(lo + gap, d.p1));
+      return d;
+    }
+    if ((d.p1 - d.p2) * up < gap) d.p2 = h === 1 ? d.p1 - up * gap : d.p1 - up * Math.max(Math.abs(d.p1 - d.p2), d.p1 * 0.01);
+    if ((d.p3 - d.p1) * up < gap) d.p3 = h === 2 ? d.p1 + up * gap : d.p1 + up * Math.max(Math.abs(d.p3 - d.p1), Math.abs(d.p1 - d.p2) * 2);
+    return d;
+  }
   function upgrade(d) { // drawings saved by the older tools
     if (d.k === 'pos') { d.k = d.p2 < d.p1 ? 'long' : 'short'; d.p3 = d.p1 + (d.p1 - d.p2) * 2; }
+    if ((d.k === 'long' || d.k === 'short') && d.p3 != null) fixPos(d, -1); // repair a position saved with the stop/target on the wrong side
     if (d.k === 'fib' && d.p2 != null && !d.v2) { var tp = d.p1, tt = d.t1; d.p1 = d.p2; d.t1 = d.t2; d.p2 = tp; d.t2 = tt; d.v2 = 1; } // old fib stored the high first; level 0 is now the 2nd point
     return d;
   }
@@ -4733,7 +4748,7 @@
     if (d.k === 'vline') { d.t1 = q.t; return; }
     if (d.k === 'long' || d.k === 'short') {
       if (i === 0) { d.t1 = q.t; d.p1 = q.p; } else if (i === 1) d.p2 = q.p; else if (i === 2) d.p3 = q.p; else d.t2 = Math.max(q.t, d.t1);
-      return;
+      fixPos(d, i); return;
     }
     if (i === 0) { d.t1 = q.t; d.p1 = q.p; } else { d.t2 = q.t; d.p2 = q.p; }
   }
@@ -4859,7 +4874,7 @@
       d.t2 = Math.max(d.t2, d.t1 + barMs(v) * 20);
     }
     if (d.k === 'fib') d.v2 = 1;
-    list().push(d); save(); drafting = null; setTool(null); select(d);
+    list().push(d); save(); drafting = null; setTool(null); if (window.innerWidth < 640) setOpen(false); select(d); // phones: fold the toolbar away so it doesn't cover the chart
   }
   cv.addEventListener('pointerdown', function (e) {
     if (!tool || !V()) return; e.preventDefault(); e.stopPropagation();
@@ -4867,7 +4882,7 @@
     if (ONE_TAP[tool]) {
       var d = { k: tool, t1: q.t, p1: q.p };
       if (tool === 'text') { d.txt = (prompt('Text') || '').slice(0, 80); if (!d.txt) { setTool(null); return; } }
-      list().push(d); save(); setTool(null); select(d); return;
+      list().push(d); save(); setTool(null); if (window.innerWidth < 640) setOpen(false); select(d); return;
     }
     if (!drafting) { drafting = { k: tool, t1: q.t, p1: q.p, t2: q.t, p2: q.p }; down = p; hint.textContent = (tool === 'long' || tool === 'short') ? 'Now tap the stop' : 'Now tap the end point'; try { cv.setPointerCapture(e.pointerId); } catch (x) {} }
     else { drafting.t2 = q.t; drafting.p2 = q.p; finish(drafting); }
