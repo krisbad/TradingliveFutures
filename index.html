@@ -620,7 +620,7 @@
     /* ---- phone layout: two-row header, chart edge to edge ---- */
     @media (max-width:640px){
       :root{--cm:0px}
-      .brand-badge,.tb-lbl{display:none!important}
+      .tb-lbl{display:none!important}
       .topbar-row{padding:4px 6px;gap:4px 6px}
       .topbar-row>.tb-cluster:first-child{flex:1 1 100%;min-width:0}
       #pairSelectorBtn{max-width:44vw;overflow:hidden}
@@ -633,6 +633,29 @@
       .chart-section{margin:0!important;border:0!important;border-top:1px solid var(--border-line)!important;border-radius:0!important}
       #chartStrip{padding:3px 6px 2px}
     }
+    /* ---- main menu (S button) ---- */
+    button.brand-badge{border:0;cursor:pointer;padding:0;touch-action:manipulation}
+    @media (max-width:640px){#appMenuBtn{width:30px;height:30px;font-size:13px}}
+    #appMenuBack{position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.55)}
+    #appMenuBack[hidden],#appMenu[hidden],.am-page[hidden],.am-list[hidden]{display:none!important}
+    #appMenu{position:fixed;left:0;top:0;bottom:0;z-index:70;width:min(88vw,360px);background:var(--bg-panel);border-right:1px solid var(--border-line);box-shadow:12px 0 30px rgba(0,0,0,.55);overflow-y:auto;padding:0 0 calc(env(safe-area-inset-bottom) + 12px)}
+    .am-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;padding:12px;background:var(--bg-panel);border-bottom:1px solid var(--border-line);font-size:15px}
+    .am-head #appMenuClose{margin-left:auto}
+    .am-list button{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;background:none;border:0;border-bottom:1px solid var(--border-line);color:var(--text-main);font:600 14px var(--font-sans);text-align:left;cursor:pointer}
+    .am-list button:active{background:var(--bg-card)}
+    .am-list i{font-style:normal;font-size:18px;width:24px;text-align:center}
+    .am-list small{display:block;font-weight:400;font-size:12px;color:var(--text-muted);margin-top:2px}
+    .am-page{padding:10px 12px;user-select:text;-webkit-user-select:text}
+    .am-page h4{margin:10px 0 8px;font-size:15px}
+    .am-back{margin-bottom:8px}
+    .am-txt{font-size:13px;line-height:1.5;color:var(--text-muted)}
+    .am-page details{border:1px solid var(--border-line);border-radius:8px;background:var(--bg-card);margin-bottom:6px}
+    .am-page summary{cursor:pointer;padding:10px;font-size:13.5px;font-weight:600}
+    .am-page details p{margin:0;padding:0 10px 10px;font-size:13px;line-height:1.5;color:var(--text-muted)}
+    .am-page .card{margin:0}
+    .am-page .card>div[style*="display:flex"]{flex-wrap:wrap}
+    .am-page .card>div[style*="display:flex"]>.btn{flex:1 1 30%!important;min-width:96px;height:36px!important}
+    .am-page .calc-grid input,.am-page .calc-grid select{height:34px!important;font-size:13px!important}
 </style>
 </head>
 <body>
@@ -641,7 +664,7 @@
   <header class="header-shell">
     <div class="topbar-row">
       <div class="tb-cluster">
-        <div class="brand-badge">S</div>
+        <button id="appMenuBtn" class="brand-badge" aria-label="Menu" aria-expanded="false" aria-controls="appMenu">S</button>
         <button id="pairSelectorBtn" class="btn" style="color:#fff;font-weight:700;"><span id="activeSymbolText">BTCUSDT</span><span style="color:var(--text-dim);font-size:9px;">▼</span></button>
         <span id="livePriceText" class="price-readout">--.--</span>
         <span id="liveChangeText" class="chg-badge">+0.00%</span>
@@ -667,6 +690,40 @@
     <button id="taDropdownBtn" hidden></button>
   </aside>
   <button id="focusExit" class="btn" hidden>✕ Exit focus</button>
+
+  <!-- MAIN MENU (the S button) -->
+  <div id="appMenuBack" hidden></div>
+  <nav id="appMenu" hidden aria-label="Main menu">
+    <div class="am-head"><span class="brand-badge">S</span><b>TradingLive Futures</b><button id="appMenuClose" class="btn" aria-label="Close menu">✕</button></div>
+    <div class="am-list" data-page="home">
+      <button data-am="account"><i>👤</i><span>Account &amp; Binance login<small>Connect your API key to trade from the chart</small></span></button>
+      <button data-am-act="scan"><i>📡</i><span>Signals scanner<small>Live setups from the bot</small></span></button>
+      <button data-am="journal"><i>📓</i><span>Trade journal<small>Log and review your trades</small></span></button>
+      <button data-am-act="alerts"><i>🔔</i><span>Price alerts<small>Get a sound when price hits a level</small></span></button>
+      <button data-am-act="notes"><i>📝</i><span>Trade notes</span></button>
+      <button data-am-act="settings"><i>⚙️</i><span>Chart settings<small>Indicators, layouts, price scale</small></span></button>
+      <button data-am="help"><i>💬</i><span>Customer care<small>Help, questions and contact</small></span></button>
+      <button data-am="about"><i>ℹ️</i><span>About &amp; risk notice</span></button>
+    </div>
+    <section class="am-page" data-page="account" hidden><button class="am-back btn">‹ Back</button>
+      <p class="am-txt">Your Binance API key is your login: paste it here and press Connect. Keys stay in this tab's memory only, so you connect again after closing the page.</p>
+      <div id="amAccountSlot"></div></section>
+    <section class="am-page" data-page="journal" hidden><button class="am-back btn">‹ Back</button><div id="amJournalSlot"></div></section>
+    <section class="am-page" data-page="help" hidden><button class="am-back btn">‹ Back</button>
+      <h4>Customer care</h4>
+      <details><summary>How do I take a trade from an alert?</summary><p>Tap the chart link in the Telegram alert. The chart opens on that coin with the entry zone, stop and targets drawn. Place the order on Binance with the same entry, stop and take-profits, or connect your API key under Account and use Place setup trade.</p></details>
+      <details><summary>What does "skipped by model" mean?</summary><p>The bot found the setup but its model expects it to lose money on average, so it is posted for watching only. It is not a trade signal.</p></details>
+      <details><summary>How much should I risk?</summary><p>The alert sizes the margin so a stop loses about 1% of your balance. Never risk more than you can afford to lose.</p></details>
+      <details><summary>The chart is empty or says CONNECTING</summary><p>Check your internet connection and reload the page. Some networks block Binance; try mobile data or another network.</p></details>
+      <details><summary>How do I move the chart?</summary><p>Drag with one finger to move left, right, up and down. Flick to glide. Pinch sideways to zoom the candles, pinch up/down to zoom the price. Double-tap to go back to the normal view.</p></details>
+      <div id="amContact" class="am-txt"></div>
+    </section>
+    <section class="am-page" data-page="about" hidden><button class="am-back btn">‹ Back</button>
+      <h4>About</h4>
+      <p class="am-txt">TradingLive Futures shows live Binance USD-M futures charts and the signals posted by the Telegram bot.</p>
+      <p class="am-txt"><b>Risk notice:</b> futures trading with leverage can lose more than you expect. Signals are not financial advice and past results do not guarantee future results.</p>
+    </section>
+  </nav>
 
   <!-- PAIR SELECTOR POPOVER -->
   <div id="pairPopover" class="popover">
@@ -1137,6 +1194,14 @@
 
       function clampPan(v) {
         return Math.max(-60, Math.min(Math.max(0, state.candles.length - 10), v));
+      }
+      // space per candle: the gap grows with the candle so thin and wide candles both look right
+      function candleStep() { const w = state.candleWidth; return w + Math.max(1, Math.round(w * 0.3)); }
+      // candle width that fits about 45 candles on a phone (90 on a computer) in the visible chart
+      function fitCandleWidth() {
+        const c = document.getElementById('chartContainer'), W = (c && c.clientWidth) || window.innerWidth;
+        const plotW = Math.max(120, W - state.yAxisWidth - 10), n = W < 640 ? 45 : 90;
+        return Math.max(3, Math.min(16, plotW * (1 - state.rightMarginPct) / n / 1.3));
       }
 
       // ---- Candle look: style + vivid palettes (saved in this browser) ----
@@ -2022,6 +2087,11 @@
         const padLeft = 10;
         const padTop = 6;
         const xAxisH = 22;
+        const axFont = W < 640 ? 9 : 10;
+        if (!state.yAxisExpanded) { // axis only as wide as the longest price label needs
+          ctx.font = 'bold ' + axFont + 'px monospace';
+          state.yAxisWidth = Math.max(42, Math.ceil(ctx.measureText(formatPrice(state.candles[state.candles.length - 1].close)).width) + 9);
+        }
         const yAxisW = state.yAxisWidth;
         const plotLeft = padLeft;
         const plotRight = Math.max(plotLeft + 60, W - yAxisW);
@@ -2033,7 +2103,7 @@
         const mainH = mainBottom - mainTop;
 
         const candles = state.candles;
-        const stepX = state.candleWidth + state.candleGap;
+        const stepX = candleStep();
         const futureGapPx = plotW * state.rightMarginPct;
         const rightCandleX = plotRight - futureGapPx + state.panCandles * stepX;
 
@@ -2533,10 +2603,10 @@
         ctx.stroke();
 
         ctx.fillStyle = '#94a3b8';
-        ctx.font = state.yAxisExpanded ? '11px monospace' : '10px monospace';
+        ctx.font = state.yAxisExpanded ? '11px monospace' : axFont + 'px monospace';
         for (let r = 0; r <= rows; r++) {
           const y = mainTop + (mainH / rows) * r;
-          ctx.fillText(formatPrice(yToPrice(y)), plotRight + 6, y + 3);
+          ctx.fillText(formatPrice(yToPrice(y)), plotRight + 4, y + 3);
         }
 
         // Auto S/R Ticks on Right Axis
@@ -2549,7 +2619,7 @@
             ctx.fillRect(plotRight + 2, sy - 7, yAxisW - 4, 14);
             ctx.fillStyle = isRes ? '#fda4af' : '#6ee7b7';
             ctx.font = '9px monospace';
-            ctx.fillText(formatPrice(lvl.price), plotRight + 5, sy + 3);
+            ctx.fillText(formatPrice(lvl.price), plotRight + 4, sy + 3);
           });
         }
 
@@ -2559,8 +2629,8 @@
           ctx.fillStyle = pt.color || '#3b82f6';
           ctx.fillRect(plotRight + 2, sy - 9, yAxisW - 4, 18);
           ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 10px monospace';
-          ctx.fillText(formatPrice(pt.price), plotRight + 6, sy + 3);
+          ctx.font = 'bold ' + axFont + 'px monospace';
+          ctx.fillText(formatPrice(pt.price), plotRight + 4, sy + 3);
         });
 
         // Live Current Price Tag on Right Axis
@@ -2569,8 +2639,8 @@
         ctx.fillStyle = liveCol;
         ctx.fillRect(plotRight + 1, clampedLiveY - pillH / 2, yAxisW - 2, pillH);
         ctx.fillStyle = '#ffffff';
-        ctx.font = state.yAxisExpanded ? 'bold 11px monospace' : 'bold 10px monospace';
-        ctx.fillText(formatPrice(lastC.close), plotRight + 5, clampedLiveY + (state.yAxisExpanded ? -1 : 3));
+        ctx.font = state.yAxisExpanded ? 'bold 11px monospace' : 'bold ' + axFont + 'px monospace';
+        ctx.fillText(formatPrice(lastC.close), plotRight + 4, clampedLiveY + (state.yAxisExpanded ? -1 : 3));
         if (state.yAxisExpanded) {
           const chg = state.chg24 != null ? state.chg24 : ((lastC.close - candles[0].open) / candles[0].open) * 100;
           ctx.font = '9px monospace';
@@ -3374,6 +3444,8 @@
       // 8. CANVAS POINTER, CLICK SELECTION, ZOOM & GESTURE HANDLERS
       // =========================================================================
       let downPos = { x: 0, y: 0 };
+      const pricePerPx = () => { const v = window.__tlfView; return v && v.mainH > 0 ? (v.viewMax - v.viewMin) / v.mainH : 0; };
+      const resetAutoView = () => { state.panCandles = 0; state.yScaleMult = 1; state.yPanOffset = 0; };
 
       canvas.addEventListener('mousedown', (e) => {
         const rect = canvas.getBoundingClientRect();
@@ -3388,6 +3460,7 @@
           state.draggingChart = true;
           state.dragStartX = x;
           state.dragStartPan = state.panCandles;
+          state.dragStartY = y; state.dragStartYOff = state.yPanOffset; state.dragPpp = pricePerPx();
         }
       });
 
@@ -3402,8 +3475,9 @@
           const dy = state.dragStartY - y;
           state.yScaleMult = Math.max(0.25, Math.min(6.0, state.dragStartYScale * Math.exp(dy * 0.008)));
         } else if (state.draggingChart) {
-          const stepX = state.candleWidth + state.candleGap;
+          const stepX = candleStep();
           state.panCandles = clampPan(state.dragStartPan + (x - state.dragStartX) / stepX);
+          if (state.dragPpp) state.yPanOffset = state.dragStartYOff + (y - state.dragStartY) * state.dragPpp; // drag up/down moves the price view too
         }
       });
 
@@ -3448,69 +3522,91 @@
         }
       }, { passive: false });
 
-      // Touch Gestures
+      // Touch gestures: one finger moves the chart left/right AND up/down (a flick keeps it gliding),
+      // two fingers pinch (sideways = candle width around your fingers, up/down = price scale), double-tap = back to auto view
+      let tg = null, glideId = 0, lastTap = 0;
+      const stopGlide = () => { if (glideId) cancelAnimationFrame(glideId); glideId = 0; };
       canvas.addEventListener('touchstart', (e) => {
+        stopGlide();
         const rect = canvas.getBoundingClientRect();
         if (e.touches.length === 2) {
-          state.pinchDist = Math.hypot(
-            e.touches[0].clientX - e.touches[1].clientX,
-            e.touches[0].clientY - e.touches[1].clientY
-          );
-          state.pinchStartWidth = state.candleWidth;
+          const a = e.touches[0], b = e.touches[1], v = window.__tlfView, st = candleStep();
+          state.draggingChart = false; state.draggingAxis = false;
+          state.pinchDist = Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
+          tg = { pinch: true, dx: Math.abs(a.clientX - b.clientX), dy: Math.abs(a.clientY - b.clientY), w: state.candleWidth, ys: state.yScaleMult,
+                 cx: (a.clientX + b.clientX) / 2 - rect.left, pan: state.panCandles, step: st, base: v ? v.rightCandleX - state.panCandles * st : 0, hasView: !!v };
         } else if (e.touches.length === 1) {
-          const x = e.touches[0].clientX - rect.left;
-          const y = e.touches[0].clientY - rect.top;
-          downPos = { x, y };
-          state.mouseX = x;
-          state.mouseY = y;
+          const x = e.touches[0].clientX - rect.left, y = e.touches[0].clientY - rect.top;
+          downPos = { x, y }; state.mouseX = x; state.mouseY = y;
           if (x > rect.width - state.yAxisWidth) {
-            state.draggingAxis = true;
-            state.dragStartY = y;
-            state.dragStartYScale = state.yScaleMult;
+            state.draggingAxis = true; state.dragStartY = y; state.dragStartYScale = state.yScaleMult; tg = null;
           } else {
             state.draggingChart = true;
-            state.dragStartX = x;
-            state.dragStartPan = state.panCandles;
+            tg = { x, y, pan: state.panCandles, yOff: state.yPanOffset, ppp: pricePerPx(), vert: false, vy: y, hist: [{ x, t: performance.now() }] };
           }
         }
       }, { passive: true });
 
       canvas.addEventListener('touchmove', (e) => {
         const rect = canvas.getBoundingClientRect();
-        if (e.touches.length === 2 && state.pinchDist > 0) {
-          const d = Math.hypot(
-            e.touches[0].clientX - e.touches[1].clientX,
-            e.touches[0].clientY - e.touches[1].clientY
-          );
-          state.candleWidth = Math.max(3, Math.min(34, state.pinchStartWidth * (d / state.pinchDist)));
+        if (e.touches.length === 2 && tg && tg.pinch) {
+          const a = e.touches[0], b = e.touches[1];
+          const dx = Math.abs(a.clientX - b.clientX), dy = Math.abs(a.clientY - b.clientY);
+          if (tg.dx > 30) { // sideways pinch: candle width, keeping the candle under your fingers in place
+            state.candleWidth = Math.max(2, Math.min(34, tg.w * dx / tg.dx));
+            if (tg.hasView) {
+              const k = (tg.base + tg.pan * tg.step - tg.cx) / tg.step, st = candleStep();
+              state.panCandles = clampPan((tg.cx + k * st - tg.base) / st);
+            }
+          }
+          if (tg.dy > 30) state.yScaleMult = Math.max(0.25, Math.min(6.0, tg.ys * dy / tg.dy)); // up/down pinch: price scale
         } else if (e.touches.length === 1) {
-          const x = e.touches[0].clientX - rect.left;
-          const y = e.touches[0].clientY - rect.top;
-          state.mouseX = x;
-          state.mouseY = y;
+          const x = e.touches[0].clientX - rect.left, y = e.touches[0].clientY - rect.top;
+          state.mouseX = x; state.mouseY = y;
           if (state.draggingAxis) {
             const dy = state.dragStartY - y;
             state.yScaleMult = Math.max(0.25, Math.min(6.0, state.dragStartYScale * Math.exp(dy * 0.008)));
-          } else if (state.draggingChart) {
-            const stepX = state.candleWidth + state.candleGap;
-            state.panCandles = clampPan(state.dragStartPan + (x - state.dragStartX) / stepX);
+          } else if (state.draggingChart && tg && !tg.pinch) {
+            state.panCandles = clampPan(tg.pan + (x - tg.x) / candleStep());
+            if (!tg.vert && Math.abs(y - tg.y) > 12) { tg.vert = true; tg.vy = y; } // small wobble while swiping sideways does not move the price
+            if (tg.vert && tg.ppp) state.yPanOffset = tg.yOff + (y - tg.vy) * tg.ppp;
+            const t = performance.now(); tg.hist.push({ x, t }); while (tg.hist.length > 2 && t - tg.hist[0].t > 90) tg.hist.shift();
           }
         }
       }, { passive: true });
 
       canvas.addEventListener('touchend', (e) => {
-        if (state.draggingChart && state.pinchDist === 0) {
+        if (state.draggingChart && tg && !tg.pinch) {
           const moved = Math.hypot(state.mouseX - downPos.x, state.mouseY - downPos.y);
           if (moved < 6 && state.mouseX < canvas.getBoundingClientRect().width - state.yAxisWidth) {
-            let bestHit = null, bestDist = 14;
-            state.hitTargets.forEach(t => { const d = Math.abs(t.y - state.mouseY); if (d < bestDist) { bestDist = d; bestHit = t; } });
-            if (bestHit) selectChartPoint(bestHit, true);
+            const now = performance.now();
+            if (now - lastTap < 320) { resetAutoView(); lastTap = 0; } // double-tap: back to the normal view
+            else {
+              lastTap = now;
+              let bestHit = null, bestDist = 14;
+              state.hitTargets.forEach(t => { const d = Math.abs(t.y - state.mouseY); if (d < bestDist) { bestDist = d; bestHit = t; } });
+              if (bestHit) selectChartPoint(bestHit, true);
+            }
             if (e.cancelable) e.preventDefault();
+          } else if (tg.hist.length > 1) { // flick: keep gliding and slow down
+            const h0 = tg.hist[0], h1 = tg.hist[tg.hist.length - 1], dt = h1.t - h0.t;
+            let vel = dt > 0 ? (h1.x - h0.x) / dt : 0; // px per ms
+            if (Math.abs(vel) > 0.25 && performance.now() - h1.t < 80) {
+              let last = performance.now();
+              const step = (now) => {
+                const d = now - last; last = now;
+                state.panCandles = clampPan(state.panCandles + vel * d / candleStep());
+                vel *= Math.pow(0.94, d / 16);
+                glideId = Math.abs(vel) > 0.02 ? requestAnimationFrame(step) : 0;
+              };
+              glideId = requestAnimationFrame(step);
+            }
           }
         }
+        if (!e.touches || e.touches.length === 0) { tg = null; state.pinchDist = 0; }
+        else tg = null; // one finger left after a pinch: wait for a fresh touch
         state.draggingChart = false;
         state.draggingAxis = false;
-        state.pinchDist = 0;
       });
 
       // =========================================================================
@@ -3901,7 +3997,7 @@
       }
       // One place for every order: entry, then the stop, then TPs. If the stop can't be placed the position is closed at once.
       async function trPlaceTrade(T) { // T = { sym, isBull, sl, tps: [prices], market, px, label }
-        if (!TR.key) return trLog('Connect first (Tools > Binance Trading).', true);
+        if (!TR.key) return trLog('Connect first (S menu > Account & Binance login).', true);
         const c = state.calc;
         if (!(c.risk > 0 && c.lev >= 1)) return trLog('Fill risk % and leverage first.', true);
         if (c.risk > TR_LIM.maxRisk) return trLog(`Risk ${c.risk}% is above the ${TR_LIM.maxRisk}% limit.`, true);
@@ -3995,26 +4091,9 @@
         const col = A.side === 'SHORT' ? '#f43f5e' : '#10b981';
         const risk = Math.abs(A.px - A.stop);
         const rr = (t) => t && risk > 0 ? ' (' + (Math.abs(t - A.px) / risk).toFixed(1) + 'R)' : '';
-        const bn = document.createElement('div');
-        bn.id = 'tgAlertBanner';
-        bn.style.cssText = 'position:absolute;left:8px;top:40px;z-index:7;max-width:calc(100% - 100px);padding:6px 26px 6px 9px;border-radius:7px;background:rgba(15,23,42,0.93);border:1px solid ' + col + ';font:600 10.5px/1.45 monospace;color:#e2e8f0;display:block;';
-        bn.innerHTML = '<div style="color:' + col + ';font-weight:800;">ALERT ' + A.side + ' ' + A.sym + ' ' + (A.tf || startTf) + '</div>' +
-          '<div>Entry ' + fp(A.elo) + ' - ' + fp(A.ehi) + '</div>' +
-          '<div style="color:#f43f5e">Stop ' + fp(A.stop) + '</div>' +
-          '<div style="color:#34d399">TP1 ' + fp(A.tp1) + rr(A.tp1) + '</div>' +
-          '<div style="color:#34d399">TP2 ' + fp(A.tp2) + rr(A.tp2) + '</div>' +
-          '<div style="color:#34d399">TP3 ' + fp(A.tp3) + rr(A.tp3) + '</div>' +
-          '<div id="tgAlertNow" style="color:#94a3b8"></div>' +
-          '<span id="tgAlertX" style="position:absolute;right:7px;top:4px;cursor:pointer;color:#94a3b8;font-size:13px;">✕</span>';
-        cc.appendChild(bn);
-        document.getElementById('tgAlertX').addEventListener('click', () => { state.tgAlertHidden = true; bn.style.display = 'none'; });
-        setInterval(() => {
-          const el = document.getElementById('tgAlertNow'), cs = state.candles;
-          if (!el || !cs || !cs.length || state.symbol !== A.sym) { if (el) el.textContent = ''; return; }
-          const now = cs[cs.length - 1].close, d = (now - A.px) / A.px * 100;
-          el.textContent = 'Now ' + formatPrice(now) + ' (' + (d >= 0 ? '+' : '') + d.toFixed(2) + '% from entry)';
-        }, 1000);
       }
+      if (window.innerWidth < 640 && state.rightMarginPct > 0.12) state.rightMarginPct = 0.1; // phones: less empty space on the right
+      state.candleWidth = fitCandleWidth();
       loadMarketSymbol(startSymbol, startTf);
       syncBinancePairs(false);
       requestAnimationFrame(animationLoop);
@@ -4084,6 +4163,34 @@
         setTimeout(() => { try { resizeCanvas(); } catch (e) {} }, 60);
       })();
 
+      (function () { // main menu behind the S button
+        const $ = id => document.getElementById(id), menu = $('appMenu'), back = $('appMenuBack'), btn = $('appMenuBtn');
+        // Customer care contact: fill one or both in to show contact buttons on the Customer care page
+        const SUPPORT = { telegram: '', email: '' };
+        const c = $('amContact');
+        if (SUPPORT.telegram) c.innerHTML += '<a class="btn btn-primary" style="display:inline-flex;align-items:center;height:36px;margin:6px 6px 0 0;text-decoration:none" target="_blank" rel="noopener" href="https://t.me/' + encodeURIComponent(SUPPORT.telegram.replace(/^@/, '')) + '">💬 Message support on Telegram</a>';
+        if (SUPPORT.email) c.innerHTML += '<a class="btn" style="display:inline-flex;align-items:center;height:36px;margin:6px 0 0;text-decoration:none" href="mailto:' + encodeURIComponent(SUPPORT.email) + '">✉️ Email support</a>';
+        // the Binance trading and journal cards move from the side panel into the menu pages
+        const trCard = $('trConnect') && $('trConnect').closest('.card'), jCard = $('jLogBtn') && $('jLogBtn').closest('.card');
+        if (trCard) $('amAccountSlot').appendChild(trCard);
+        if (jCard) $('amJournalSlot').appendChild(jCard);
+        const page = p => menu.querySelectorAll('[data-page]').forEach(el => { el.hidden = el.dataset.page !== p; });
+        const open = on => { menu.hidden = !on; back.hidden = !on; btn.setAttribute('aria-expanded', on); if (on) { page('home'); menu.scrollTop = 0; } };
+        btn.addEventListener('click', () => open(menu.hidden));
+        $('appMenuClose').onclick = () => open(false);
+        back.onclick = () => open(false);
+        menu.querySelectorAll('[data-am]').forEach(b => b.onclick = () => { page(b.dataset.am); menu.scrollTop = 0; });
+        menu.querySelectorAll('.am-back').forEach(b => b.onclick = () => page('home'));
+        const act = {
+          scan: () => { if ($('workspaceRoot').classList.contains('sidebar-hidden')) $('togglePanelBtn').click(); },
+          alerts: () => $('alertBtn').click(),
+          notes: () => $('noteBtn').click(),
+          settings: () => $('toolsBtn').click(),
+        };
+        menu.querySelectorAll('[data-am-act]').forEach(b => b.onclick = () => { open(false); setTimeout(act[b.dataset.amAct], 0); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) open(false); });
+      })();
+
       (function () { // collapsible tools menu
         const $ = id => document.getElementById(id), drawer = $('toolDrawer'), tb = $('toolsBtn');
         const show = on => { drawer.hidden = !on; tb.setAttribute('aria-expanded', on); };
@@ -4101,7 +4208,7 @@
         $('zoomInBtn').onclick = () => zoom(1.25);
         $('zoomOutBtn').onclick = () => zoom(0.8);
         $('latestBtn').onclick = () => { state.panCandles = 0; };
-        $('resetViewBtn').onclick = () => { state.panCandles = 0; state.candleWidth = 9; state.yScaleMult = 1; state.yPanOffset = 0; };
+        $('resetViewBtn').onclick = () => { state.panCandles = 0; state.candleWidth = fitCandleWidth(); state.yScaleMult = 1; state.yPanOffset = 0; };
         $('shotBtn').onclick = () => {
           const out = document.createElement('canvas'); out.width = canvas.width; out.height = canvas.height;
           const g = out.getContext('2d'); g.drawImage(canvas, 0, 0);
