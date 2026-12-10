@@ -617,6 +617,22 @@
     #drawCanvas{position:absolute;left:0;top:0;z-index:20;pointer-events:none;touch-action:none}
     #drawCanvas.live{pointer-events:auto;cursor:crosshair}
     #drawHint{position:absolute;right:76px;top:10px;z-index:30;background:rgba(10,14,22,.9);border:1px solid #26324a;color:#94a3b8;font-size:11px;padding:4px 8px;border-radius:7px;display:none;pointer-events:none}
+    /* ---- phone layout: two-row header, chart edge to edge ---- */
+    @media (max-width:640px){
+      :root{--cm:0px}
+      .brand-badge,.tb-lbl{display:none!important}
+      .topbar-row{padding:4px 6px;gap:4px 6px}
+      .topbar-row>.tb-cluster:first-child{flex:1 1 100%;min-width:0}
+      #pairSelectorBtn{max-width:44vw;overflow:hidden}
+      #connPill{margin-left:auto}
+      .pill-group{flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;justify-content:space-between}
+      .pill-group::-webkit-scrollbar{display:none}
+      .pill-group .btn{padding:0 5px;flex:1 0 auto}
+      .tb-actions{margin-left:0;gap:4px}
+      .tb-actions .btn{padding:0 9px}
+      .chart-section{margin:0!important;border:0!important;border-top:1px solid var(--border-line)!important;border-radius:0!important}
+      #chartStrip{padding:3px 6px 2px}
+    }
 </style>
 </head>
 <body>
@@ -633,9 +649,9 @@
       </div>
       <div class="pill-group" role="group" aria-label="Timeframe"><button data-tf="1m" class="btn tf-btn">1m</button><button data-tf="5m" class="btn tf-btn">5m</button><button data-tf="15m" class="btn tf-btn btn-active">15m</button><button data-tf="30m" class="btn tf-btn">30m</button><button data-tf="1h" class="btn tf-btn">1h</button><button data-tf="4h" class="btn tf-btn">4h</button><button data-tf="1d" class="btn tf-btn">1d</button></div>
       <div class="tb-cluster tb-actions">
-        <button id="scanBtn" class="btn" title="Live scanner signals">📡 Scan<span id="scanBadge"></span></button>
-        <button id="alertBtn" class="btn" title="Price alerts">🔔 Alerts <span id="alertCount">0</span></button>
-        <button id="toolsBtn" class="btn btn-primary" aria-expanded="false" aria-controls="toolDrawer">☰ Tools</button>
+        <button id="scanBtn" class="btn" title="Live scanner signals">📡<span class="tb-lbl"> Scan</span><span id="scanBadge"></span></button>
+        <button id="alertBtn" class="btn" title="Price alerts">🔔<span class="tb-lbl"> Alerts</span> <span id="alertCount">0</span></button>
+        <button id="toolsBtn" class="btn btn-primary" aria-expanded="false" aria-controls="toolDrawer">☰<span class="tb-lbl"> Tools</span></button>
       </div>
     </div>
   </header>
@@ -2036,12 +2052,13 @@
 
         const AL = state.tgAlert && state.tgAlert.sym === state.symbol ? state.tgAlert : null;
         if (state.fitReq || (AL && AL.needFit)) {
+          const autoFit = !state.fitReq; // opened from an alert: fit candles + entry, stop and TP1 so the candles stay tall
           state.fitReq = false;
           if (AL) AL.needFit = false;
           const sp = state.analysis && state.analysis.setup;
           if (AL || sp) {
             const lv = AL
-              ? [AL.stop, AL.tp1, AL.tp2, AL.tp3, AL.px, AL.elo, AL.ehi, candles[candles.length - 1].close].filter(v => isFinite(v) && v > 0)
+              ? (autoFit ? [AL.stop, AL.tp1, AL.px, AL.elo, AL.ehi, minP, maxP] : [AL.stop, AL.tp1, AL.tp2, AL.tp3, AL.px, AL.elo, AL.ehi, candles[candles.length - 1].close]).filter(v => isFinite(v) && v > 0)
               : [sp.sl, sp.tp1, sp.tp2, sp.bestEntry, candles[candles.length - 1].close];
             const lo = Math.min(...lv), hi = Math.max(...lv), padF = (hi - lo) * 0.1;
             state.yPanOffset = (hi + lo) / 2 - (maxP + minP) / 2;
@@ -2854,7 +2871,7 @@
         if (live) {
           pill.classList.add('live');
           pill.classList.remove('sim');
-          lbl.textContent = 'LIVE ' + (state.srcLabel || '');
+          lbl.innerHTML = 'LIVE<span class="hide-sm"> ' + (state.srcLabel || '') + '</span>';
         } else {
           pill.classList.remove('live');
           pill.classList.remove('sim');
