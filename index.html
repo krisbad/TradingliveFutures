@@ -648,6 +648,14 @@
     #drawBar.open .db-col{display:flex}
     #drawBar .db-col button:hover{background:#2a2e39;color:#fff}
     #drawBar .db-col button.on{background:rgba(41,98,255,.22);color:#5b8cff}
+    #floatMag{position:absolute;z-index:33;width:54px;height:54px;border-radius:50%;border:1px solid #2a2e39;background:radial-gradient(circle at 35% 30%,#2a3350,#111827);box-shadow:0 6px 16px rgba(0,0,0,.5);display:grid;place-items:center;padding:0;cursor:grab;touch-action:none;opacity:.8;transition:box-shadow .2s,opacity .2s,transform .15s}
+    #floatMag .fm-spark{opacity:0;transition:opacity .2s}
+    #floatMag.on{opacity:1;border-color:#facc15;box-shadow:0 0 0 3px rgba(250,204,21,.25),0 0 22px rgba(250,204,21,.45)}
+    #floatMag.on .fm-spark{opacity:1}
+    #floatMag.drag{cursor:grabbing;transform:scale(1.12)}
+    #floatMag.pop{animation:fmPop .35s ease}
+    @keyframes fmPop{50%{transform:scale(1.25) rotate(-12deg)}}
+    body.focus #floatMag{display:none}
     #drawBar .db-sep{display:block;height:1px;margin:3px 4px;background:#2a2e39}
     #drawPat{position:absolute;left:56px;top:46px;z-index:32;display:flex;flex-direction:column;gap:1px;padding:4px;background:rgba(19,23,34,.97);border:1px solid #2a2e39;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.5);max-height:calc(100% - 52px);overflow-y:auto}
     #drawPat[hidden]{display:none}
@@ -5183,6 +5191,24 @@
     if (list().length && confirm('Remove all drawings on ' + curSym() + '?')) { store[symKey()] = []; save(); redraw(); }
   });
   function toast(t) { try { if (typeof showToast === 'function') showToast(t); } catch (e) {} }
+  // ---- Dec 11: floating magnet on the chart. Drag it anywhere (position is remembered), tap it to switch the magnet on/off.
+  var fm = document.createElement('button'); fm.id = 'floatMag'; fm.type = 'button'; fm.title = 'Magnet: tap to switch, drag to move';
+  fm.innerHTML = '<svg viewBox="0 0 64 64" width="38" height="38"><defs><linearGradient id="fmR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b6b"/><stop offset="1" stop-color="#c81e3a"/></linearGradient><linearGradient id="fmS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f5f9"/><stop offset="1" stop-color="#94a3b8"/></linearGradient></defs>' +
+    '<path d="M14 8h12v24a6 6 0 0 0 12 0V8h12v24a18 18 0 0 1-36 0z" fill="url(#fmR)" stroke="#7f1d1d" stroke-width="1.5"/><rect x="14" y="8" width="12" height="9" fill="url(#fmS)"/><rect x="38" y="8" width="12" height="9" fill="url(#fmS)"/>' +
+    '<g class="fm-spark" stroke="#facc15" stroke-width="2.5" stroke-linecap="round"><path d="M10 4l-4-3M20 2v-4M44 2v-4M54 4l4-3"/></g></svg>';
+  host.appendChild(fm);
+  (function () {
+    var pos = null; try { pos = JSON.parse(LS('tlf.floatMag', 'null')); } catch (e) {}
+    var place = function () { var W = host.clientWidth, H = host.clientHeight, p = pos || { x: W - 120, y: H - 140 }; p.x = Math.max(4, Math.min(W - 58, p.x)); p.y = Math.max(4, Math.min(H - 58, p.y)); fm.style.left = p.x + 'px'; fm.style.top = p.y + 'px'; };
+    place(); window.addEventListener('resize', place);
+    var st = null;
+    fm.addEventListener('pointerdown', function (e) { e.stopPropagation(); e.preventDefault(); st = { x: e.clientX, y: e.clientY, l: fm.offsetLeft, t: fm.offsetTop, moved: false }; try { fm.setPointerCapture(e.pointerId); } catch (x) {} fm.classList.add('drag'); });
+    fm.addEventListener('pointermove', function (e) { if (!st) return; var dx = e.clientX - st.x, dy = e.clientY - st.y; if (Math.hypot(dx, dy) > 6) st.moved = true; if (st.moved) { pos = { x: st.l + dx, y: st.t + dy }; place(); } });
+    fm.addEventListener('pointerup', function () { if (!st) return; fm.classList.remove('drag');
+      if (st.moved) LSset('tlf.floatMag', JSON.stringify(pos)); else { magnet = !magnet; LSset('tlf.magnet', magnet ? '1' : '0'); paintBar(); fm.classList.remove('pop'); void fm.offsetWidth; fm.classList.add('pop'); toast(magnet ? '🧲 Magnet on: points snap to candle prices' : 'Magnet off'); }
+      st = null; });
+    ['touchstart', 'touchmove', 'wheel', 'click'].forEach(function (n) { fm.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); });
+  })();
   function setOpen(on) { open = on; LSset('tlf.drawOpen', on ? '1' : '0'); if (!on) setTool(null); paintBar(); }
   function paintBar() {
     bar.classList.toggle('open', open);
@@ -5192,7 +5218,7 @@
     patBtn.classList.toggle('on', !!(tool && MULTI[tool]) || !pat.hidden); if (!open) pat.hidden = true;
     patBtn.innerHTML = tool && MULTI[tool] ? ICON[tool] : ICON.patterns;
     [].forEach.call(pat.children, function (b) { b.classList.toggle('on', b.dataset.k === tool); });
-    magBtn.classList.toggle('on', magnet);
+    magBtn.classList.toggle('on', magnet); fm.classList.toggle('on', magnet);
     lockBtn.innerHTML = locked ? ICON.lock : ICON.unlock; lockBtn.classList.toggle('on', locked); lockBtn.title = locked ? 'Drawings locked (tap to unlock)' : 'Drawings unlocked (tap to lock)';
     eyeBtn.innerHTML = hidden ? ICON.eyeOff : ICON.eye; eyeBtn.classList.toggle('on', hidden); eyeBtn.title = hidden ? 'Show drawings' : 'Hide drawings';
   }
