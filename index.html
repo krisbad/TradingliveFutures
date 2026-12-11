@@ -2351,7 +2351,7 @@
         }
 
         // tall narrow phone chart: leave more room above and below so candles don't look stretched
-        const tallChart = mainH > (plotRight - plotLeft) * 1.4, spanK = tallChart ? 1.55 : 1.16;
+        const tallChart = mainH > (plotRight - plotLeft) * 1.4, spanK = tallChart ? 1.3 : 1.12; // Dec 11: less empty space above/below the candles (was 1.55 / 1.16)
         const AL = state.tgAlert && state.tgAlert.sym === state.symbol ? state.tgAlert : null;
         if (state.fitReq || (AL && AL.needFit)) {
           const autoFit = !state.fitReq; // opened from an alert: fit candles + entry, stop and TP1 so the candles stay tall
@@ -2362,7 +2362,7 @@
             const lv = AL
               ? (autoFit ? [AL.stop, AL.tp1, AL.px, AL.elo, AL.ehi, minP, maxP] : [AL.stop, AL.tp1, AL.tp2, AL.tp3, AL.px, AL.elo, AL.ehi, candles[candles.length - 1].close]).filter(v => isFinite(v) && v > 0)
               : [sp.sl, sp.tp1, sp.tp2, sp.bestEntry, candles[candles.length - 1].close];
-            const lo = Math.min(...lv), hi = Math.max(...lv), padF = (hi - lo) * (autoFit ? (tallChart ? 0.4 : 0.2) : (tallChart ? 0.2 : 0.1));
+            const lo = Math.min(...lv), hi = Math.max(...lv), padF = (hi - lo) * (autoFit ? (tallChart ? 0.16 : 0.1) : (tallChart ? 0.08 : 0.05)); // Dec 11: tighter fit (was 0.4/0.2 and 0.2/0.1), the levels' own tags still fit
             state.yPanOffset = (hi + lo) / 2 - (maxP + minP) / 2;
             state.yScaleMult = Math.max(0.25, Math.min(6.0, ((maxP - minP) / 2 * spanK) / ((hi - lo) / 2 + padF)));
           }

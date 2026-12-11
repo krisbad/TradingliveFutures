@@ -177,7 +177,7 @@ async function logClosedTrades(finals, tick, iv) {
     const last = t.events[t.events.length - 1];
     return { key: `${t.sym}:${iv}:${t.closeTime}`, legacy: `${t.sym}:${t.closeTime}`, t: t.closeTime, rec: { v: 2, iv, sym: t.sym, side: t.side, t: t.closeTime,
       rs: +rs.rs.toFixed(3), rh: +rs.rh.toFixed(3), rb: +rs.rb.toFixed(3), sp: +(t.risk / t.entry * 100).toFixed(3), k: t.kind || 'SMA',
-      vol: tick[t.sym] ? Math.round(tick[t.sym].vol) : 0, held: last ? last.time - t.closeTime : 0, f: t.feat, c24: t.ch24 ?? null, p: Array.isArray(t.pat) ? t.pat : [], ...(t.ss ? { ss: t.ss } : {}) } };
+      vol: tick[t.sym] ? Math.round(tick[t.sym].vol) : 0, held: last ? last.time - t.closeTime : 0, f: t.feat, c24: t.ch24 ?? null, p: Array.isArray(t.pat) ? t.pat : [], ...(t.ss ? { ss: t.ss } : {}), ...(t.ep ? { ep: t.ep } : {}) } };
   }).filter(Boolean);
   if (!recs.length) return 0;
   // one command: which are already logged? (new key with the interval, or the old key without it = logged before intervals were tracked)
@@ -909,6 +909,31 @@ function safeStopShadow(t, h, l, i, n) {
   const ex = run(false), sf = run(true);
   return ex === null || sf === null ? null : { ex: +ex.toFixed(3), sf: +sf.toFixed(3) };
 }
+// SHADOW ONLY (Dec 11): "early partial" — close 1/4 at +EP_R (default 0.5R), the other 3/4 in equal parts at TP1/TP2/TP3,
+// vs today's plan (1/3 at each TP). Same stop rule for both (entry after TP1, TP1 after TP2), same plain time stop (no TP1 and
+// no grace after TIME_STOP_BARS candles: exit at that close). Gross R, before fees (the early close adds one small exit fee).
+let EP_R = 0.5; // &epr=<R>
+function earlyPartialShadow(t, h, l, c, i, n) {
+  const long = t.side === 'LONG', R = t.risk, tps = [t.tp1, t.tp2, t.tp3], tpR = [1, 2, t.tp3R || 3];
+  const epPx = long ? t.entry + EP_R * R : t.entry - EP_R * R;
+  const run = (early) => {
+    const tpPart = early ? 0.25 : 1 / 3; let left = 1, got = 0, tp = 0, ep = false, stop = t.stop;
+    for (let j = i + 1; j <= n; j++) {
+      if (TIME_STOP_BARS > 0 && tp === 0 && j - i > TIME_STOP_BARS) { const rr = long ? (c[j - 1] - t.entry) / R : (t.entry - c[j - 1]) / R; return got + left * Math.max(-1, Math.min(1, rr)); }
+      if (long ? l[j] <= stop : h[j] >= stop) return got + left * ((long ? stop - t.entry : t.entry - stop) / R);
+      if (early && !ep && (long ? h[j] >= epPx : l[j] <= epPx)) { ep = true; got += 0.25 * EP_R; left -= 0.25; }
+      let reached = tp; tps.forEach((lv, m) => { if (long ? h[j] >= lv : l[j] <= lv) reached = Math.max(reached, m + 1); });
+      if (reached > tp) {
+        for (let m = tp; m < reached; m++) { const q = m === 2 ? left : Math.min(left, tpPart); got += q * tpR[m]; left -= q; }
+        tp = reached; if (tp >= 3 || left <= 1e-9) return got;
+        if (STOP_MOVE > 0) { const ns = STOP_MOVE === 1 && tp >= 2 ? t.tp1 : t.entry; if (long ? ns > stop : ns < stop) stop = ns; }
+      }
+    }
+    return null;
+  };
+  const base = run(false), ep = run(true);
+  return base === null || ep === null ? null : { ex: +base.toFixed(3), sf: +ep.toFixed(3) };
+}
 function safeStopReport(list) { // list of { side, ex, sf }
   const one = (a) => { if (!a.length) return { trades: 0 }; const avg = k => +(a.reduce((x, y) => x + y[k], 0) / a.length).toFixed(3);
     return { trades: a.length, exactAvgR: avg('ex'), safeAvgR: avg('sf'), diffR: +(avg('sf') - avg('ex')).toFixed(3), safeBetter: a.filter(x => x.sf > x.ex + 1e-6).length, exactBetter: a.filter(x => x.ex > x.sf + 1e-6).length }; };
@@ -1087,6 +1112,7 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
       if (reached > tp) t.events.push({ type: 'TP' + reached, time: Date.now(), price: tps[reached - 1], r: reached === 3 ? (t.tp3R || 3) : reached, idx: n, forming: true });
     }
     if (t.status === 'SL' || t.status === 'TP3') { try { const ss = safeStopShadow(t, h, l, i, n); if (ss) t.ss = ss; } catch (e) {} }
+    if (t.status !== 'OPEN') { try { const ep = earlyPartialShadow(t, h, l, c, i, n); if (ep) t.ep = ep; } catch (e) {} }
     trades.push(t);
     if (cdBars > 0) blockedUntil[t.side] = (t.status === 'OPEN' ? n : t.events[t.events.length - 1].idx) + cdBars; // open trade blocks until now + cooldown, closed trade until its exit + cooldown
     if (i === n) entry = t;
@@ -1682,6 +1708,7 @@ async function handleScan(req, res) {
   HTF_STRICT = q.htfstrict !== '0';
   DI_SIGNAL = q.di !== undefined ? q.di === '1' : DEFAULTS.DI_SIGNAL;
   DI_ADX_MIN = q.diadx !== undefined ? +q.diadx : DEFAULTS.DI_ADX_MIN;
+  EP_R = q.epr !== undefined && +q.epr > 0 && +q.epr < 1 ? +q.epr : 0.5;
   SAFE_BUF_R = q.sbuf !== undefined && +q.sbuf >= 0 && +q.sbuf <= 1 ? +q.sbuf : 0.1;
   STOP_MOVE = q.stopmove !== undefined && [0, 1, 2].includes(+q.stopmove) ? +q.stopmove : DEFAULTS.STOP_MOVE;
   COOLDOWN_H = q.cooldown !== undefined && +q.cooldown >= 0 ? +q.cooldown : DEFAULTS.COOLDOWN_H;
@@ -1830,6 +1857,9 @@ async function handleScan(req, res) {
   })();
 
   // SHADOW ONLY: safe-distance moved stop vs exact moved stop (replay of the loaded candles)
+  const epReport = (list) => { const r = safeStopReport(list); ['LONG', 'SHORT', 'ALL'].forEach(k => { const x = r[k]; if (x.trades) { x.planAvgR = x.exactAvgR; x.earlyAvgR = x.safeAvgR; x.earlyBetter = x.safeBetter; x.planBetter = x.exactBetter; delete x.exactAvgR; delete x.safeAvgR; delete x.safeBetter; delete x.exactBetter; } }); delete r.bufferR; r.earlyAtR = EP_R;
+    r.note = 'shadow only: every finished trade scored with today\'s plan (1/3 at each TP) vs an early partial (1/4 at +earlyAtR, then 1/4 at each TP). Same stop rule. diffR > 0 means the early partial earned more. Gross R before fees; trust it only past ~100 trades.'; return r; };
+  const earlyPartialOut = epReport(ok.flatMap(x => x.trades).filter(t => t.ep).map(t => ({ side: t.side, ex: t.ep.ex, sf: t.ep.sf })));
   const safeStopShadowOut = safeStopReport(ok.flatMap(x => x.trades).filter(t => t.ss).map(t => ({ side: t.side, ex: t.ss.ex, sf: t.ss.sf })));
 
   // ---------- self-learning: log finished trades, read the rolling history, train the model ----------
@@ -1846,7 +1876,7 @@ async function handleScan(req, res) {
       log.total = rawLog.total; excludedKinds = rawLog.length - log.length;
       const view = forInterval(log, interval);
       learning = buildLearning(view.list); learning.basis = view.mode; learning.ownTrades = view.own; learning.breakdown = breakdowns(log, interval);
-      logReports = { patterns: logPatternShadow(log.filter(r => r.iv === interval)), dump: logDumpShadow(log.filter(r => r.iv === interval)), safeStop: Object.assign({ source: 'trade log (this timeframe), grows over time' }, safeStopReport(log.filter(r => r.iv === interval && r.ss).map(r => ({ side: r.side, ex: r.ss.ex, sf: r.ss.sf })))) };
+      logReports = { patterns: logPatternShadow(log.filter(r => r.iv === interval)), dump: logDumpShadow(log.filter(r => r.iv === interval)), safeStop: Object.assign({ source: 'trade log (this timeframe), grows over time' }, safeStopReport(log.filter(r => r.iv === interval && r.ss).map(r => ({ side: r.side, ex: r.ss.ex, sf: r.ss.sf })))), earlyPartialLog: log.filter(r => r.iv === interval && r.ep).map(r => ({ side: r.side, ex: r.ep.ex, sf: r.ep.sf })) };
       modelObj = buildModel(view.list);
       shadow = shadowStats(log, interval);
       if (!dry) await snapshotModel(modelObj.pub, learning, interval);
@@ -2097,7 +2127,7 @@ async function handleScan(req, res) {
     learning: learning ? { enabled: useLearn, logged, logSize, logTotal, pruned, rMode: rModeName, feePct: FEE_PCT, minSide: MIN_SIDE_TRADES, minCoin: MIN_COIN_TRADES, sideWindow: SIDE_WINDOW, coinWindow: COIN_WINDOW, pauseSince: PAUSE_SINCE ? new Date(PAUSE_SINCE).toISOString() : null,
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
-    sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', shadow, mood, runnerShadow, safeStopShadow: { replay: safeStopShadowOut, log: logReports ? logReports.safeStop : null }, doubleWatch: (() => { const rec = patternShadow(allTrades).double, lg = logReports ? logReports.patterns.double : null;
+    sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', shadow, mood, runnerShadow, safeStopShadow: { replay: safeStopShadowOut, log: logReports ? logReports.safeStop : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null }, doubleWatch: (() => { const rec = patternShadow(allTrades).double, lg = logReports ? logReports.patterns.double : null;
       return { LONG_doubleBottom: { recentReplay: rec.LONG, tradeLog: lg ? lg.LONG : null }, SHORT_doubleTop: { recentReplay: rec.SHORT, tradeLog: lg ? lg.SHORT : null },
         note: 'tracking only. recentReplay = the last ~5 days (15m) / ~10 days (30m) of candles, recomputed every scan; tradeLog = every finished trade since tags were saved (grows). Trust it past ~100 trades WITH the pattern.' }; })(),
     patternShadow: logReports ? logReports.patterns : patternShadow(allTrades), patternShadowRecent: patternShadow(allTrades), dumpShadow: logReports ? logReports.dump : dumpShadow(allTrades), excludedFromLearning: excludedKinds,
