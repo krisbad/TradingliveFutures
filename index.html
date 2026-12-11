@@ -551,6 +551,31 @@
     #analysisSidebar th{color:var(--text-dim);font-weight:500}#analysisSidebar td:first-child,#analysisSidebar th:first-child{text-align:left}
     #analysisSidebar .skip{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--border-line)}
     #analysisSidebar .pos{color:var(--bull)}#analysisSidebar .neg{color:var(--bear)}#analysisSidebar .warn{color:var(--gold)}#analysisSidebar .mute{color:var(--text-dim)}
+    /* ---- Dec 11: livelier panel ---- */
+    #analysisSidebar .sidebar-body{gap:10px}
+    #analysisSidebar .sd-card{background:linear-gradient(160deg,rgba(30,41,64,.55),rgba(14,19,31,.9));border:1px solid rgba(96,165,250,.16);border-radius:14px;padding:12px 13px;box-shadow:0 6px 18px rgba(0,0,0,.25);position:relative;overflow:hidden;flex-shrink:0}
+    #analysisSidebar .sd-card::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(#60a5fa,#a78bfa)}
+    #analysisSidebar h3{color:#c7d2fe;font-weight:800;letter-spacing:.06em}
+    #analysisSidebar .bp-head{display:flex;align-items:center;justify-content:space-between}
+    #analysisSidebar .bp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+    .bp-tf{background:rgba(7,10,16,.55);border:1px solid rgba(148,163,184,.14);border-radius:12px;padding:9px;min-width:0}
+    .bp-tf .bp-t{display:flex;align-items:center;justify-content:space-between;font:800 13px var(--font-mono);color:#e2e8f0}
+    .bp-tf .bp-pill{font:700 9.5px var(--font-mono);padding:2px 7px;border-radius:999px}
+    .bp-pill.ok{background:rgba(16,185,129,.16);color:#34d399}.bp-pill.bad{background:rgba(244,63,94,.16);color:#fda4af}.bp-pill.mid{background:rgba(245,158,11,.16);color:#fbbf24}
+    .bp-big{display:flex;flex-direction:column;min-width:0;margin:6px 0 2px}
+    .bp-big b{font:800 19px var(--font-mono);letter-spacing:-.5px;white-space:nowrap}
+    .bp-big small{font:600 11px var(--font-mono);color:#94a3b8}
+    .bp-ring{--p:50;width:38px;height:38px;border-radius:50%;background:conic-gradient(#34d399 calc(var(--p)*1%),rgba(244,63,94,.35) 0);display:grid;place-items:center;flex:none}
+    .bp-ring span{width:29px;height:29px;border-radius:50%;background:#0b1020;display:grid;place-items:center;font:800 10px var(--font-mono);color:#e2e8f0}
+    .bp-row{display:flex;align-items:center;gap:8px}
+    .bp-side{display:flex;justify-content:space-between;gap:4px;font:600 10px var(--font-mono);padding:3px 0;border-top:1px dashed rgba(148,163,184,.15);white-space:nowrap}
+    .bp-spark{width:100%;height:28px;display:block;margin-top:6px}
+    .bp-foot{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;font:600 10px var(--font-mono)}
+    .bp-foot span{padding:3px 8px;border-radius:999px;background:rgba(148,163,184,.1);color:#cbd5e1}
+    #analysisSidebar .chip{box-shadow:0 0 0 3px rgba(255,255,255,.03)}
+    #analysisSidebar td,#analysisSidebar th{border-bottom:1px solid rgba(148,163,184,.12)}
+    #analysisSidebar .card{background:linear-gradient(160deg,rgba(30,41,64,.55),rgba(14,19,31,.9))!important;border:1px solid rgba(96,165,250,.16)!important;border-radius:14px!important}
+    #analysisSidebar .calc-out b,#analysisSidebar .calc-row b{font-size:13px}
     #scanBadge{display:none;background:var(--accent);color:#fff;border-radius:999px;font-size:9px;padding:1px 5px;margin-left:3px}
     /* Retired SMC engine cards stay in the page (the chart code still writes to them) but are hidden */
     .smc-retired{display:none!important}
@@ -1063,6 +1088,7 @@
       </div>
 
       <div class="sidebar-body">
+        <div class="sd-card bp-card" id="bpCard"><div class="bp-head"><h3>📈 Bot performance</h3><span id="bpAge" class="mute"></span></div><div id="bpBody" class="bp-grid"><div class="mute">Loading the latest real scans…</div></div></div>
         <div class="sd-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
           <div><b>Live scanner</b><div id="scanStatus" class="mute" style="font-size:11px">Not scanned yet</div></div>
           <div style="display:flex;gap:5px"><button class="btn sc-i" data-i="15m">15m</button><button class="btn sc-i btn-active" data-i="30m">30m</button><button class="btn sc-i" data-i="1h">1h</button><button class="btn" id="scanRefresh">↻</button></div>
@@ -4953,7 +4979,37 @@
           if (!rows.length) sk.append(mk('div', 'mute', 'Nothing was skipped.'));
           rows.forEach(([k, v]) => { const d = mk('div', 'skip'); d.append(mk('span', '', k), mk('span', 'mute', v)); sk.append(d); });
         }
+        // ---- 📈 Bot performance: the real cron scans' own numbers (written to Redis by api/scan.js), no scan needed here ----
+        async function loadBotStats() {
+          if (!window.tlfApi || !window.tlfAuth) { $('bpBody').innerHTML = '<div class="mute">Log in to see the bot\'s results.</div>'; return; }
+          let j; try { j = await window.tlfApi({ action: 'botstats' }); } catch (e) { return; }
+          if (!j || !j.ok) return;
+          const num = v => typeof v === 'string' ? parseFloat(v) : v, sg = v => (v > 0 ? '+' : '') + (+v).toFixed(1);
+          const cls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : 'mute';
+          const spark = (h) => { if (!h || h.length < 2) return ''; const ys = h.map(p => p.r), lo = Math.min(...ys), hi = Math.max(...ys), w = 140, ht = 28, sp = hi - lo || 1;
+            const pts = ys.map((y, i) => (i / (ys.length - 1) * w).toFixed(1) + ',' + (ht - 3 - (y - lo) / sp * (ht - 6)).toFixed(1)).join(' '), up = ys[ys.length - 1] >= ys[0], c = up ? '#34d399' : '#f43f5e';
+            return `<svg class="bp-spark" viewBox="0 0 ${w} ${ht}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/></svg>`; };
+          let html = '', newest = 0;
+          ['15m', '30m'].forEach(iv => {
+            const S = j.stats[iv]; if (!S) { html += `<div class="bp-tf"><div class="bp-t">${iv}</div><div class="mute" style="margin-top:6px">No real scan yet</div></div>`; return; }
+            newest = Math.max(newest, S.at || 0);
+            const own = S.own || {}, wr = num(own.winRate) || 0, tr = num(own.totalR) || 0, off = String(S.sides).toUpperCase() === 'NONE';
+            const pill = off ? '<span class="bp-pill mid">alerts off</span>' : tr > 0 ? '<span class="bp-pill ok">earning</span>' : '<span class="bp-pill bad">losing</span>';
+            const side = (n, v) => v ? `<div class="bp-side"><span>${n}${(S.pausedSides || []).includes(n) ? ' ⏸' : ''}</span><span class="${cls(num(v.avgR))}">${v.winRate != null ? num(v.winRate).toFixed(0) + '% ' : ''}${v.avgR != null ? (num(v.avgR) > 0 ? '+' : '') + num(v.avgR).toFixed(2) + 'R' : ''}</span></div>` : '';
+            html += `<div class="bp-tf"><div class="bp-t">${iv}${pill}</div>
+              <div class="bp-row"><div class="bp-ring" style="--p:${wr.toFixed(0)}"><span>${wr.toFixed(0)}%</span></div><div class="bp-big"><b class="${cls(tr)}">${sg(tr)}R</b><small>${own.trades || 0} trades</small></div></div>
+              ${spark(S.hist)}${side('LONG', S.window && S.window.LONG)}${side('SHORT', S.window && S.window.SHORT)}
+              <div class="bp-side"><span>Now</span><span class="${cls(num(S.live && S.live.totalR))}">${S.live ? sg(num(S.live.totalR) || 0) + 'R · ' + (S.live.open || 0) + ' open' : '--'}</span></div></div>`;
+          });
+          const S15 = j.stats['15m'] || {}, md = S15.mood || {};
+          html += `<div class="bp-foot">${md.fng != null ? `<span>😨 Fear &amp; Greed ${md.fng}${md.fngLabel ? ' · ' + md.fngLabel : ''}</span>` : ''}${S15.model ? `<span>🧠 Model ${S15.model.active ? 'on' : 'off'}${S15.model.auc ? ' · AUC ' + (+S15.model.auc).toFixed(2) : ''}</span>` : ''}${md.warn ? `<span style="color:#fbbf24">⚠️ ${String(md.warn).replace(/_/g, ' ').toLowerCase()}</span>` : ''}${(S15.signals || []).length ? `<span style="color:#60a5fa">📡 ${S15.signals.join(', ')}</span>` : ''}</div>`;
+          $('bpBody').innerHTML = html;
+          $('bpAge').textContent = newest ? 'updated ' + new Date(newest).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+        }
+        setTimeout(loadBotStats, 2500);
+        setInterval(() => { if (document.visibilityState === 'visible') loadBotStats(); }, 60000);
         async function loadScan() {
+          loadBotStats();
           $('scanStatus').textContent = 'Scanning ' + scanTf + ' candles…';
           try {
             const r = await fetch('/api/scan?interval=' + scanTf + '&dry=1', { credentials: 'same-origin' }); // the login cookie goes along

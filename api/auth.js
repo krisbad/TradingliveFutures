@@ -165,6 +165,13 @@ module.exports = async function handler(req, res) {
       const plans = {}; for (let i = 0; i < (raw || []).length; i += 2) { try { const p = JSON.parse(raw[i + 1]); plans[raw[i]] = { stage: p.stage || 0, note: p.note || '' }; } catch (e) {} }
       return res.status(200).json({ ok: true, on: !!on, plans });
     }
+    if (action === 'botstats') { // summaries written by the real scans (api/scan.js), for the Bot performance card
+      const ivs = ['15m', '30m', '1h'];
+      const r = await redis([...ivs.map(iv => ['GET', 'bs:' + iv]), ...ivs.map(iv => ['LRANGE', 'bsh:' + iv, '0', '167'])]);
+      const out = {};
+      ivs.forEach((iv, i) => { let s = null; try { s = JSON.parse(r[i] || 'null'); } catch (e) {} const h = (r[ivs.length + i] || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean).reverse(); if (s || h.length) out[iv] = Object.assign({}, s, { hist: h }); });
+      return res.status(200).json({ ok: true, stats: out });
+    }
     // Telegram price alerts (lib/pricealerts.js): kept on the server, checked every minute
     if (action === 'palist') {
       const [raw, hist] = await redis([['HGETALL', 'pa:' + email], ['LRANGE', 'pa:hist:' + email, '0', '19']]);

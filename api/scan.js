@@ -2168,6 +2168,25 @@ async function handleScan(req, res) {
   }
 
   if (resultsOnly) return res.status(200).json({ only: 'results', interval, stopMover, priceAlerts, coins: ok.map(x => x.sym), outcomes: sent.map(x => `${x.sym} ${x.type}`), dedupe: 'redis', redisErr, errors: errors.slice(0, 20) });
+  // Dec 11: a small summary of every real (cron) scan for the chart app's "Bot performance" card: read cheaply via /api/auth botstats,
+  // so the app never has to run a heavy scan itself. Plus one point per hour of the timeframe's running total R for a sparkline.
+  if (authed && !dry && HAS_REDIS) {
+    try {
+      const pick = (o) => o ? { trades: o.trades ?? o.closed ?? 0, winRate: o.winRate ?? null, totalR: o.totalR ?? null, avgR: o.avgR ?? null } : null;
+      const own = learning && learning.ownTrades ? pick(learning.ownTrades) : null;
+      const sum = { at: Date.now(), interval, scanned: ok.length, signals: alerts.map(x => `${x.sym} ${x.side}`),
+        live: { closed: stats.closed, winRate: stats.winRate, totalR: stats.totalR, avgR: stats.avgR, open: stats.open, long: pick(stats.long), short: pick(stats.short) },
+        window: learning ? { LONG: pick(learning.sides && learning.sides.LONG), SHORT: pick(learning.sides && learning.sides.SHORT) } : null,
+        pausedSides: learning ? Object.keys(learning.blockSide) : [], pausedCoins: learning ? Object.keys(learning.blockCoin).length : 0, own,
+        model: modelObj ? { active: !!modelObj.pub.active, auc: modelObj.pub.auc ?? null } : null,
+        mood: mood ? { mood: mood.mood || null, warn: mood.warn || null, fng: mood.detail ? mood.detail.fng : null, fngLabel: mood.detail ? mood.detail.fngLabel : null } : null,
+        sides: process.env[`SIDES_${interval.toUpperCase()}`] || 'BOTH' };
+      const cmds = [['SET', 'bs:' + interval, JSON.stringify(sum), 'EX', '21600']];
+      const [tick] = await redis([['SET', 'bsh:tick:' + interval, '1', 'NX', 'EX', '3500']]);
+      if (tick === 'OK' && own && own.totalR !== null) cmds.push(['LPUSH', 'bsh:' + interval, JSON.stringify({ t: Date.now(), r: own.totalR })], ['LTRIM', 'bsh:' + interval, '0', '167']);
+      await redis(cmds);
+    } catch (e) {}
+  }
   res.status(200).json({
     interval, windowMin, scanned: ok.length, listed, top: explicit ? 'custom list' : top, tooNew, timedOut,
     signals: alerts.map(x => `${x.sym} ${x.side}`),
