@@ -215,6 +215,12 @@
       white-space: nowrap;
     }
 
+    /* 24h high / low / volume next to the price: fills the space before the status pill (Dec 11) */
+    .h24 { display: inline-flex; flex-direction: column; justify-content: center; min-width: 0; overflow: hidden; flex: 0 1 auto;
+      font: 600 9px/1.25 var(--font-mono); color: var(--text-dim); white-space: nowrap; }
+    .h24 b { font-weight: 700; color: var(--text-muted, #9ba7bd); }
+    .h24 .h24v { display: none; }
+    @media (min-width: 641px) { .h24 { flex-direction: row; gap: 8px; font-size: 10px; } .h24 .h24v { display: inline; } }
     .chg-badge {
       font-family: var(--font-mono);
       font-size: 10px;
@@ -618,6 +624,11 @@
     #drawBar .db-col button:hover{background:#2a2e39;color:#fff}
     #drawBar .db-col button.on{background:rgba(41,98,255,.22);color:#5b8cff}
     #drawBar .db-sep{display:block;height:1px;margin:3px 4px;background:#2a2e39}
+    #drawPat{position:absolute;left:56px;top:46px;z-index:32;display:flex;flex-direction:column;gap:1px;padding:4px;background:rgba(19,23,34,.97);border:1px solid #2a2e39;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.5);max-height:calc(100% - 52px);overflow-y:auto}
+    #drawPat[hidden]{display:none}
+    #drawPat button{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px 0 8px;border:0;border-radius:6px;background:transparent;color:#d1d4dc;font:500 13px system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+    #drawPat button:hover{background:#2a2e39}
+    #drawPat button.on{background:rgba(41,98,255,.22);color:#5b8cff}
     #drawSel{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:31;display:flex;align-items:center;gap:2px;padding:3px 4px;background:rgba(19,23,34,.96);border:1px solid #2a2e39;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
     #drawSel[hidden]{display:none}
     #drawSel .ds-sw{width:22px!important;height:22px!important;border-radius:50%!important;margin:0 3px;border:2px solid #131722!important;box-shadow:0 0 0 1px #3a3f4b}
@@ -634,6 +645,8 @@
       .topbar-row>.tb-cluster:first-child{flex:1 1 100%;min-width:0}
       #pairSelectorBtn{max-width:44vw;overflow:hidden}
       #connPill{margin-left:auto}
+      .price-readout{font-size:16px;letter-spacing:-.2px}
+      .chg-badge{font-size:10.5px}
       .pill-group{flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;justify-content:space-between}
       .pill-group::-webkit-scrollbar{display:none}
       .pill-group .btn{padding:0 5px;flex:1 0 auto}
@@ -760,6 +773,7 @@
         <button id="pairSelectorBtn" class="btn" style="color:#fff;font-weight:700;"><span id="activeSymbolText">BTCUSDT</span><span style="color:var(--text-dim);font-size:9px;">▼</span></button>
         <span id="livePriceText" class="price-readout">--.--</span>
         <span id="liveChangeText" class="chg-badge">+0.00%</span>
+        <span id="live24" class="h24" title="24h high / low and volume"><span>H <b id="h24Hi">--</b></span><span>L <b id="h24Lo">--</b></span><span class="h24v">V <b id="h24Vol">--</b></span></span>
         <div id="connPill" class="status-pill" title="Binance stream"><span class="dot"></span><span id="connStatusLabel">CONNECTING</span><span id="fpsLabel" class="hide-sm"></span></div>
       </div>
       <div class="pill-group" role="group" aria-label="Timeframe"><button data-tf="1m" class="btn tf-btn">1m</button><button data-tf="5m" class="btn tf-btn">5m</button><button data-tf="15m" class="btn tf-btn btn-active">15m</button><button data-tf="30m" class="btn tf-btn">30m</button><button data-tf="1h" class="btn tf-btn">1h</button><button data-tf="4h" class="btn tf-btn">4h</button><button data-tf="1d" class="btn tf-btn">1d</button></div>
@@ -1461,6 +1475,12 @@
             const t = await fetch(fut ? `https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=${sym}` : `https://data-api.binance.vision/api/v3/ticker/24hr?symbol=${sym}`).then(r => r.ok ? r.json() : null);
             if (sym !== state.symbol) return;
             if (t && t.priceChangePercent !== undefined) state.chg24 = parseFloat(t.priceChangePercent);
+            if (t && t.highPrice !== undefined) { // 24h high / low / quote volume beside the price
+              const big = v => v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(0) + 'K' : v.toFixed(0);
+              document.getElementById('h24Hi').textContent = formatPrice(+t.highPrice);
+              document.getElementById('h24Lo').textContent = formatPrice(+t.lowPrice);
+              document.getElementById('h24Vol').textContent = big(+t.quoteVolume || 0);
+            }
           } catch (e) {}
           const f = document.getElementById('fundText');
           if (!fut) { f.textContent = ''; return; }
@@ -4925,6 +4945,14 @@
     measure: SV('<path d="M10 3v14M7 6l3-3 3 3M7 14l3 3 3-3"/><line x1="3" y1="3" x2="17" y2="3" stroke-dasharray="2 2"/><line x1="3" y1="17" x2="17" y2="17" stroke-dasharray="2 2"/>'),
     arrow: SV('<line x1="4" y1="16" x2="15" y2="5"/><path d="M9 5h6v6"/>'),
     text: SV('<path d="M4 5V3.5h12V5M10 3.5V17M7.5 17h5"/>'),
+    zigzag: SV('<path d="M2 15l4-8 4 6 4-9 4 7"/>'),
+    patterns: SV('<path d="M2 14l3-7 3 5 3-8 3 6 4-4"/><circle cx="5" cy="7" r="1.4" fill="currentColor"/><circle cx="11" cy="4" r="1.4" fill="currentColor"/>'),
+    xabcd: SV('<path d="M2 16L6 4l4 8 4-9 4 13z"/><path d="M2 16L10 12M10 12L18 16" stroke-dasharray="2 2"/>'),
+    abcd: SV('<path d="M3 16L8 5l4 7 5-9"/>'),
+    hs: SV('<path d="M1 15l3-5 3 3 3-9 3 9 3-3 3 5"/><line x1="1" y1="13" x2="19" y2="13" stroke-dasharray="2 2"/>'),
+    tri: SV('<path d="M2 4l4 12 4-9 4 6 4-3"/><line x1="2" y1="4" x2="18" y2="10" stroke-dasharray="2 2"/><line x1="6" y1="16" x2="18" y2="11" stroke-dasharray="2 2"/>'),
+    ew: SV('<path d="M2 16l3-7 2 3 5-10 2 5 4-5"/>'),
+    channel: SV('<line x1="2" y1="12" x2="16" y2="3"/><line x1="4" y1="17" x2="18" y2="8"/><line x1="3" y1="14.5" x2="17" y2="5.5" stroke-dasharray="2 2"/>'),
     magnet: SV('<path d="M5 3v7a5 5 0 0 0 10 0V3h-3.2v7a1.8 1.8 0 0 1-3.6 0V3z"/><line x1="5" y1="6" x2="8.2" y2="6"/><line x1="11.8" y1="6" x2="15" y2="6"/>'),
     eye: SV('<path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.6"/>'),
     eyeOff: SV('<path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10z"/><line x1="3" y1="17" x2="17" y2="3"/>'),
@@ -4935,7 +4963,17 @@
   var TOOLS = [['trend', 'Trend line'], ['ray', 'Ray'], ['hray', 'Horizontal ray'], ['hline', 'Horizontal line'], ['vline', 'Vertical line'], ['rect', 'Rectangle'],
     ['fib', 'Fib retracement'], ['long', 'Long position'], ['short', 'Short position'], ['measure', 'Price range'], ['arrow', 'Arrow'], ['text', 'Text']];
   var ONE_TAP = { hline: 1, hray: 1, vline: 1, text: 1 };
-  var DEF = { trend: '#2962ff', ray: '#2962ff', hray: '#f7a600', hline: '#f7a600', vline: '#787b86', rect: '#9c27b0', fib: '#787b86', measure: '#2962ff', arrow: '#2962ff', text: '#e8ecf4', long: '#089981', short: '#f23645' };
+  // multi-point tools (Dec 11): tap each point; n = points needed (zigzag: tap the last point again to finish)
+  var MULTI = {
+    zigzag: { n: 20, name: 'Zigzag / path' },
+    channel: { n: 3, name: 'Parallel channel', hint: 'Tap 2 points for the line, then a 3rd for the channel width' },
+    abcd: { n: 4, name: 'ABCD pattern', lab: ['A', 'B', 'C', 'D'] },
+    xabcd: { n: 5, name: 'XABCD harmonic', lab: ['X', 'A', 'B', 'C', 'D'] },
+    hs: { n: 7, name: 'Head and shoulders', lab: ['', 'LS', '', 'Head', '', 'RS', ''] },
+    tri: { n: 5, name: 'Triangle pattern', lab: ['A', 'B', 'C', 'D', 'E'] },
+    ew: { n: 6, name: 'Elliott wave 0-5', lab: ['0', '1', '2', '3', '4', '5'] }
+  };
+  var DEF = { zigzag: '#f7a600', channel: '#2962ff', abcd: '#089981', xabcd: '#9c27b0', hs: '#00bcd4', tri: '#f7a600', ew: '#e8ecf4', trend: '#2962ff', ray: '#2962ff', hray: '#f7a600', hline: '#f7a600', vline: '#787b86', rect: '#9c27b0', fib: '#787b86', measure: '#2962ff', arrow: '#2962ff', text: '#e8ecf4', long: '#089981', short: '#f23645' };
   var SWATCH = ['#2962ff', '#f7a600', '#089981', '#f23645', '#9c27b0', '#e8ecf4'];
   var FIBS = [[0, '#787b86'], [0.236, '#f23645'], [0.382, '#ff9800'], [0.5, '#4caf50'], [0.618, '#089981'], [0.786, '#00bcd4'], [1, '#787b86']];
   var LS = function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
@@ -4980,6 +5018,13 @@
   var col = document.createElement('div'); col.className = 'db-col'; bar.appendChild(col);
   var toolBtns = {};
   toolBtns.cursor = btn(col, 'cursor', 'Cursor', function () { setTool(null); });
+  // patterns button: opens a panel beside the toolbar with the multi-point tools
+  var pat = document.createElement('div'); pat.id = 'drawPat'; pat.hidden = true; host.appendChild(pat);
+  var patBtn = btn(col, 'patterns', 'Zigzag and patterns', function () { pat.hidden = !pat.hidden; if (!pat.hidden) pat.style.top = Math.max(6, patBtn.offsetTop + col.offsetTop - col.scrollTop - 4) + 'px'; paintBar(); });
+  Object.keys(MULTI).forEach(function (k) {
+    var b = document.createElement('button'); b.type = 'button'; b.innerHTML = ICON[k] + '<span>' + MULTI[k].name + '</span>'; b.dataset.k = k;
+    b.addEventListener('click', function (e) { e.stopPropagation(); pat.hidden = true; setTool(tool === k ? null : k); }); pat.appendChild(b);
+  });
   TOOLS.forEach(function (t) { toolBtns[t[0]] = btn(col, t[0], t[1], function () { setTool(tool === t[0] ? null : t[0]); }); });
   var sep = document.createElement('i'); sep.className = 'db-sep'; col.appendChild(sep);
   var magBtn = btn(col, 'magnet', 'Magnet: snap to candle open/high/low/close', function () { magnet = !magnet; LSset('tlf.magnet', magnet ? '1' : '0'); paintBar(); toast(magnet ? 'Magnet on: points snap to candle prices' : 'Magnet off'); });
@@ -4995,6 +5040,9 @@
     toggle.innerHTML = open ? ICON.close : ICON.pencil; toggle.title = open ? 'Close drawing tools' : 'Drawing tools';
     toggle.classList.toggle('mag', !open && magnet);
     Object.keys(toolBtns).forEach(function (k) { toolBtns[k].classList.toggle('on', k === 'cursor' ? !tool : tool === k); });
+    patBtn.classList.toggle('on', !!(tool && MULTI[tool]) || !pat.hidden); if (!open) pat.hidden = true;
+    patBtn.innerHTML = tool && MULTI[tool] ? ICON[tool] : ICON.patterns;
+    [].forEach.call(pat.children, function (b) { b.classList.toggle('on', b.dataset.k === tool); });
     magBtn.classList.toggle('on', magnet);
     eyeBtn.innerHTML = hidden ? ICON.eyeOff : ICON.eye; eyeBtn.classList.toggle('on', hidden); eyeBtn.title = hidden ? 'Show drawings' : 'Hide drawings';
   }
@@ -5003,7 +5051,7 @@
     if (t) { select(null); if (hidden) { hidden = false; cv.style.display = ''; } }
     cv.classList.toggle('live', !!t);
     hint.style.display = t ? 'block' : 'none';
-    hint.textContent = !t ? '' : ONE_TAP[t] ? 'Tap the chart to place' : (t === 'long' || t === 'short') ? 'Tap the entry, then the stop' : 'Tap (or press and drag) start, then end';
+    hint.textContent = !t ? '' : MULTI[t] ? (MULTI[t].hint || (t === 'zigzag' ? 'Tap each point. Tap the last point again to finish' : 'Tap ' + MULTI[t].n + ' points' + (MULTI[t].lab ? ' (' + MULTI[t].lab.filter(Boolean).join(', ') + ')' : ''))) : ONE_TAP[t] ? 'Tap the chart to place' : (t === 'long' || t === 'short') ? 'Tap the entry, then the stop' : 'Tap (or press and drag) start, then end';
     paintBar(); redraw();
   }
 
@@ -5043,6 +5091,7 @@
 
   // handle points of a drawing (screen coords) — the circles you drag
   function handles(v, d) {
+    if (d.pts) return d.pts.map(function (q) { return [timeToX(v, q[0]), p2y(v, q[1])]; });
     var x1 = timeToX(v, d.t1), y1 = p2y(v, d.p1), x2 = d.t2 != null ? timeToX(v, d.t2) : x1, y2 = d.p2 != null ? p2y(v, d.p2) : y1;
     if (d.k === 'hline') return [[(v.plotLeft + v.plotRight) / 2, y1]];
     if (d.k === 'vline') return [[x1, (v.mainTop + v.mainBottom) / 2]];
@@ -5051,6 +5100,7 @@
     return [[x1, y1], [x2, y2]];
   }
   function setHandle(d, i, q) {
+    if (d.pts) { d.pts[i] = [q.t, q.p]; return; }
     if (d.k === 'hline') { d.p1 = q.p; return; }
     if (d.k === 'vline') { d.t1 = q.t; return; }
     if (d.k === 'long' || d.k === 'short') {
@@ -5073,6 +5123,7 @@
     var x1 = timeToX(v, d.t1), y1 = p2y(v, d.p1), x2 = d.t2 != null ? timeToX(v, d.t2) : x1, y2 = d.p2 != null ? p2y(v, d.p2) : y1;
     cx.save(); cx.strokeStyle = c; cx.fillStyle = c; cx.lineWidth = lw;
     cx.beginPath(); cx.rect(v.plotLeft, v.mainTop, v.plotRight - v.plotLeft, v.mainBottom - v.mainTop); cx.clip();
+    if (d.pts) { drawMulti(v, d, c, lw); cx.restore(); return drawDots(v, d, preview, c); }
     var L = Math.min(x1, x2), R = Math.max(x1, x2), T = Math.min(y1, y2), B = Math.max(y1, y2);
     if (d.k === 'trend' || d.k === 'arrow') {
       cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
@@ -5120,11 +5171,59 @@
     }
     cx.restore();
     if (d.k === 'hline' || d.k === 'hray') axisTag(v, d.p1, c);
+    drawDots(v, d, preview, c);
+  }
+  function drawDots(v, d, preview, c) {
     if (d === sel || preview) { // handles: white dots with a coloured ring
       cx.save(); cx.lineWidth = 2; cx.strokeStyle = d.k === 'long' || d.k === 'short' ? '#2962ff' : c; cx.fillStyle = '#fff';
       handles(v, d).forEach(function (q) { cx.beginPath(); cx.arc(q[0], q[1], 5.5, 0, 6.3); cx.fill(); cx.stroke(); });
       cx.restore();
     }
+  }
+  // zigzag, channel and chart patterns: d.pts = [[time, price], ...]
+  function drawMulti(v, d, c, lw) {
+    var P = d.pts.map(function (q) { return [timeToX(v, q[0]), p2y(v, q[1])]; }), M = MULTI[d.k] || {}, pr = function (i) { return d.pts[i][1]; };
+    var line = function (a, b, dash) { cx.setLineDash(dash || []); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke(); cx.setLineDash([]); };
+    var ext = function (a, b, toX) { var dx = b[0] - a[0]; if (Math.abs(dx) < 1e-6) return b; var k = (toX - a[0]) / dx; return [toX, a[1] + (b[1] - a[1]) * k]; };
+    var ratio = function (a, b, cI, dI) { var r = Math.abs(pr(dI) - pr(cI)) / (Math.abs(pr(b) - pr(a)) || 1e-12); return r.toFixed(3); };
+    var mid = function (a, b) { return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+    if (d.k === 'channel') {
+      if (P.length < 2) return;
+      var a = P[0], b = P[1], off = P.length > 2 ? (P[2][1] - (a[1] + (b[1] - a[1]) * ((P[2][0] - a[0]) / ((b[0] - a[0]) || 1e-6)))) : 0;
+      var a2 = [a[0], a[1] + off], b2 = [b[0], b[1] + off];
+      cx.fillStyle = rgba(c, .12); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.lineTo(b2[0], b2[1]); cx.lineTo(a2[0], a2[1]); cx.closePath(); cx.fill();
+      line(a, b); if (P.length > 2) { line(a2, b2); cx.lineWidth = 1; line(mid(a, a2), mid(b, b2), [4, 4]); }
+      return;
+    }
+    if (d.k === 'xabcd' && P.length >= 3) { // the two harmonic triangles XAB and BCD
+      cx.fillStyle = rgba(c, .16); cx.beginPath(); cx.moveTo(P[0][0], P[0][1]); cx.lineTo(P[1][0], P[1][1]); cx.lineTo(P[2][0], P[2][1]); cx.closePath(); cx.fill();
+      if (P.length >= 5) { cx.beginPath(); cx.moveTo(P[2][0], P[2][1]); cx.lineTo(P[3][0], P[3][1]); cx.lineTo(P[4][0], P[4][1]); cx.closePath(); cx.fill(); }
+    }
+    cx.beginPath(); P.forEach(function (q, i) { if (i) cx.lineTo(q[0], q[1]); else cx.moveTo(q[0], q[1]); }); cx.stroke();
+    cx.lineWidth = 1;
+    if (d.k === 'xabcd') {
+      if (P.length >= 3) line(P[0], P[2], [4, 4]);
+      if (P.length >= 5) { line(P[2], P[4], [4, 4]); line(P[1], P[3], [4, 4]); line(P[0], P[4], [4, 4]); }
+      if (P.length >= 3) label(ratio(0, 1, 1, 2), mid(P[0], P[2])[0], mid(P[0], P[2])[1], rgba(c, .9), '#fff', 'center');
+      if (P.length >= 4) label(ratio(1, 2, 2, 3), mid(P[1], P[3])[0], mid(P[1], P[3])[1], rgba(c, .9), '#fff', 'center');
+      if (P.length >= 5) { label(ratio(2, 3, 3, 4), mid(P[2], P[4])[0], mid(P[2], P[4])[1], rgba(c, .9), '#fff', 'center'); label('AD/XA ' + ratio(0, 1, 1, 4), mid(P[0], P[4])[0], mid(P[0], P[4])[1], rgba(c, .9), '#fff', 'center'); }
+    }
+    if (d.k === 'abcd') {
+      if (P.length >= 3) label(ratio(0, 1, 1, 2), mid(P[0], P[2])[0], mid(P[0], P[2])[1], rgba(c, .9), '#fff', 'center');
+      if (P.length >= 4) label(ratio(1, 2, 2, 3), mid(P[1], P[3])[0], mid(P[1], P[3])[1], rgba(c, .9), '#fff', 'center');
+    }
+    if (d.k === 'hs' && P.length >= 5) { // neckline through the two troughs (peaks for an inverse H&S), extended to the right
+      cx.lineWidth = Math.max(1, lw - .5); var far = Math.max(P[P.length - 1][0], P[4][0]) + 60;
+      line(P[2], ext(P[2], P[4], far), [6, 4]); var nx = Math.min(far - 30, v.plotRight - 40); label('Neckline', nx, ext(P[2], P[4], nx)[1] - 12, rgba(c, .9), '#fff', 'center');
+    }
+    if (d.k === 'tri' && P.length >= 4) { // the two converging trend lines through alternate points
+      var fx = P[P.length - 1][0] + 40; line(P[0], ext(P[0], P[2], fx), [5, 4]); line(P[1], ext(P[1], P[3], fx), [5, 4]);
+    }
+    if (M.lab) P.forEach(function (q, i) { // A/B/C... tags above highs and below lows
+      var t = M.lab[i]; if (!t) return;
+      var prev = P[i - 1] || P[i + 1], hi = prev ? q[1] <= prev[1] : true;
+      label(t, q[0], q[1] + (hi ? -14 : 14), d.k === 'ew' ? 'rgba(19,23,34,.92)' : c, '#fff', 'center');
+    });
   }
 
   function redraw() {
@@ -5142,7 +5241,9 @@
     var L = list(), TOL = 12;
     if (sel) { var hs = handles(v, sel); for (var j = 0; j < hs.length; j++) if (Math.hypot(hs[j][0] - x, hs[j][1] - y) < 18) return { d: sel, h: j }; }
     for (var i = L.length - 1; i >= 0; i--) {
-      var d = L[i], x1 = timeToX(v, d.t1), y1 = p2y(v, d.p1), x2 = d.t2 != null ? timeToX(v, d.t2) : x1, y2 = d.p2 != null ? p2y(v, d.p2) : y1, ok = false;
+      var d = L[i];
+      if (d.pts) { var H = handles(v, d), okm = false; for (var m = 1; m < H.length && !okm; m++) okm = segDist(x, y, H[m - 1][0], H[m - 1][1], H[m][0], H[m][1]) < TOL; if (okm) return { d: d, h: -1 }; continue; }
+      var x1 = timeToX(v, d.t1), y1 = p2y(v, d.p1), x2 = d.t2 != null ? timeToX(v, d.t2) : x1, y2 = d.p2 != null ? p2y(v, d.p2) : y1, ok = false;
       var l = Math.min(x1, x2) - 6, r = Math.max(x1, x2) + 6, t = Math.min(y1, y2) - 6, b = Math.max(y1, y2) + 6;
       if (d.k === 'trend' || d.k === 'arrow') ok = segDist(x, y, x1, y1, x2, y2) < TOL;
       else if (d.k === 'ray') { var dx = x2 - x1, dy = y2 - y1, k = (dx || dy) ? 1e4 / Math.hypot(dx, dy) : 0; ok = segDist(x, y, x1, y1, x1 + dx * k, y1 + dy * k) < TOL; }
@@ -5186,6 +5287,18 @@
   cv.addEventListener('pointerdown', function (e) {
     if (!tool || !V()) return; e.preventDefault(); e.stopPropagation();
     var v = V(), p = rel(e), q = toTP(v, p.x, p.y, true);
+    if (MULTI[tool]) {
+      if (!drafting) { drafting = { k: tool, pts: [[q.t, q.p], [q.t, q.p]] }; }
+      else {
+        var P = drafting.pts, lastFixed = P[P.length - 2], lx = timeToX(v, lastFixed[0]), ly = p2y(v, lastFixed[1]);
+        if (tool === 'zigzag' && P.length > 2 && Math.hypot(p.x - lx, p.y - ly) < 16) { P.pop(); finishMulti(drafting); return; } // tapped the last point again
+        P[P.length - 1] = [q.t, q.p];
+        if (P.length >= MULTI[tool].n) { finishMulti(drafting); return; }
+        P.push([q.t, q.p]);
+        hint.textContent = tool === 'zigzag' ? 'Point ' + (P.length - 1) + ' set. Tap the next, or the last point again to finish' : 'Point ' + (P.length - 1) + ' of ' + MULTI[tool].n + (MULTI[tool].lab && MULTI[tool].lab[P.length - 1] ? ': now ' + MULTI[tool].lab[P.length - 1] : '');
+      }
+      redraw(); return;
+    }
     if (ONE_TAP[tool]) {
       var d = { k: tool, t1: q.t, p1: q.p };
       if (tool === 'text') { d.txt = (prompt('Text') || '').slice(0, 80); if (!d.txt) { setTool(null); return; } }
@@ -5195,8 +5308,9 @@
     else { drafting.t2 = q.t; drafting.p2 = q.p; finish(drafting); }
     redraw();
   });
-  cv.addEventListener('pointermove', function (e) { if (!tool || !drafting) return; var v = V(), p = rel(e), q = toTP(v, p.x, p.y, true); drafting.t2 = q.t; drafting.p2 = q.p; redraw(); });
-  cv.addEventListener('pointerup', function (e) { if (!drafting || !down) return; var p = rel(e); if (Math.hypot(p.x - down.x, p.y - down.y) > 14) finish(drafting); down = null; }); // dragged: done in one move
+  function finishMulti(d) { if (d.pts.length < 2) { drafting = null; setTool(null); return; } list().push(d); save(); drafting = null; setTool(null); if (window.innerWidth < 640) setOpen(false); select(d); }
+  cv.addEventListener('pointermove', function (e) { if (!tool || !drafting) return; var v = V(), p = rel(e), q = toTP(v, p.x, p.y, true); if (drafting.pts) drafting.pts[drafting.pts.length - 1] = [q.t, q.p]; else { drafting.t2 = q.t; drafting.p2 = q.p; } redraw(); });
+  cv.addEventListener('pointerup', function (e) { if (!drafting || !down || drafting.pts) return; var p = rel(e); if (Math.hypot(p.x - down.x, p.y - down.y) > 14) finish(drafting); down = null; }); // dragged: done in one move
   ['wheel', 'touchstart', 'touchmove'].forEach(function (n) { cv.addEventListener(n, function (e) { if (tool) e.stopPropagation(); }, { passive: true }); });
 
   // ---- selecting and dragging existing drawings (called by the chart's own touch/mouse handlers)
@@ -5214,6 +5328,7 @@
         var q = toTP(v2, p.x, p.y, false), dt = q.t - drag.start.t, dp = q.p - drag.start.p, o = drag.orig, d = drag.d;
         ['t1', 't2'].forEach(function (k) { if (o[k] != null) d[k] = o[k] + dt; });
         ['p1', 'p2', 'p3'].forEach(function (k) { if (o[k] != null) d[k] = o[k] + dp; });
+        if (o.pts) d.pts = o.pts.map(function (q) { return [q[0] + dt, q[1] + dp]; });
       }
       redraw();
     };
