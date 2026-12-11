@@ -155,32 +155,62 @@ module.exports = async function handler(req, res) {
       await redis([['DEL', 'bkey:' + email]]);
       return res.status(200).json({ ok: true });
     }
-    // ---- stop guard (api/_guard.js): moves the stop after TP1/TP2 on the server, live Binance only
-    if (action === 'guardset') {
-      const on = !!body.on;
-      await redis([[on ? 'SADD' : 'SREM', 'guard:users', email]]);
-      return res.status(200).json({ ok: true, on });
+    // Server stop-mover (lib/stopmove.js): on/off switch and the plans the app leaves for trades it placed
+    if (action === 'amvset') {
+      await redis([[body.on ? 'SADD' : 'SREM', 'amv:on', email]]);
+      return res.status(200).json({ ok: true, on: !!body.on });
     }
-    if (action === 'tradesave') { // the page tells the guard about a trade it just placed (or one you tap Protect on)
-      const sym = String(body.sym || '').toUpperCase(), side = body.side === 'LONG' ? 'LONG' : 'SHORT';
-      const tps = (Array.isArray(body.tps) ? body.tps : []).map(Number).filter(v => v > 0).slice(0, 3);
-      if (!/^[A-Z0-9]{3,30}$/.test(sym) || !(+body.qty > 0) || !(+body.stop > 0) || !tps.length) return res.status(400).json({ error: 'Bad trade.' });
-      const rec = { sym, side, qty: +body.qty, maxAmt: +body.filled || 0, stop: +body.stop, tps, stage: Math.max(0, Math.min(2, +body.stage || 0)), at: Date.now() };
-      await redis([['HSET', 'gtr:' + email, sym, JSON.stringify(rec)]]);
+    if (action === 'amvget') {
+      const [on, raw] = await redis([['SISMEMBER', 'amv:on', email], ['HGETALL', 'amv:p:' + email]]);
+      const plans = {}; for (let i = 0; i < (raw || []).length; i += 2) { try { const p = JSON.parse(raw[i + 1]); plans[raw[i]] = { stage: p.stage || 0, note: p.note || '' }; } catch (e) {} }
+      return res.status(200).json({ ok: true, on: !!on, plans });
+    }
+    if (action === 'botstats') { // summaries written by the real scans (api/scan.js), for the Bot performance card
+      const ivs = ['15m', '30m', '1h'];
+      const r = await redis([...ivs.map(iv => ['GET', 'bs:' + iv]), ...ivs.map(iv => ['LRANGE', 'bsh:' + iv, '0', '167'])]);
+      const out = {};
+      ivs.forEach((iv, i) => { let s = null; try { s = JSON.parse(r[i] || 'null'); } catch (e) {} const h = (r[ivs.length + i] || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean).reverse(); if (s || h.length) out[iv] = Object.assign({}, s, { hist: h }); });
+      return res.status(200).json({ ok: true, stats: out });
+    }
+    // Telegram price alerts (lib/pricealerts.js): kept on the server, checked every minute
+    if (action === 'palist') {
+      const [raw, hist] = await redis([['HGETALL', 'pa:' + email], ['LRANGE', 'pa:hist:' + email, '0', '19']]);
+      const active = []; for (let i = 0; i < (raw || []).length; i += 2) { try { active.push(Object.assign({ id: raw[i] }, JSON.parse(raw[i + 1]))); } catch (e) {} }
+      return res.status(200).json({ ok: true, active, hist: (hist || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean) });
+    }
+    if (action === 'paadd') {
+      const a = body.alert || {}, sym = String(a.sym || '').toUpperCase(), price = +a.price;
+      if (!/^[A-Z0-9]{2,30}$/.test(sym) || !(price > 0) || !['up', 'down'].includes(a.dir)) return res.status(400).json({ error: 'Bad alert.' });
+      const [n] = await redis([['HLEN', 'pa:' + email]]);
+      if (n >= 50) return res.status(400).json({ error: 'Alert limit reached (50). Delete some first.' });
+      const id = String(a.id || crypto.randomBytes(6).toString('hex')).replace(/[^a-z0-9]/gi, '').slice(0, 20) || crypto.randomBytes(6).toString('hex');
+      await redis([['HSET', 'pa:' + email, id, JSON.stringify({ sym, price, dir: a.dir, note: String(a.note || '').slice(0, 40), created: Date.now(), spot: a.spot ? 1 : 0 })], ['SADD', 'pa:users', email]]);
+      return res.status(200).json({ ok: true, id });
+    }
+    if (action === 'padel') {
+      await redis([['HDEL', 'pa:' + email, String(body.id || '')]]);
       return res.status(200).json({ ok: true });
     }
-    if (action === 'tradedel') {
-      await redis([['HDEL', 'gtr:' + email, String(body.sym || '').toUpperCase()]]);
-      return res.status(200).json({ ok: true });
+    if (action === 'pahistclear') { await redis([['DEL', 'pa:hist:' + email]]); return res.status(200).json({ ok: true }); }
+    // automatic entries (lib/autotrade.js), testnet only
+    if (action === 'autset') {
+      const cmds = [[body.on ? 'SADD' : 'SREM', 'aut:on', email]];
+      if (body.riskUsd !== undefined) { const r = Math.max(0.1, Math.min(100, +body.riskUsd || 1)); cmds.push(['SET', 'aut:cfg:' + email, JSON.stringify({ riskUsd: r })]); }
+      await redis(cmds);
+      return res.status(200).json({ ok: true, on: !!body.on });
     }
-    if (action === 'guardget' || action === 'guardnow') {
-      const G = require('./_guard.js');
-      const [on] = await redis([['SISMEMBER', 'guard:users', email]]);
-      let ran = null;
-      if (action === 'guardnow' && on && !(await limited('rl:guard:' + email, 1, 15))) { try { ran = await G.runUser(email); } catch (e) { ran = { error: e.message }; } }
-      const [recs, logs] = await redis([['HGETALL', 'gtr:' + email], ['LRANGE', 'glog:' + email, '0', '9']]);
-      const trades = {}; if (Array.isArray(recs)) for (let i = 0; i < recs.length; i += 2) { try { trades[recs[i]] = JSON.parse(recs[i + 1]); } catch (e) {} }
-      return res.status(200).json({ ok: true, on: !!on, trades, log: (logs || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean), ran });
+    if (action === 'autget') {
+      const [on, cfg, log] = await redis([['SISMEMBER', 'aut:on', email], ['GET', 'aut:cfg:' + email], ['LRANGE', 'aut:log:' + email, '0', '9']]);
+      let c = {}; try { c = JSON.parse(cfg || '{}') || {}; } catch (e) {}
+      return res.status(200).json({ ok: true, on: !!on, riskUsd: c.riskUsd || 1, log: (log || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean) });
+    }
+    if (action === 'plansave') {
+      const p = body.plan || {}, sym = String(p.sym || '').toUpperCase();
+      if (!/^[A-Z0-9]{2,30}$/.test(sym) || !['LONG', 'SHORT'].includes(p.side)) return res.status(400).json({ error: 'Bad plan.' });
+      const nums = ['entry', 'sl', 'tp1', 'tp2', 'tp3'].reduce((o, k) => { o[k] = +p[k] || 0; return o; }, {});
+      const plan = Object.assign({ side: p.side, tpIds: (p.tpIds || []).slice(0, 3).map(String), stopId: String(p.stopId || ''), stage: 0, at: Date.now() }, nums);
+      await redis([['HSET', 'amv:p:' + email, sym, JSON.stringify(plan)], ['EXPIRE', 'amv:p:' + email, String(30 * 24 * 3600)]]);
+      return res.status(200).json({ ok: true });
     }
     if (action === 'load') {
       const [d] = await redis([['GET', 'udata:' + email]]);
@@ -199,7 +229,9 @@ module.exports = async function handler(req, res) {
   }
 };
 
-// exported for the stop guard: unlock a user's saved Binance key
-module.exports.openKey = (email, blob) => open(email, blob);
 // exported for the scanner: is this request from a logged-in user?
 module.exports.sessionEmail = async (req) => { try { return await sessionEmail(req); } catch (e) { return null; } };
+
+// exported for the server stop-mover: the user's saved Binance key, unlocked on the server only
+module.exports.loadKey = async (email) => { const [blob] = await redis([['GET', 'bkey:' + email]]); return blob ? open(email, blob) : null; };
+module.exports.redis = redis;
