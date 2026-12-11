@@ -718,6 +718,8 @@
     .pp-btns{display:flex;gap:6px;margin-top:10px}.pp-btns .btn{flex:1;height:36px;font:600 13px var(--font-sans);border-radius:8px}
     .pp-btns .close{background:rgba(242,54,69,.15);border-color:rgba(242,54,69,.4);color:#ff6b78}
     .pp-show{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0;font-size:13px;color:#e8ecf4;cursor:pointer}.pp-show input{width:18px;height:18px;accent-color:#2962ff}.pp-show small{color:#6b7280;font-size:11px;width:100%;padding-left:26px;margin-top:-4px}
+    .pp-glog{margin:6px 0 0;padding:8px 10px;border-radius:8px;background:#0b0e14;border:1px solid #20242f;font-size:11.5px;line-height:1.5;color:#9ba7bd;max-height:110px;overflow-y:auto}
+    .pp-guard{margin-top:6px;font-size:12px;color:#9ba7bd}.pp-guard b{color:#5b8cff;font-weight:600}
     .pp-empty{color:#6b7280;font-size:13px;padding:14px 2px}
     .pp-sec{font-size:11px;color:#9ba7bd;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
     #posChip{position:absolute;right:calc(var(--axisw, 56px) + 8px);top:8px;z-index:29;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(19,23,34,.94);border:1px solid #2a2e39;color:#e8ecf4;font:600 12px var(--font-mono);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
@@ -890,6 +892,8 @@
   <section id="posPanel" hidden role="dialog" aria-modal="true" aria-label="Positions and PnL">
     <div class="pp-head"><b>📊 Positions &amp; PnL</b><span id="ppNet" style="font-size:11px;color:#9ba7bd"></span><button id="ppClose" class="btn" aria-label="Close">✕</button></div>
     <label class="pp-show"><input type="checkbox" id="ppShow"> Show my positions on the chart <small>(entry line with PnL, SL, TP, LIQ and the 📊 chip)</small></label>
+    <label class="pp-show"><input type="checkbox" id="ppGuard"> 🛡 Auto-move my stop <small>TP1 filled → stop to entry · TP2 filled → stop to TP1. Runs on the server with your saved key, also while your phone is off. It never opens trades.</small></label>
+    <div id="ppGuardLog" class="pp-glog" hidden></div>
     <div class="pp-tot"><span>Unrealized PnL<br><small id="ppBal"></small></span><b id="ppTotal">--</b></div>
     <div id="ppList"></div>
     <div id="ppMsg" class="ts-msg" hidden></div>
@@ -1224,7 +1228,7 @@
         <div class="card">
           <div class="card-title"><span>Binance Trading</span><span id="trStatus" style="font-size:9px;color:var(--text-dim);">disconnected</span></div>
           <div class="calc-grid" style="grid-template-columns:1fr 1fr;">
-            <label>Network<select id="trNet" style="height:28px;background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;color:#fff;font-size:11px;"><option value="test">Testnet (fake money)</option><option value="live">LIVE (real money)</option></select></label>
+            <label>Network<select id="trNet" style="height:28px;background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;color:#fff;font-size:11px;"><option value="live">LIVE (real money)</option></select></label>
             <label>Entry<select id="trType" style="height:28px;background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;color:#fff;font-size:11px;"><option value="LIMIT">Limit at entry</option><option value="MARKET">Market now</option></select></label>
             <label>API key<input id="trKey" type="password" autocomplete="off" spellcheck="false"></label>
             <label>API secret<input id="trSec" type="password" autocomplete="off" spellcheck="false"></label>
@@ -1238,7 +1242,7 @@
           <div id="trSaved" style="margin-top:6px;font-size:11px;color:var(--text-muted);"></div>
           <button id="trForget" class="btn" hidden style="margin-top:6px;height:30px;">Forget saved key</button>
           <div id="trOut" style="margin-top:6px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);"></div>
-          <p style="margin:8px 0 0;font-size:9.5px;line-height:1.4;color:var(--text-dim);">When you are logged in, a key that connects is saved to your account encrypted, so it connects by itself next time. Use a key with Futures trading on and withdrawals OFF. USD-M futures, one-way mode, isolated margin. Limits: a trade may risk at most 10% of your balance, 25x, 2 open positions, stop for the day at -9%. Every trade gets its stop first; if the stop fails the trade is closed. Test on Testnet first.</p>
+          <p style="margin:8px 0 0;font-size:9.5px;line-height:1.4;color:var(--text-dim);">When you are logged in, a key that connects is saved to your account encrypted, so it connects by itself next time. Use a key with Futures trading on and withdrawals OFF. USD-M futures, one-way mode, isolated margin. Limits: a trade may risk at most 10% of your balance, 25x, 2 open positions, stop for the day at -9%. Every trade gets its stop first; if the stop fails the trade is closed. Live Binance only (real money).</p>
         </div>
 
       </div>
@@ -4253,7 +4257,7 @@
       });
       const trAuto = (window.tlfSavedKey || Promise.resolve(null)).then(async (k) => { // saved key: connect by itself
         if (!k) return false;
-        trEl('trNet').value = k.net === 'live' ? 'live' : 'test'; trEl('trForget').hidden = false;
+        trEl('trNet').value = 'live'; trEl('trForget').hidden = false; // live Binance only
         try { await trConnectWith(k.key, k.secret); trSavedNote('Connected with the key saved in your account (…' + k.hint + ').'); return true; }
         catch (e) { TR.key = TR.sec = ''; trSavedNote('Saved key did not work: ' + e.message + '. Paste a new key and press Connect.', true); return false; }
       });
@@ -4338,6 +4342,7 @@
         showToast(warn ? 'Order placed, a TP failed' : (T.market ? 'Trade placed with stop and TPs' : 'Limit entry placed, stop and TPs set'));
         if (!T.market && !warn) setTimeout(() => trLog(`Limit ${side} ${qty} ${sym} @ ${formatPrice(px)} is waiting. Stop and TP1-3 are already set on Binance. If it never fills, cancel it in 📊 Positions.` + (TR.lastNote ? ' ⚠️ ' + TR.lastNote : ''), !!TR.lastNote), 1500);
         await trRefresh();
+        if (window.tlfApi) { try { await window.tlfApi({ action: 'tradesave', sym, side: T.isBull ? 'LONG' : 'SHORT', qty, stop: T.sl, tps: parts.map(x => x[0]), filled: T.market ? qty : 0 }); } catch (e) {} } // the stop guard watches it from now on
         if (window.tlfPosPoll) window.tlfPosPoll();
         if (warn) trLog('Entry and stop placed.' + warn + ' Set the missing TP in Binance.', true);
         else if (TR.lastNote && T.market) trLog('Trade placed with stop and TPs. ⚠️ ' + TR.lastNote, true);
@@ -4502,7 +4507,17 @@
         const $ = trEl, panel = $('posPanel'), back = $('posBack');
         const chip = document.createElement('button'); chip.id = 'posChip'; chip.hidden = true; chip.type = 'button';
         const host = document.getElementById('chartContainer'); if (host) host.appendChild(chip);
-        let ords = [], algos = [], bal = null, busyPoll = false;
+        let ords = [], algos = [], bal = null, busyPoll = false, G = { on: false, trades: {}, log: [] }, lastGuard = 0;
+        async function guardSync(run) { // the server-side stop guard: status, and a run for this user (rate-limited on the server)
+          if (!window.tlfApi || !window.tlfAuth) return;
+          try { const j = await window.tlfApi({ action: run ? 'guardnow' : 'guardget' }); if (j && j.ok) { G = j; paint(); } } catch (e) {}
+        }
+        $('ppGuard').addEventListener('change', async () => {
+          const on = $('ppGuard').checked;
+          if (on && !confirm('Turn on the automatic stop mover?\n\nThe server will use your saved Binance key (live, real money) to move the stop of trades placed from this app: to your entry when TP1 fills, to TP1 when TP2 fills. If price is already past the new stop, the rest is closed at market.\n\nIt never opens a trade. You can turn it off here at any time.')) { $('ppGuard').checked = false; return; }
+          try { await window.tlfApi({ action: 'guardset', on }); G.on = on; msg(on ? '🛡 Auto stop is on.' : 'Auto stop is off. Stops stay where they are.'); } catch (e) { msg(e.message, true); }
+          guardSync(on);
+        });
         try { state.posOnChart = localStorage.getItem('tlf.posOnChart') === '1'; } catch (e) { state.posOnChart = false; } // off unless you turn it on
         $('ppShow').addEventListener('change', () => { state.posOnChart = $('ppShow').checked; try { localStorage.setItem('tlf.posOnChart', state.posOnChart ? '1' : '0'); } catch (e) {} paint(); });
         const usd = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
@@ -4525,8 +4540,17 @@
         }
         window.tlfPosPoll = poll;
         function msg(t, bad) { const m = $('ppMsg'); m.textContent = t || ''; m.hidden = !t; m.classList.toggle('bad', !!bad); }
+        function guardLine(p, sl, tp) {
+          const g = G.trades && G.trades[p.symbol];
+          if (!G.on) return '';
+          if (g) return '<div class="pp-guard">🛡 <b>' + ['Watching: stop → entry when TP1 fills', 'TP1 filled: stop at entry · next: TP2 → stop to TP1', 'TP2 filled: stop locked at TP1'][g.stage || 0] + '</b></div>';
+          return sl.length && tp.length ? `<div class="pp-btns"><button class="btn" data-pp-protect="${p.symbol}">🛡 Protect this trade (auto-move stop)</button></div>` : '<div class="pp-guard">🛡 Not watched: it needs a stop and a take-profit on Binance.</div>';
+        }
         function paint() {
           const P = state.livePos || [];
+          $('ppGuard').checked = !!G.on;
+          const gl = (G.log || []).slice(0, 5); $('ppGuardLog').hidden = !G.on || !gl.length;
+          $('ppGuardLog').innerHTML = gl.map(x => '<div>' + new Date(x.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' · ' + String(x.text).replace(/[<>&]/g, '') + '</div>').join('');
           let tot = 0; P.forEach(p => { tot += calc(p).pnl; });
           chip.hidden = !P.length || !state.posOnChart;
           $('ppShow').checked = !!state.posOnChart;
@@ -4546,6 +4570,7 @@
               <div class="pp-grid"><span>Size<b>${Math.abs(c.amt)}</b></span><span>Entry<b>${formatPrice(c.ent)}</b></span><span>Mark<b>${formatPrice(c.mk)}</b></span>
                 <span>Margin<b>${c.im.toFixed(2)}</b></span><span>Liq.<b>${+p.liquidationPrice > 0 ? formatPrice(+p.liquidationPrice) : '--'}</b></span><span>Value<b>${(Math.abs(c.amt) * c.mk).toFixed(2)}</b></span></div>
               <div class="pp-ord">Stop <b class="neg">${sl.join(', ') || 'none ⚠️'}</b> · TP <b class="pos">${tp.join(' / ') || 'none'}</b></div>
+              ${guardLine(p, sl, tp)}
               <div class="pp-btns"><button class="btn" data-pp-chart="${p.symbol}">📈 Chart</button><button class="btn close" data-pp-close="${p.symbol}">Close at market</button></div></div>`;
           });
           const waiting = ords.filter(o => !o.reduceOnly && !o.closePosition);
@@ -4560,6 +4585,14 @@
         $('ppList').addEventListener('click', async (e) => {
           const b = e.target.closest('button'); if (!b) return;
           if (b.dataset.ppChart) { close(); if (b.dataset.ppChart !== state.symbol) loadMarketSymbol(b.dataset.ppChart, state.timeframe); return; }
+          if (b.dataset.ppProtect) {
+            const sym = b.dataset.ppProtect, p = (state.livePos || []).find(x => x.symbol === sym); if (!p) return;
+            const amt = +p.positionAmt, ent = +p.entryPrice, my = algos.filter(o => o.symbol === sym), pr = o => +(o.triggerPrice || o.stopPrice);
+            const st = my.find(o => /STOP/.test(o.orderType || o.type || '') && !/TAKE/.test(o.orderType || o.type || ''));
+            const tps = my.filter(o => /TAKE_PROFIT/.test(o.orderType || o.type || '')).map(pr).sort((x, y) => Math.abs(x - ent) - Math.abs(y - ent));
+            try { await window.tlfApi({ action: 'tradesave', sym, side: amt > 0 ? 'LONG' : 'SHORT', qty: Math.abs(amt), filled: Math.abs(amt), stop: pr(st), tps }); msg('🛡 ' + sym + ' is protected: its stop moves to entry when TP1 fills.'); } catch (e2) { msg(e2.message, true); }
+            guardSync(false); return;
+          }
           if (b.dataset.ppClose) {
             const sym = b.dataset.ppClose, p = (state.livePos || []).find(x => x.symbol === sym); if (!p) return;
             const c = calc(p);
@@ -4584,14 +4617,15 @@
             poll();
           }
         });
-        function open() { panel.hidden = false; back.hidden = false; msg(''); paint(); poll(); }
+        function open() { panel.hidden = false; back.hidden = false; msg(''); paint(); poll(); guardSync(false); }
         function close() { panel.hidden = true; back.hidden = true; }
         window.tlfOpenPositions = open;
         chip.addEventListener('click', e => { e.stopPropagation(); open(); });
         $('ppClose').onclick = close; back.onclick = close;
         setInterval(() => { if (document.visibilityState === 'visible' && TR.key) poll(); }, 4000); // Binance-style live refresh
+        setInterval(() => { if (document.visibilityState === 'visible' && G.on && (state.livePos || []).length) guardSync(true); }, 20000); // page open: the guard reacts within ~20 s
         setInterval(() => { if (!panel.hidden || (state.livePos || []).length) paint(); }, 1000); // PnL follows the chart's live price every second
-        trAuto.then(() => poll());
+        trAuto.then(() => { poll(); guardSync(false); });
       })();
 
       window.addEventListener('pagehide', saveSettings);

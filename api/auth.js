@@ -155,6 +155,33 @@ module.exports = async function handler(req, res) {
       await redis([['DEL', 'bkey:' + email]]);
       return res.status(200).json({ ok: true });
     }
+    // ---- stop guard (api/_guard.js): moves the stop after TP1/TP2 on the server, live Binance only
+    if (action === 'guardset') {
+      const on = !!body.on;
+      await redis([[on ? 'SADD' : 'SREM', 'guard:users', email]]);
+      return res.status(200).json({ ok: true, on });
+    }
+    if (action === 'tradesave') { // the page tells the guard about a trade it just placed (or one you tap Protect on)
+      const sym = String(body.sym || '').toUpperCase(), side = body.side === 'LONG' ? 'LONG' : 'SHORT';
+      const tps = (Array.isArray(body.tps) ? body.tps : []).map(Number).filter(v => v > 0).slice(0, 3);
+      if (!/^[A-Z0-9]{3,30}$/.test(sym) || !(+body.qty > 0) || !(+body.stop > 0) || !tps.length) return res.status(400).json({ error: 'Bad trade.' });
+      const rec = { sym, side, qty: +body.qty, maxAmt: +body.filled || 0, stop: +body.stop, tps, stage: Math.max(0, Math.min(2, +body.stage || 0)), at: Date.now() };
+      await redis([['HSET', 'gtr:' + email, sym, JSON.stringify(rec)]]);
+      return res.status(200).json({ ok: true });
+    }
+    if (action === 'tradedel') {
+      await redis([['HDEL', 'gtr:' + email, String(body.sym || '').toUpperCase()]]);
+      return res.status(200).json({ ok: true });
+    }
+    if (action === 'guardget' || action === 'guardnow') {
+      const G = require('./_guard.js');
+      const [on] = await redis([['SISMEMBER', 'guard:users', email]]);
+      let ran = null;
+      if (action === 'guardnow' && on && !(await limited('rl:guard:' + email, 1, 15))) { try { ran = await G.runUser(email); } catch (e) { ran = { error: e.message }; } }
+      const [recs, logs] = await redis([['HGETALL', 'gtr:' + email], ['LRANGE', 'glog:' + email, '0', '9']]);
+      const trades = {}; if (Array.isArray(recs)) for (let i = 0; i < recs.length; i += 2) { try { trades[recs[i]] = JSON.parse(recs[i + 1]); } catch (e) {} }
+      return res.status(200).json({ ok: true, on: !!on, trades, log: (logs || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean), ran });
+    }
     if (action === 'load') {
       const [d] = await redis([['GET', 'udata:' + email]]);
       let data = null; try { data = d ? JSON.parse(d) : null; } catch (e) {}
@@ -172,5 +199,7 @@ module.exports = async function handler(req, res) {
   }
 };
 
+// exported for the stop guard: unlock a user's saved Binance key
+module.exports.openKey = (email, blob) => open(email, blob);
 // exported for the scanner: is this request from a logged-in user?
 module.exports.sessionEmail = async (req) => { try { return await sessionEmail(req); } catch (e) { return null; } };
