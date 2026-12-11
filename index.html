@@ -775,7 +775,7 @@
     .ts-note{margin:10px 0 0;font-size:11.5px;line-height:1.45;color:#6b7280}
 
     /* ---- Dec 11: welcome screen ---- */
-    #tlfWelcome{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,rgba(37,52,94,.92),rgba(5,7,14,.97) 70%);backdrop-filter:blur(6px);animation:wlIn .5s ease both;cursor:pointer}
+    #tlfWelcome{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(circle at 50% 38%,rgba(22,26,38,.97),#000 72%);backdrop-filter:blur(6px);animation:wlIn .5s ease both;cursor:pointer}
     #tlfWelcome.out{animation:wlOut .45s ease both}
     #tlfWelcome .wl-card{text-align:center;padding:28px 24px;max-width:420px;width:88vw}
     #tlfWelcome .wl-logo{display:inline-block;filter:drop-shadow(0 0 22px rgba(245,184,46,.35));animation:wlPop .7s cubic-bezier(.2,1.4,.4,1) .1s both}
@@ -784,9 +784,9 @@
     #tlfWelcome .wl-name b{background:linear-gradient(90deg,#ffe08a,#f5b82e,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
     #tlfWelcome .wl-mail{margin-top:6px;font:500 12px var(--font-mono,monospace);color:#64748b;animation:wlUp .6s ease .45s both}
     #tlfWelcome .wl-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:18px;animation:wlUp .6s ease .55s both}
-    #tlfWelcome .wl-chips span{padding:6px 11px;border-radius:999px;background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.18);font:700 12px var(--font-mono,monospace);color:#cbd5e1}
+    #tlfWelcome .wl-chips span{padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);font:700 12px var(--font-mono,monospace);color:#cbd5e1}
     #tlfWelcome .wl-chips .up{color:#34d399;border-color:rgba(52,211,153,.4)}#tlfWelcome .wl-chips .dn{color:#fda4af;border-color:rgba(244,63,94,.4)}#tlfWelcome .wl-chips .sig{color:#93c5fd}
-    #tlfWelcome .wl-tap{margin-top:22px;font:500 11px var(--font-sans,system-ui);color:#475569;animation:wlUp .6s ease .7s both}
+    #tlfWelcome .wl-tap{margin-top:22px;font:500 11px var(--font-sans,system-ui);color:#3f4654;animation:wlUp .6s ease .7s both}
     @keyframes wlIn{from{opacity:0}to{opacity:1}}@keyframes wlOut{to{opacity:0;transform:scale(1.04)}}
     @keyframes wlPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}@keyframes wlUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 </style>
@@ -875,7 +875,7 @@
       var h = new Date().getHours(), hi = h < 5 ? 'Late night trading' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
       var w = document.createElement('div'); w.id = 'tlfWelcome';
       w.innerHTML = '<div class="wl-card"><div class="wl-logo">' + WL_LOGO + '</div><div class="wl-hi">' + hi + ',</div>' +
-        '<div class="wl-name" title="Tap to change your name">Welcome back, <b id="wlName"></b></div><div class="wl-mail"></div>' +
+        '<div class="wl-name" title="Tap to change your name">Welcome, <b id="wlName"></b></div><div class="wl-mail"></div>' +
         '<div class="wl-chips" id="wlChips"><span>📡 Bot is watching the market</span></div><div class="wl-tap">Tap anywhere to start trading</div></div>';
       document.body.appendChild(w);
       w.querySelector('#wlName').textContent = name; w.querySelector('.wl-mail').textContent = email;
