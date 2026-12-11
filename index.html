@@ -905,6 +905,8 @@
     <div class="pp-head"><b>📊 Positions &amp; PnL</b><span id="ppNet" style="font-size:11px;color:#9ba7bd"></span><button id="ppClose" class="btn" aria-label="Close">✕</button></div>
     <label class="pp-show"><input type="checkbox" id="ppShow"> Show my positions on the chart <small>(entry line with PnL, SL, TP, LIQ and the 📊 chip)</small></label>
     <label class="pp-show"><input type="checkbox" id="ppAmv"> 🛡️ Auto-move my stops <small>(server, about every minute: stop to entry after TP1 fills, to TP1 after TP2. Only for trades placed with "Take this trade". Uses your saved key and only ever moves stops.)</small></label>
+    <label class="pp-show"><input type="checkbox" id="ppAut"> 🤖 Auto-trade the 15m alerts <small>(TESTNET only for now. The server places each posted 15m alert for you: market entry, its stop and TP1-3, stops moved after TP1/TP2. Max 2 open, stops for the day after a 9% loss.)</small></label>
+    <div id="ppAutRow" class="pp-ord" hidden>Risk per trade $<input id="ppAutRisk" type="number" min="0.1" max="100" step="0.1" value="1" style="width:64px;margin:0 6px"> <span id="ppAutLog" style="display:block;margin-top:4px;color:#9ba7bd"></span></div>
     <div class="pp-tot"><span>Unrealized PnL<br><small id="ppBal"></small></span><b id="ppTotal">--</b></div>
     <div id="ppList"></div>
     <div id="ppMsg" class="ts-msg" hidden></div>
@@ -4586,6 +4588,23 @@
         const chip = document.createElement('button'); chip.id = 'posChip'; chip.hidden = true; chip.type = 'button';
         const host = document.getElementById('chartContainer'); if (host) host.appendChild(chip);
         let ords = [], algos = [], bal = null, busyPoll = false, amv = { on: false, plans: {} };
+        async function autLoad() {
+          if (!window.tlfApi || !window.tlfAuth) return;
+          try {
+            const j = await window.tlfApi({ action: 'autget' }); if (!j.ok) return;
+            $('ppAut').checked = !!j.on; $('ppAutRow').hidden = !j.on; $('ppAutRisk').value = j.riskUsd || 1;
+            $('ppAutLog').innerHTML = (j.log || []).slice(0, 5).map(a => `${a.at || ''} · ${a.sym || ''} ${a.placed ? '✅ ' + a.placed : a.skip ? '⏭️ ' + a.skip : a.error ? '⚠️ ' + a.error : ''}`.replace(/</g, '&lt;')).join('<br>') || 'No auto trades yet. It acts on the next posted 15m alert.';
+          } catch (e) {}
+        }
+        $('ppAut').addEventListener('change', async () => {
+          const on = $('ppAut').checked;
+          if (!window.tlfAuth) { $('ppAut').checked = false; return msg('Log in first: auto-trade runs on the server for your account.', true); }
+          if (on && $('trNet').value !== 'test') { $('ppAut').checked = false; return msg('Auto-trade is testnet only for now. Connect a testnet key (testnet.binancefuture.com) first.', true); }
+          if (on && !confirm('Turn on auto-trade (TESTNET)?\n\nThe server will place every 15m alert the bot posts, by itself, with your saved testnet key: market entry, the alert stop and TP1-3, risk $' + (+$('ppAutRisk').value || 1) + ' per trade, max 2 open, and no new trades for the day after a 9% loss.')) { $('ppAut').checked = false; return; }
+          try { const j = await window.tlfApi({ action: 'autset', on, riskUsd: +$('ppAutRisk').value || 1 }); if (!j.ok) throw new Error(j.error || 'server error'); msg(on ? '🤖 Auto-trade is on (testnet).' : 'Auto-trade is off.'); autLoad(); }
+          catch (e) { $('ppAut').checked = !on; msg('Could not change it: ' + e.message, true); }
+        });
+        $('ppAutRisk').addEventListener('change', async () => { try { await window.tlfApi({ action: 'autset', on: $('ppAut').checked, riskUsd: +$('ppAutRisk').value || 1 }); msg('Auto-trade risk set to $' + (+$('ppAutRisk').value || 1) + ' per trade.'); } catch (e) {} });
         async function amvLoad() { if (!window.tlfApi || !window.tlfAuth) return; try { const j = await window.tlfApi({ action: 'amvget' }); if (j.ok) { amv = j; $('ppAmv').checked = !!j.on; paint(); } } catch (e) {} }
         $('ppAmv').addEventListener('change', async () => {
           const on = $('ppAmv').checked;
@@ -4676,7 +4695,7 @@
             poll();
           }
         });
-        function open() { panel.hidden = false; back.hidden = false; msg(''); paint(); poll(); amvLoad(); }
+        function open() { panel.hidden = false; back.hidden = false; msg(''); paint(); poll(); amvLoad(); autLoad(); }
         function close() { panel.hidden = true; back.hidden = true; }
         window.tlfOpenPositions = open;
         chip.addEventListener('click', e => { e.stopPropagation(); open(); });

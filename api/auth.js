@@ -165,6 +165,18 @@ module.exports = async function handler(req, res) {
       const plans = {}; for (let i = 0; i < (raw || []).length; i += 2) { try { const p = JSON.parse(raw[i + 1]); plans[raw[i]] = { stage: p.stage || 0, note: p.note || '' }; } catch (e) {} }
       return res.status(200).json({ ok: true, on: !!on, plans });
     }
+    // automatic entries (lib/autotrade.js), testnet only
+    if (action === 'autset') {
+      const cmds = [[body.on ? 'SADD' : 'SREM', 'aut:on', email]];
+      if (body.riskUsd !== undefined) { const r = Math.max(0.1, Math.min(100, +body.riskUsd || 1)); cmds.push(['SET', 'aut:cfg:' + email, JSON.stringify({ riskUsd: r })]); }
+      await redis(cmds);
+      return res.status(200).json({ ok: true, on: !!body.on });
+    }
+    if (action === 'autget') {
+      const [on, cfg, log] = await redis([['SISMEMBER', 'aut:on', email], ['GET', 'aut:cfg:' + email], ['LRANGE', 'aut:log:' + email, '0', '9']]);
+      let c = {}; try { c = JSON.parse(cfg || '{}') || {}; } catch (e) {}
+      return res.status(200).json({ ok: true, on: !!on, riskUsd: c.riskUsd || 1, log: (log || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean) });
+    }
     if (action === 'plansave') {
       const p = body.plan || {}, sym = String(p.sym || '').toUpperCase();
       if (!/^[A-Z0-9]{2,30}$/.test(sym) || !['LONG', 'SHORT'].includes(p.side)) return res.status(400).json({ error: 'Bad plan.' });

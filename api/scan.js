@@ -61,7 +61,8 @@ const DEFAULTS = { MIN_STOP_PCT, MAX_STOP_PCT, TIME_STOP_BARS, TIME_STOP_GRACE_R
 // ---- Upstash Redis (REST): remembers which entries were REALLY sent, so results are only posted for those ----
 // Vercel > Storage > add Upstash Redis (sets KV_REST_API_URL / KV_REST_API_TOKEN automatically), then redeploy.
 const { sessionEmail, loadKey } = require('./auth.js');
-const { runStopMover } = require('../lib/stopmove.js'); // chart-page accounts: logged-in users may run read-only scans
+const { runStopMover } = require('../lib/stopmove.js');
+const { runAutoTrade } = require('../lib/autotrade.js'); // chart-page accounts: logged-in users may run read-only scans
 const R_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const R_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 const HAS_REDIS = !!(R_URL && R_TOKEN);
@@ -2097,7 +2098,8 @@ async function handleScan(req, res) {
   }
 
   // ---------- send ----------
-  const sent = [];
+  const sent = [], autoQueue = [];
+  let autoTrade = null;
   if (!dry) {
     for (const x of alerts) {
       const r = byRes.get(x.sym);
@@ -2110,6 +2112,7 @@ async function handleScan(req, res) {
         const d = await deliver(caption, await renderPng(tree), undefined, terminalLink(x, interval), true);
         try { await redis([d.ok ? ['SET', key, String(d.msgId || '1'), 'EX', TTL] : ['DEL', key]]); } catch (e) {}
         sent.push({ sym: x.sym, type: 'entry', via: d.via });
+        if (d.ok && interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ sym: x.sym, side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3 }); // automatic entries (lib/autotrade.js)
       } else {
         sent.push({ sym: x.sym, type: 'entry', via: (await deliver(caption, await renderPng(tree), undefined, terminalLink(x, interval), true)).via });
       }
@@ -2132,6 +2135,7 @@ async function handleScan(req, res) {
         await sleep(SEND_GAP_MS);
       }
     }
+    if (autoQueue.length && HAS_REDIS && q.autotrade !== '0') { try { autoTrade = await runAutoTrade(redis, loadKey, autoQueue); } catch (e) { autoTrade = { error: String(e.message || e) }; } }
     let nOut = 0;
     for (const { t, e, replyTo } of outAlerts) {
       if (nOut >= maxOut) break;
@@ -2168,7 +2172,7 @@ async function handleScan(req, res) {
     learning: learning ? { enabled: useLearn, logged, logSize, logTotal, pruned, rMode: rModeName, feePct: FEE_PCT, minSide: MIN_SIDE_TRADES, minCoin: MIN_COIN_TRADES, sideWindow: SIDE_WINDOW, coinWindow: COIN_WINDOW, pauseSince: PAUSE_SINCE ? new Date(PAUSE_SINCE).toISOString() : null,
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
-    sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', shadow, mood, runnerShadow, safeStopShadow: { replay: safeStopShadowOut, log: logReports ? logReports.safeStop : null }, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null }, doubleWatch: (() => { const rec = patternShadow(allTrades).double, lg = logReports ? logReports.patterns.double : null;
+    autoTrade, sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', shadow, mood, runnerShadow, safeStopShadow: { replay: safeStopShadowOut, log: logReports ? logReports.safeStop : null }, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null }, doubleWatch: (() => { const rec = patternShadow(allTrades).double, lg = logReports ? logReports.patterns.double : null;
       return { LONG_doubleBottom: { recentReplay: rec.LONG, tradeLog: lg ? lg.LONG : null }, SHORT_doubleTop: { recentReplay: rec.SHORT, tradeLog: lg ? lg.SHORT : null },
         note: 'tracking only. recentReplay = the last ~5 days (15m) / ~10 days (30m) of candles, recomputed every scan; tradeLog = every finished trade since tags were saved (grows). Trust it past ~100 trades WITH the pattern.' }; })(),
     patternShadow: logReports ? logReports.patterns : patternShadow(allTrades), patternShadowRecent: patternShadow(allTrades), dumpShadow: logReports ? logReports.dump : dumpShadow(allTrades), excludedFromLearning: excludedKinds,
