@@ -177,7 +177,7 @@ async function logClosedTrades(finals, tick, iv) {
     const last = t.events[t.events.length - 1];
     return { key: `${t.sym}:${iv}:${t.closeTime}`, legacy: `${t.sym}:${t.closeTime}`, t: t.closeTime, rec: { v: 2, iv, sym: t.sym, side: t.side, t: t.closeTime,
       rs: +rs.rs.toFixed(3), rh: +rs.rh.toFixed(3), rb: +rs.rb.toFixed(3), sp: +(t.risk / t.entry * 100).toFixed(3), k: t.kind || 'SMA',
-      vol: tick[t.sym] ? Math.round(tick[t.sym].vol) : 0, held: last ? last.time - t.closeTime : 0, f: t.feat, c24: t.ch24 ?? null, p: Array.isArray(t.pat) ? t.pat : [], ...(t.ss ? { ss: t.ss } : {}), ...(t.ep ? { ep: t.ep } : {}) } };
+      vol: tick[t.sym] ? Math.round(tick[t.sym].vol) : 0, held: last ? last.time - t.closeTime : 0, f: t.feat, c24: t.ch24 ?? null, p: Array.isArray(t.pat) ? t.pat : [], ...(t.ss ? { ss: t.ss } : {}), ...(t.ep ? { ep: t.ep } : {}), ...(t.sp ? { spx: t.sp } : {}) } };
   }).filter(Boolean);
   if (!recs.length) return 0;
   // one command: which are already logged? (new key with the interval, or the old key without it = logged before intervals were tracked)
@@ -934,6 +934,43 @@ function earlyPartialShadow(t, h, l, c, i, n) {
   const base = run(false), ep = run(true);
   return base === null || ep === null ? null : { ex: +base.toFixed(3), sf: +ep.toFixed(3) };
 }
+// SHADOW ONLY (Dec 11): "small-profit mode" — the user's idea: once a trade is up a small DOLLAR amount, close the WHOLE trade as
+// soon as the move fades, instead of the TP1/TP2/TP3 plan. Dollars -> R with SP_RISK_USD risk per trade (default $1, as the
+// user trades). Fade = after profit reached the trigger, a candle CLOSES back past the previous candle's low (long) / high (short),
+// or gives back half of the best close. Exit at that close. Until then the original stop holds; TP3 still ends it.
+// Several triggers are scored at once so the numbers show which amount works. Gross R before fees. Nothing live uses this.
+let SP_RISK_USD = 1, SP_TRIGGERS = [0.2, 0.5, 0.8]; // &sprisk=<$> &sptrig=0.2,0.5,0.8
+function smallProfitShadow(t, h, l, c, i, n) {
+  const long = t.side === 'LONG', R = t.risk, out = {};
+  // 'auto' = the coin's own potential: half its ATR (in R), bigger when volume is strong, the trend is strong (ADX) and BTC moves with the trade
+  const f = Array.isArray(t.feat) ? t.feat : [], volX = f[3] ?? 1, adx = f[11] ?? 20, btcWith = f[13] ?? 0;
+  const autoR = Math.max(0.15, Math.min(1.2, 0.5 * (t.atr || R / 2) / R * (volX >= 1.5 ? 1.25 : volX >= 1 ? 1 : 0.8) * (adx >= 30 ? 1.25 : adx >= 20 ? 1 : 0.8) * (btcWith > 0 ? 1.1 : btcWith < 0 ? 0.9 : 1)));
+  for (const usd of [...SP_TRIGGERS, 'auto']) {
+    const trigR = usd === 'auto' ? autoR : usd / SP_RISK_USD; let armed = false, best = -Infinity, res = null;
+    for (let j = i + 1; j <= n && res === null; j++) {
+      if (long ? l[j] <= t.stop : h[j] >= t.stop) { res = -1; break; }
+      if (long ? h[j] >= t.tp3 : l[j] <= t.tp3) { res = t.tp3R || 3; break; }
+      const hiR = long ? (h[j] - t.entry) / R : (t.entry - l[j]) / R, cR = long ? (c[j] - t.entry) / R : (t.entry - c[j]) / R;
+      if (hiR >= trigR) armed = true;
+      if (!armed) continue;
+      best = Math.max(best, cR);
+      const back = long ? c[j] < l[j - 1] : c[j] > h[j - 1];
+      if ((back || (best > 0 && cR <= best / 2)) && j > i + 1) res = cR;
+    }
+    if (res === null) return null; // still open
+    out[usd === 'auto' ? 'auto' : '$' + usd] = +res.toFixed(3);
+  }
+  out.autoUsd = +(autoR * SP_RISK_USD).toFixed(2); // the trigger 'auto' picked for this trade
+  return out;
+}
+function smallProfitReport(list) { // list of { side, plan, sp: { '$0.2': R, ... } }
+  const one = (a) => { if (!a.length) return { trades: 0 }; const r = { trades: a.length, planAvgR: +(a.reduce((x, y) => x + y.plan, 0) / a.length).toFixed(3) };
+    r.autoTriggerAvgUsd = +(a.reduce((x, y) => x + (y.sp.autoUsd || 0), 0) / a.length).toFixed(2);
+    Object.keys(a[0].sp).filter(k => k !== 'autoUsd').forEach(k => { const v = a.map(x => x.sp[k]); r[k] = { avgR: +(v.reduce((x, y) => x + y, 0) / v.length).toFixed(3), winPct: +(v.filter(x => x > 0).length / v.length * 100).toFixed(1), avgUsd: +(v.reduce((x, y) => x + y, 0) / v.length * SP_RISK_USD).toFixed(3) }; });
+    return r; };
+  return { LONG: one(list.filter(x => x.side === 'LONG')), SHORT: one(list.filter(x => x.side === 'SHORT')), ALL: one(list), riskUsd: SP_RISK_USD,
+    note: 'shadow only: small-profit mode. Each $ trigger: once the trade is up that much (at $riskUsd risk), the WHOLE trade closes when a candle closes back past the last candle or gives back half the best close. planAvgR = today\'s TP1/TP2/TP3 plan on the same trades. auto = trigger set per trade from the coin ATR, volume, trend strength (ADX) and BTC direction. A trigger beats the plan when its avgR is higher. Gross R before fees; trust it only past ~100 trades.' };
+}
 function safeStopReport(list) { // list of { side, ex, sf }
   const one = (a) => { if (!a.length) return { trades: 0 }; const avg = k => +(a.reduce((x, y) => x + y[k], 0) / a.length).toFixed(3);
     return { trades: a.length, exactAvgR: avg('ex'), safeAvgR: avg('sf'), diffR: +(avg('sf') - avg('ex')).toFixed(3), safeBetter: a.filter(x => x.sf > x.ex + 1e-6).length, exactBetter: a.filter(x => x.ex > x.sf + 1e-6).length }; };
@@ -1113,6 +1150,7 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
     }
     if (t.status === 'SL' || t.status === 'TP3') { try { const ss = safeStopShadow(t, h, l, i, n); if (ss) t.ss = ss; } catch (e) {} }
     if (t.status !== 'OPEN') { try { const ep = earlyPartialShadow(t, h, l, c, i, n); if (ep) t.ep = ep; } catch (e) {} }
+    if (t.status !== 'OPEN') { try { const sp = smallProfitShadow(t, h, l, c, i, n); if (sp && t.ep) t.sp = { plan: t.ep.ex, sp }; } catch (e) {} }
     trades.push(t);
     if (cdBars > 0) blockedUntil[t.side] = (t.status === 'OPEN' ? n : t.events[t.events.length - 1].idx) + cdBars; // open trade blocks until now + cooldown, closed trade until its exit + cooldown
     if (i === n) entry = t;
@@ -1708,6 +1746,8 @@ async function handleScan(req, res) {
   HTF_STRICT = q.htfstrict !== '0';
   DI_SIGNAL = q.di !== undefined ? q.di === '1' : DEFAULTS.DI_SIGNAL;
   DI_ADX_MIN = q.diadx !== undefined ? +q.diadx : DEFAULTS.DI_ADX_MIN;
+  SP_RISK_USD = q.sprisk !== undefined && +q.sprisk > 0 ? +q.sprisk : 1;
+  SP_TRIGGERS = q.sptrig ? String(q.sptrig).split(',').map(Number).filter(x => x > 0).slice(0, 6) : [0.2, 0.5, 0.8]; if (!SP_TRIGGERS.length) SP_TRIGGERS = [0.2, 0.5, 0.8];
   EP_R = q.epr !== undefined && +q.epr > 0 && +q.epr < 1 ? +q.epr : 0.5;
   SAFE_BUF_R = q.sbuf !== undefined && +q.sbuf >= 0 && +q.sbuf <= 1 ? +q.sbuf : 0.1;
   STOP_MOVE = q.stopmove !== undefined && [0, 1, 2].includes(+q.stopmove) ? +q.stopmove : DEFAULTS.STOP_MOVE;
@@ -1859,6 +1899,7 @@ async function handleScan(req, res) {
   // SHADOW ONLY: safe-distance moved stop vs exact moved stop (replay of the loaded candles)
   const epReport = (list) => { const r = safeStopReport(list); ['LONG', 'SHORT', 'ALL'].forEach(k => { const x = r[k]; if (x.trades) { x.planAvgR = x.exactAvgR; x.earlyAvgR = x.safeAvgR; x.earlyBetter = x.safeBetter; x.planBetter = x.exactBetter; delete x.exactAvgR; delete x.safeAvgR; delete x.safeBetter; delete x.exactBetter; } }); delete r.bufferR; r.earlyAtR = EP_R;
     r.note = 'shadow only: every finished trade scored with today\'s plan (1/3 at each TP) vs an early partial (1/4 at +earlyAtR, then 1/4 at each TP). Same stop rule. diffR > 0 means the early partial earned more. Gross R before fees; trust it only past ~100 trades.'; return r; };
+  const smallProfitOut = smallProfitReport(ok.flatMap(x => x.trades).filter(t => t.sp).map(t => ({ side: t.side, plan: t.sp.plan, sp: t.sp.sp })));
   const earlyPartialOut = epReport(ok.flatMap(x => x.trades).filter(t => t.ep).map(t => ({ side: t.side, ex: t.ep.ex, sf: t.ep.sf })));
   const safeStopShadowOut = safeStopReport(ok.flatMap(x => x.trades).filter(t => t.ss).map(t => ({ side: t.side, ex: t.ss.ex, sf: t.ss.sf })));
 
@@ -1876,7 +1917,7 @@ async function handleScan(req, res) {
       log.total = rawLog.total; excludedKinds = rawLog.length - log.length;
       const view = forInterval(log, interval);
       learning = buildLearning(view.list); learning.basis = view.mode; learning.ownTrades = view.own; learning.breakdown = breakdowns(log, interval);
-      logReports = { patterns: logPatternShadow(log.filter(r => r.iv === interval)), dump: logDumpShadow(log.filter(r => r.iv === interval)), safeStop: Object.assign({ source: 'trade log (this timeframe), grows over time' }, safeStopReport(log.filter(r => r.iv === interval && r.ss).map(r => ({ side: r.side, ex: r.ss.ex, sf: r.ss.sf })))), earlyPartialLog: log.filter(r => r.iv === interval && r.ep).map(r => ({ side: r.side, ex: r.ep.ex, sf: r.ep.sf })) };
+      logReports = { patterns: logPatternShadow(log.filter(r => r.iv === interval)), dump: logDumpShadow(log.filter(r => r.iv === interval)), safeStop: Object.assign({ source: 'trade log (this timeframe), grows over time' }, safeStopReport(log.filter(r => r.iv === interval && r.ss).map(r => ({ side: r.side, ex: r.ss.ex, sf: r.ss.sf })))), earlyPartialLog: log.filter(r => r.iv === interval && r.ep).map(r => ({ side: r.side, ex: r.ep.ex, sf: r.ep.sf })), smallProfit: Object.assign({ source: 'trade log (this timeframe), grows over time; triggers as logged' }, (() => { const L = log.filter(r => r.iv === interval && r.spx && r.spx.sp); const k = JSON.stringify(Object.keys(L.length ? L[L.length - 1].spx.sp : {})); return smallProfitReport(L.filter(r => JSON.stringify(Object.keys(r.spx.sp)) === k).map(r => ({ side: r.side, plan: r.spx.plan, sp: r.spx.sp }))); })()) };
       modelObj = buildModel(view.list);
       shadow = shadowStats(log, interval);
       if (!dry) await snapshotModel(modelObj.pub, learning, interval);
@@ -2127,7 +2168,7 @@ async function handleScan(req, res) {
     learning: learning ? { enabled: useLearn, logged, logSize, logTotal, pruned, rMode: rModeName, feePct: FEE_PCT, minSide: MIN_SIDE_TRADES, minCoin: MIN_COIN_TRADES, sideWindow: SIDE_WINDOW, coinWindow: COIN_WINDOW, pauseSince: PAUSE_SINCE ? new Date(PAUSE_SINCE).toISOString() : null,
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
-    sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', shadow, mood, runnerShadow, safeStopShadow: { replay: safeStopShadowOut, log: logReports ? logReports.safeStop : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null }, doubleWatch: (() => { const rec = patternShadow(allTrades).double, lg = logReports ? logReports.patterns.double : null;
+    sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', shadow, mood, runnerShadow, safeStopShadow: { replay: safeStopShadowOut, log: logReports ? logReports.safeStop : null }, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null }, doubleWatch: (() => { const rec = patternShadow(allTrades).double, lg = logReports ? logReports.patterns.double : null;
       return { LONG_doubleBottom: { recentReplay: rec.LONG, tradeLog: lg ? lg.LONG : null }, SHORT_doubleTop: { recentReplay: rec.SHORT, tradeLog: lg ? lg.SHORT : null },
         note: 'tracking only. recentReplay = the last ~5 days (15m) / ~10 days (30m) of candles, recomputed every scan; tradeLog = every finished trade since tags were saved (grows). Trust it past ~100 trades WITH the pattern.' }; })(),
     patternShadow: logReports ? logReports.patterns : patternShadow(allTrades), patternShadowRecent: patternShadow(allTrades), dumpShadow: logReports ? logReports.dump : dumpShadow(allTrades), excludedFromLearning: excludedKinds,
