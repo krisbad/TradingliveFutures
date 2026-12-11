@@ -652,6 +652,7 @@
     #drawDraft[hidden]{display:none}
     #drawDraft button{height:38px;padding:0 14px;border:0;border-radius:8px;background:#1e2433;color:#d1d4dc;font:600 13px system-ui,sans-serif;cursor:pointer}
     #drawDraft button.ok{background:#2962ff;color:#fff}#drawDraft button:disabled{opacity:.4}
+    #magFx{position:absolute;left:0;top:0;z-index:32;pointer-events:none}
     #floatMag{position:absolute;z-index:33;width:54px;height:54px;border-radius:50%;border:1px solid #2a2e39;background:radial-gradient(circle at 35% 30%,#2a3350,#111827);box-shadow:0 6px 16px rgba(0,0,0,.5);display:grid;place-items:center;padding:0;cursor:grab;touch-action:none;opacity:.8;transition:box-shadow .2s,opacity .2s,transform .15s}
     #floatMag .fm-spark{opacity:0;transition:opacity .2s}
     #floatMag.on{opacity:1;border-color:#facc15;box-shadow:0 0 0 3px rgba(250,204,21,.25),0 0 22px rgba(250,204,21,.45)}
@@ -5213,6 +5214,37 @@
       st = null; });
     ['touchstart', 'touchmove', 'wheel', 'click'].forEach(function (n) { fm.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); });
   })();
+  // ---- Dec 11: just for show: when the floating magnet is on, gold field lines and sparks "pull" from the live price to the magnet.
+  // Purely visual: it never changes prices, the chart or any drawing.
+  var fx = document.createElement('canvas'); fx.id = 'magFx'; host.appendChild(fx); var fc = fx.getContext('2d'), fxT = 0, fxLast = 0;
+  function fxFrame(ts) {
+    requestAnimationFrame(fxFrame);
+    if (ts - fxLast < 33) return; fxLast = ts; // ~30 fps
+    var v = V(), W = host.clientWidth, H = host.clientHeight, dpr = window.devicePixelRatio || 1;
+    if (fx.width !== Math.round(W * dpr) || fx.height !== Math.round(H * dpr)) { fx.width = Math.round(W * dpr); fx.height = Math.round(H * dpr); fx.style.width = W + 'px'; fx.style.height = H + 'px'; }
+    fc.setTransform(dpr, 0, 0, dpr, 0, 0); fc.clearRect(0, 0, W, H);
+    if (!magnet || !v || !v.bars || document.hidden || document.body.classList.contains('focus')) return;
+    var bar = v.bars[v.last]; if (!bar) return;
+    var px = Math.min(v.plotRight - 4, idxToX(v, v.last)), py = p2y(v, bar.close);
+    if (!(py > v.mainTop && py < v.mainBottom)) return;
+    var mx = fm.offsetLeft + 27, my = fm.offsetTop + 10; fxT += 1;
+    var dx = mx - px, dy = my - py, dist = Math.hypot(dx, dy) || 1, nx = -dy / dist, ny = dx / dist;
+    fc.save(); fc.lineCap = 'round';
+    [-1, 0, 1].forEach(function (k, i) { // three bending field lines
+      var bend = (k * 0.22 + Math.sin(fxT / 20 + i) * 0.05) * dist, cx1 = (px + mx) / 2 + nx * bend, cy1 = (py + my) / 2 + ny * bend;
+      fc.strokeStyle = 'rgba(250,204,21,' + (k === 0 ? .55 : .3) + ')'; fc.lineWidth = k === 0 ? 2 : 1.3; fc.setLineDash([6, 9]); fc.lineDashOffset = -fxT * 2.2;
+      fc.shadowColor = 'rgba(250,204,21,.7)'; fc.shadowBlur = 8;
+      fc.beginPath(); fc.moveTo(px, py); fc.quadraticCurveTo(cx1, cy1, mx, my); fc.stroke();
+      for (var j = 0; j < 3; j++) { // sparks travelling from the price to the magnet
+        var t = ((fxT / 40) + j / 3 + i * 0.13) % 1, a = 1 - t, sx = a * a * px + 2 * a * t * cx1 + t * t * mx, sy = a * a * py + 2 * a * t * cy1 + t * t * my;
+        fc.setLineDash([]); fc.fillStyle = 'rgba(255,236,150,' + (0.35 + 0.65 * t) + ')'; fc.beginPath(); fc.arc(sx, sy, 1.6 + 1.6 * t, 0, 6.3); fc.fill();
+      }
+    });
+    var r = 6 + 4 * Math.abs(Math.sin(fxT / 8)); // pulsing ring on the price
+    fc.setLineDash([]); fc.shadowBlur = 12; fc.strokeStyle = 'rgba(250,204,21,.8)'; fc.lineWidth = 2; fc.beginPath(); fc.arc(px, py, r, 0, 6.3); fc.stroke();
+    fc.restore();
+  }
+  requestAnimationFrame(fxFrame);
   function setOpen(on) { open = on; LSset('tlf.drawOpen', on ? '1' : '0'); if (!on) setTool(null); paintBar(); }
   function paintBar() {
     bar.classList.toggle('open', open);
