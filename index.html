@@ -5099,6 +5099,8 @@
     ew: SV('<path d="M2 16l3-7 2 3 5-10 2 5 4-5"/>'),
     channel: SV('<line x1="2" y1="12" x2="16" y2="3"/><line x1="4" y1="17" x2="18" y2="8"/><line x1="3" y1="14.5" x2="17" y2="5.5" stroke-dasharray="2 2"/>'),
     magnet: SV('<path d="M5 3v7a5 5 0 0 0 10 0V3h-3.2v7a1.8 1.8 0 0 1-3.6 0V3z"/><line x1="5" y1="6" x2="8.2" y2="6"/><line x1="11.8" y1="6" x2="15" y2="6"/>'),
+    lock: SV('<rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>'),
+    unlock: SV('<rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 5.8-1"/>'),
     eye: SV('<path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.6"/>'),
     eyeOff: SV('<path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10z"/><line x1="3" y1="17" x2="17" y2="3"/>'),
     trash: SV('<path d="M3.5 5.5h13M8 5.5V3.5h4v2M5.5 5.5l.8 11h7.4l.8-11M8.5 8.5v5.5M11.5 8.5v5.5"/>'),
@@ -5124,6 +5126,7 @@
   var LS = function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
   var LSset = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var tool = null, drafting = null, store = {}, sel = null, drag = null;
+  var locked = LS('tlf.drawLock', '1') === '1'; // Dec 11: drawings stay where you put them (default on); unlock to move or reshape them
   var magnet = LS('tlf.magnet', '0') === '1', hidden = false, open = LS('tlf.drawOpen', '0') === '1';
 
   function curSym() { var v = window.__tlfView, el = document.getElementById('activeSymbolText'); return (v && v.sym) || (el && el.textContent.trim()) || 'x'; }
@@ -5173,6 +5176,7 @@
   TOOLS.forEach(function (t) { toolBtns[t[0]] = btn(col, t[0], t[1], function () { setTool(tool === t[0] ? null : t[0]); }); });
   var sep = document.createElement('i'); sep.className = 'db-sep'; col.appendChild(sep);
   var magBtn = btn(col, 'magnet', 'Magnet: snap to candle open/high/low/close', function () { magnet = !magnet; LSset('tlf.magnet', magnet ? '1' : '0'); paintBar(); toast(magnet ? 'Magnet on: points snap to candle prices' : 'Magnet off'); });
+  var lockBtn = btn(col, 'lock', 'Lock drawings', function () { locked = !locked; LSset('tlf.drawLock', locked ? '1' : '0'); paintBar(); toast(locked ? '🔒 Drawings locked: they will not move' : '🔓 Drawings unlocked: drag to move or reshape'); });
   var eyeBtn = btn(col, 'eye', 'Hide drawings', function () { hidden = !hidden; cv.style.display = hidden ? 'none' : ''; if (hidden) select(null); paintBar(); });
   btn(col, 'trash', 'Remove drawings', function () {
     if (sel) { remove(sel); return; }
@@ -5189,6 +5193,7 @@
     patBtn.innerHTML = tool && MULTI[tool] ? ICON[tool] : ICON.patterns;
     [].forEach.call(pat.children, function (b) { b.classList.toggle('on', b.dataset.k === tool); });
     magBtn.classList.toggle('on', magnet);
+    lockBtn.innerHTML = locked ? ICON.lock : ICON.unlock; lockBtn.classList.toggle('on', locked); lockBtn.title = locked ? 'Drawings locked (tap to unlock)' : 'Drawings unlocked (tap to lock)';
     eyeBtn.innerHTML = hidden ? ICON.eyeOff : ICON.eye; eyeBtn.classList.toggle('on', hidden); eyeBtn.title = hidden ? 'Show drawings' : 'Hide drawings';
   }
   function setTool(t) {
@@ -5464,6 +5469,7 @@
     var h = hit(v, x, y);
     if (!h) { if (sel) select(null); return false; }
     select(h.d);
+    if (locked) return false; // locked: tapping only selects it (colour / delete); the chart pans as usual and the drawing stays put
     var start = toTP(v, x, y, false), orig = JSON.parse(JSON.stringify(h.d));
     drag = { h: h.h, d: h.d, start: start, orig: orig };
     var mv = function (e) {
