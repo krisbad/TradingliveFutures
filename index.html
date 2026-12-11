@@ -4392,6 +4392,15 @@
       trEl('trNet').addEventListener('change', () => { TR.key = TR.sec = ''; trEl('trKey').placeholder = ''; trEl('trStatus').textContent = 'disconnected'; trEl('trStatus').style.color = ''; trLog('Network changed. Enter keys for this network and connect.'); });
       // Hard limits (Dec 9). The app refuses anything past these; change them here only.
       const TR_LIM = { maxRisk: 10, maxLev: 25, maxOpen: 2, dayLossPct: 9 }; // maxRisk: % of balance one trade may lose (Dec 10: raised from 3% so a $1 risk works on a small account)
+      // Dec 11 sizing fix (same rules as lib/autotrade.js): size from the alert's planned stop distance (never under 0.5%),
+      // count the round-trip taker fee inside the $ risk, cap one trade's margin at 20% of the wallet, block market entries 0.3R+ toward the stop.
+      Object.assign(TR_LIM, { minStopPct: 0.5, feePct: 0.1, maxMarginPct: 20, maxAdverseR: 0.3 });
+      function trSize(risk, px, sd, planR, lev, wallet) {
+        const sdUse = Math.max(sd, planR || 0, px * TR_LIM.minStopPct / 100);
+        let notional = sd > 0 && risk > 0 ? risk / (sdUse / px + TR_LIM.feePct / 100) : 0, capped = false;
+        if (wallet > 0) { const maxNot = wallet * TR_LIM.maxMarginPct / 100 * lev; if (notional > maxNot) { notional = maxNot; capped = true; } }
+        return { qty: notional / px, notional, margin: notional / lev, capped, riskReal: notional * (sd / px + TR_LIM.feePct / 100) };
+      }
       async function trGuards(sym, add) { // add = { isBull }: adding to an open position in the same direction
         const all = await trReq('GET', '/fapi/v2/positionRisk');
         const open = all.filter(p => +p.positionAmt !== 0), mine = open.find(p => p.symbol === sym) || null;
@@ -4434,8 +4443,9 @@
         const now = +mk.markPrice, px = T.market ? now : T.px;
         if (T.isBull ? now <= T.sl : now >= T.sl) return trLog('Price is already through the stop. Skip this one.', true);
         if (T.tps[0] && (T.isBull ? now >= T.tps[0] : now <= T.tps[0])) return trLog('Price is already past TP1. Too late to enter.', true);
-        const stopDist = Math.abs(px - T.sl);
+        const stopDist = Math.abs(px - T.sl), planR = T.add ? 0 : Math.abs(T.px - T.sl);
         if (!(stopDist > 0)) return trLog('Stop distance is zero.', true);
+        if (T.market && planR > 0 && (T.isBull ? T.px - now : now - T.px) > TR_LIM.maxAdverseR * planR) return trLog(`Price already moved ${((T.isBull ? T.px - now : now - T.px) / planR).toFixed(2)}R toward the stop. Skip this one (or use a limit at the alert entry).`, true);
         const riskUsd = T.riskUsd != null ? +T.riskUsd : g.wallet * c.risk / 100;
         if (!(riskUsd > 0)) return trLog('Risk must be above 0.', true);
         // adding: the whole position moves to the new alert's stop, so the risk of what is already open counts too
@@ -4443,8 +4453,9 @@
         const oldRisk = T.add ? oldAmt * Math.max(0, T.isBull ? oldEnt - T.sl : T.sl - oldEnt) : 0;
         if (T.add && riskUsd + oldRisk > g.wallet * TR_LIM.maxRisk / 100) return trLog(`Adding would put ${(riskUsd + oldRisk).toFixed(2)} USDT at risk on ${sym} (open part ${oldRisk.toFixed(2)} + new ${riskUsd.toFixed(2)}), above the ${TR_LIM.maxRisk}% limit of ${(g.wallet * TR_LIM.maxRisk / 100).toFixed(2)} USDT. Lower the risk.`, true);
         if (riskUsd > g.wallet * TR_LIM.maxRisk / 100) return trLog(`Risk ${riskUsd.toFixed(2)} USDT is above the limit of ${TR_LIM.maxRisk}% of your ${g.wallet.toFixed(2)} USDT balance (${(g.wallet * TR_LIM.maxRisk / 100).toFixed(2)} USDT).`, true);
-        const qty = parseFloat(trRound(riskUsd / stopDist, +inf.step));
-        if (qty < inf.minQty || qty * px < inf.minNot) return trLog(`Size ${qty} is below the minimum for ${sym} (min about ${inf.minNot} USDT). Balance too small for this stop.`, true);
+        const sz = trSize(riskUsd, px, stopDist, planR, lev, g.wallet), qty = parseFloat(trRound(sz.qty, +inf.step));
+        if (qty < inf.minQty || qty * px < inf.minNot) return trLog(`Size ${qty} is below the minimum for ${sym} (min about ${inf.minNot} USDT)${sz.capped ? ' after the ' + TR_LIM.maxMarginPct + '% margin cap' : ''}. Balance too small for this stop.`, true);
+        if (sz.capped) TR.capNote = `Margin capped at ${TR_LIM.maxMarginPct}% of your balance, so a stop costs ~$${sz.riskReal.toFixed(2)} instead of $${riskUsd.toFixed(2)}.`; else TR.capNote = '';
         const margin = qty * px / lev;
         if (margin > g.avail) return trLog(`Needs ${margin.toFixed(2)} USDT margin, only ${g.avail.toFixed(2)} available.`, true);
         if (stopDist >= px * (1 / lev - 0.005)) return trLog(`Stop is too close to the liquidation price at ${lev}x. Lower leverage so the stop hits first.`, true);
@@ -4456,7 +4467,7 @@
         if (tps.length > 1 && third >= inf.minQty && third * px >= inf.minNot) { let left = allQty; tps.forEach((t, i) => { const q = i === tps.length - 1 ? parseFloat(trRound(left, +inf.step)) : third; left -= q; parts.push([t, q]); }); }
         else parts = [[tps[0], null]];
         const net = trEl('trNet').value === 'live' ? 'LIVE (REAL MONEY)' : 'TESTNET';
-        if (!T.confirmed && !confirm(`${net}  ${T.label || ''}${T.add ? '\nADD TO YOUR OPEN ' + sym + ' (' + oldAmt + ' now)' : ''}\n${side} ${qty} ${sym} ${T.market ? 'MARKET (~' + formatPrice(px) + ')' : 'LIMIT @ ' + formatPrice(px)}\n${lev}x isolated, margin ~${margin.toFixed(2)} USDT\nStop ${formatPrice(T.sl)}\n${parts.map((x, i) => 'TP' + (i + 1) + ' ' + formatPrice(x[0]) + (x[1] ? ' (' + x[1] + ')' : ' (all)')).join('\n')}\nRisk ~${riskUsd.toFixed(2)} USDT (${(riskUsd / g.wallet * 100).toFixed(1)}% of ${g.wallet.toFixed(2)})\n\nPlace this trade?`)) return false;
+        if (!T.confirmed && !confirm(`${net}  ${T.label || ''}${T.add ? '\nADD TO YOUR OPEN ' + sym + ' (' + oldAmt + ' now)' : ''}\n${side} ${qty} ${sym} ${T.market ? 'MARKET (~' + formatPrice(px) + ')' : 'LIMIT @ ' + formatPrice(px)}\n${lev}x isolated, margin ~${margin.toFixed(2)} USDT\nStop ${formatPrice(T.sl)}\n${parts.map((x, i) => 'TP' + (i + 1) + ' ' + formatPrice(x[0]) + (x[1] ? ' (' + x[1] + ')' : ' (all)')).join('\n')}\nRisk ~${sz.riskReal.toFixed(2)} USDT incl. fees (${(sz.riskReal / g.wallet * 100).toFixed(1)}% of ${g.wallet.toFixed(2)})${sz.capped ? ' · margin capped' : ''}\n\nPlace this trade?`)) return false;
         TR.lastNote = '';
         if (T.add) return trAddToPosition(T, sym, inf, qty, allQty, parts, side, exit);
         try { await trReq('POST', '/fapi/v1/marginType', { symbol: sym, marginType: 'ISOLATED' }); }
@@ -4559,7 +4570,7 @@
         const DKEY = 'tlf.tradeDefaults', sheet = $('tradeSheet'), back = $('tsBack');
         const D = Object.assign({ risk: 1, lev: 25, type: 'LIMIT' }, (() => { try { return JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return {}; } })());
         const long = A.side === 'LONG';
-        let avail = null, busy = false, levCap = TR_LIM.maxLev, done = null; // done: this alert is already taken (position / waiting order / taken earlier)
+        let avail = null, wallet = 0, busy = false, levCap = TR_LIM.maxLev, done = null; // done: this alert is already taken (position / waiting order / taken earlier)
         const TKEY = 'tlf.taken', alertId = A.sym + '|' + A.side + '|' + A.px + '|' + A.stop;
         const takenMap = () => { try { return JSON.parse(localStorage.getItem(TKEY) || '{}') || {}; } catch (e) { return {}; } };
         const markTaken = () => { try { const m = takenMap(), cut = Date.now() - 7 * 864e5; Object.keys(m).forEach(k => { if (m[k] < cut) delete m[k]; }); m[alertId] = Date.now(); localStorage.setItem(TKEY, JSON.stringify(m)); } catch (e) {} };
@@ -4570,8 +4581,8 @@
         const levNow = () => Math.max(1, Math.min(levCap, Math.round(+$('tsLev').value || levCap)));
         function calc() {
           const px = entryPx(), sd = Math.abs(px - A.stop), lev = levNow(), risk = Math.max(0, +$('tsRisk').value || 0);
-          const qty = sd > 0 ? risk / sd : 0, notional = qty * px;
-          return { px, sd, lev, risk, qty, notional, margin: notional / lev };
+          const z = trSize(risk, px, sd, Math.abs(A.px - A.stop), lev, wallet);
+          return { px, sd, lev, risk, qty: z.qty, notional: z.notional, margin: z.margin, capped: z.capped, riskReal: z.riskReal };
         }
         function saveD() { try { localStorage.setItem(DKEY, JSON.stringify({ risk: +$('tsRisk').value || 1, type: $('tsType').value })); } catch (e) {} } // leverage always starts at 25x (or the coin's max)
         function paintDone() { // already in this trade: show it instead of an order form, so it can't be placed twice
@@ -4600,11 +4611,11 @@
           const tpName = t => t === A.tp1 ? 'TP1' : t === A.tp2 ? 'TP2' : 'TP3';
           const adj = !$('tsAdj').hidden, gains = tps.map(t => part * Math.abs(t - k.px));
           const rows = [['Entry (' + ($('tsType').value === 'MARKET' ? 'market' : 'limit') + ')', formatPrice(k.px)],
-            ['Stop', formatPrice(A.stop) + '  ' + money(-k.risk), 'neg'],
+            ['Stop', formatPrice(A.stop) + '  ' + money(-k.riskReal) + ' incl. fees', 'neg'],
             [tps.map(tpName).join(' / '), tps.map(t => formatPrice(t)).join(' / '), 'pos'],
             ['Profit', gains.map(money).join(' / '), 'pos'],
             ['Size', '$' + k.risk.toFixed(2) + ' risk · ' + k.lev + 'x'],
-            ['Margin', '≈ $' + k.margin.toFixed(2)],
+            ['Margin', '≈ $' + k.margin.toFixed(2) + (k.capped ? ' (capped at ' + TR_LIM.maxMarginPct + '% of balance)' : '')],
             ...(adj ? [['Position size', '$' + k.notional.toFixed(2)], ['Liquidation ~', formatPrice(liq)]] : []),
             ...(adj && avail != null ? [['Available', '$' + avail.toFixed(2)]] : [])];
           $('tsAdjSum').textContent = '$' + k.risk.toFixed(2) + ' · ' + k.lev + 'x · ' + ($('tsType').value === 'MARKET' ? 'market' : 'limit');
@@ -4613,6 +4624,8 @@
           if (k.sd >= k.px * (1 / k.lev - 0.005)) w.push('At ' + k.lev + 'x the stop is past liquidation: lower the leverage.');
           if (avail != null && k.margin > avail) w.push('Margin is more than your available balance ($' + avail.toFixed(2) + ').');
           const drift = Math.abs(nowPx() - A.px) / A.px * 100;
+          const adv = (long ? A.px - nowPx() : nowPx() - A.px) / Math.abs(A.px - A.stop);
+          if ($('tsType').value === 'MARKET' && adv > TR_LIM.maxAdverseR) w.push('Price already moved ' + adv.toFixed(2) + 'R toward the stop: a market entry is blocked. Use a limit at the alert entry or skip.');
           if ($('tsType').value === 'LIMIT' && drift > 0.5) w.push('Price is ' + drift.toFixed(2) + '% from the alert entry, so the limit order may not fill.');
           if (!TR.key) w.push('Binance is not connected yet.');
           $('tsWarn').textContent = w.join(' '); $('tsWarn').hidden = !w.length;
@@ -4646,14 +4659,14 @@
           if (TR.key && !done) {
             try { levCap = Math.min(TR_LIM.maxLev, await trMaxLev(A.sym)); $('tsLev').value = levCap; $('tsLev').max = levCap; } catch (e) {}
             $('tsSub').textContent += levCap < TR_LIM.maxLev ? ' · max ' + levCap + 'x on this coin' : '';
-            try { const b = (await trReq('GET', '/fapi/v2/balance')).find(x => x.asset === 'USDT'); avail = b ? parseFloat(b.availableBalance) : 0; } catch (e) {}
+            try { const b = (await trReq('GET', '/fapi/v2/balance')).find(x => x.asset === 'USDT'); avail = b ? parseFloat(b.availableBalance) : 0; wallet = b ? parseFloat(b.balance) : 0; } catch (e) {}
             paint();
           }
         }
         function close() { sheet.hidden = true; back.hidden = true; window.__tsMsg = null; }
         window.tlfOpenTakeTrade = open;
         $('tsRisk').addEventListener('input', () => { paint('risk'); saveD(); });
-        $('tsMargin').addEventListener('input', () => { const k = calc(), m = +$('tsMargin').value || 0; if (k.sd > 0) $('tsRisk').value = (m * k.lev * k.sd / k.px).toFixed(2); paint('margin'); saveD(); });
+        $('tsMargin').addEventListener('input', () => { const k = calc(), m = +$('tsMargin').value || 0; if (k.sd > 0) { const sdUse = Math.max(k.sd, Math.abs(A.px - A.stop), k.px * TR_LIM.minStopPct / 100); $('tsRisk').value = (m * k.lev * (sdUse / k.px + TR_LIM.feePct / 100)).toFixed(2); } paint('margin'); saveD(); });
         $('tsLev').addEventListener('input', () => { paint('lev'); });
         sheet.querySelectorAll('[data-lev]').forEach(b => b.addEventListener('click', () => { $('tsLev').value = Math.max(1, Math.min(levCap, levNow() + +b.dataset.lev)); paint('lev'); }));
         $('tsType').addEventListener('change', () => { paint(); saveD(); });
@@ -4670,7 +4683,7 @@
           window.__tsMsg = (m, bad) => msg(String(m).replace(/<[^>]+>/g, ''), bad);
           try {
             const ok = await trPlaceTrade({ sym: A.sym, isBull: long, sl: A.stop, tps: tpsSel(), market: $('tsType').value === 'MARKET', px: A.px, label: 'alert ' + A.side + ' ' + A.sym, riskUsd: k.risk, lev: k.lev, confirmed: true });
-            if (ok) { markTaken(); msg('✅ Done: entry, stop and take-profits are on Binance.' + (TR.lastNote ? ' ⚠️ ' + TR.lastNote : ''), !!TR.lastNote); await checkDone(); setMode(); }
+            if (ok) { markTaken(); msg('✅ Done: entry, stop and take-profits are on Binance.' + (TR.capNote ? ' ' + TR.capNote : '') + (TR.lastNote ? ' ⚠️ ' + TR.lastNote : ''), !!TR.lastNote); await checkDone(); setMode(); }
           } catch (e) { msg(e.message, true); }
           busy = false; paint();
         });
