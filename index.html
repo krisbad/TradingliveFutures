@@ -687,7 +687,7 @@
     .am-user .btn{margin-left:auto;height:32px}
     /* ---- ⚡ Take trade sheet ---- */
     #tsBack{position:fixed;inset:0;z-index:79;background:rgba(0,0,0,.55)}
-    #tsBack[hidden],#tradeSheet[hidden],#tsAdj[hidden],#tsWarn[hidden],#tsMsg[hidden],#tsConnect[hidden]{display:none!important}
+    #tsBack[hidden],#tradeSheet[hidden],#tsAdj[hidden],#tsAdjBtn[hidden],#posPanel[hidden],#posBack[hidden],#posChip[hidden],#tsWarn[hidden],#tsMsg[hidden],#tsConnect[hidden]{display:none!important}
     #tradeSheet{position:fixed;left:0;right:0;bottom:0;z-index:80;max-height:92dvh;overflow-y:auto;background:#131722;border-top:1px solid #2a2e39;border-radius:16px 16px 0 0;box-shadow:0 -12px 30px rgba(0,0,0,.6);padding:14px 14px calc(env(safe-area-inset-bottom) + 14px);font-family:var(--font-sans);user-select:text;-webkit-user-select:text}
     @media (min-width:640px){#tradeSheet{left:50%;right:auto;width:420px;transform:translateX(-50%)}}
     .ts-head{display:flex;align-items:center;justify-content:space-between;font-size:18px}
@@ -699,6 +699,27 @@
     .ts-grid input:focus,.ts-grid select:focus{outline:2px solid #2962ff;outline-offset:0}
     .ts-step{display:flex;gap:4px}.ts-step input{text-align:center}
     .ts-step button{flex:none;width:40px;height:40px;border-radius:8px;border:1px solid #2a2e39;background:#1e222d;color:#fff;font-size:18px;cursor:pointer}
+    #posBack{position:fixed;inset:0;z-index:79;background:rgba(0,0,0,.55)}
+    #posPanel{position:fixed;left:0;right:0;bottom:0;z-index:80;max-height:88dvh;overflow-y:auto;background:#131722;border-top:1px solid #2a2e39;border-radius:16px 16px 0 0;box-shadow:0 -12px 30px rgba(0,0,0,.6);padding:12px 12px calc(env(safe-area-inset-bottom) + 12px);font-family:var(--font-sans)}
+    @media (min-width:640px){#posPanel{left:auto;right:16px;bottom:16px;width:420px;border-radius:12px;border:1px solid #2a2e39}}
+    .pp-head{display:flex;align-items:center;gap:8px;font-size:17px}.pp-head b{flex:1}
+    .pp-tot{display:flex;justify-content:space-between;align-items:baseline;margin:8px 0 10px;padding:10px 12px;background:#0b0e14;border:1px solid #20242f;border-radius:10px;font-size:12.5px;color:#9ba7bd}
+    .pp-tot b{font:700 20px var(--font-mono)}
+    .pp-card{border:1px solid #2a2e39;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#161a25}
+    .pp-top{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14.5px}
+    .pp-top .tag{font:600 11px var(--font-sans);padding:2px 6px;border-radius:4px}
+    .pp-top .tag.l{background:rgba(8,153,129,.2);color:#22c55e}.pp-top .tag.s{background:rgba(242,54,69,.2);color:#f23645}
+    .pp-pnl{display:flex;justify-content:space-between;align-items:baseline;margin:8px 0 6px}
+    .pp-pnl b{font:700 19px var(--font-mono)}.pp-pnl span{font:600 13px var(--font-mono)}
+    .pos{color:#22c55e!important}.neg{color:#f23645!important}
+    .pp-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 10px;font-size:11px;color:#9ba7bd}
+    .pp-grid b{display:block;color:#e8ecf4;font:600 12.5px var(--font-mono);margin-top:1px;word-break:break-all}
+    .pp-ord{margin-top:8px;font-size:12px;color:#9ba7bd;line-height:1.6}.pp-ord b{font-family:var(--font-mono);font-weight:600}
+    .pp-btns{display:flex;gap:6px;margin-top:10px}.pp-btns .btn{flex:1;height:36px;font:600 13px var(--font-sans);border-radius:8px}
+    .pp-btns .close{background:rgba(242,54,69,.15);border-color:rgba(242,54,69,.4);color:#ff6b78}
+    .pp-empty{color:#6b7280;font-size:13px;padding:14px 2px}
+    .pp-sec{font-size:11px;color:#9ba7bd;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
+    #posChip{position:absolute;right:calc(var(--axisw, 56px) + 8px);top:8px;z-index:29;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(19,23,34,.94);border:1px solid #2a2e39;color:#e8ecf4;font:600 12px var(--font-mono);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
     .ts-adj{display:flex;align-items:center;gap:6px;width:100%;margin:8px 0 4px;padding:8px 0;background:none;border:0;color:#9ba7bd;font:500 13px var(--font-sans);cursor:pointer;text-align:left}
     .ts-adj span{color:#cbd5e1;font-family:var(--font-mono)}.ts-adj i{margin-left:auto;font-style:normal;transition:transform .15s}
     .ts-adj.on i{transform:rotate(180deg)}
@@ -710,7 +731,7 @@
     #tsConnect{width:100%;height:40px;margin-top:8px}
     .ts-btns{display:flex;gap:8px;margin-top:12px}
     .ts-btns .btn{flex:1;height:48px;font:700 15px var(--font-sans);border-radius:10px}
-    #tsGo{color:#fff;border:0}#tsGo.long{background:#089981}#tsGo.short{background:#f23645}
+    #tsGo{color:#fff;border:0}#tsGo.long{background:#089981}#tsGo.short{background:#f23645}#tsGo.view{background:#2962ff}
     #tsGo:disabled{opacity:.45}
     .ts-note{margin:10px 0 0;font-size:11.5px;line-height:1.45;color:#6b7280}
 </style>
@@ -864,12 +885,20 @@
     <p class="ts-note">Stop and take-profits are placed together with the entry.</p>
   </section>
 
+  <div id="posBack" hidden></div>
+  <section id="posPanel" hidden role="dialog" aria-modal="true" aria-label="Positions and PnL">
+    <div class="pp-head"><b>📊 Positions &amp; PnL</b><span id="ppNet" style="font-size:11px;color:#9ba7bd"></span><button id="ppClose" class="btn" aria-label="Close">✕</button></div>
+    <div class="pp-tot"><span>Unrealized PnL<br><small id="ppBal"></small></span><b id="ppTotal">--</b></div>
+    <div id="ppList"></div>
+    <div id="ppMsg" class="ts-msg" hidden></div>
+  </section>
   <!-- MAIN MENU (the S button) -->
   <div id="appMenuBack" hidden></div>
   <nav id="appMenu" hidden aria-label="Main menu">
     <div class="am-head"><span class="brand-badge">S</span><b>TradingLive Futures</b><button id="appMenuClose" class="btn" aria-label="Close menu">✕</button></div>
     <div class="am-list" data-page="home">
       <button data-am="account"><i>👤</i><span>Account &amp; Binance login<small>Connect your API key to trade from the chart</small></span></button>
+      <button data-am-act="positions"><i>📊</i><span>Positions &amp; PnL<small>Your open Binance trades, live</small></span></button>
       <button data-am-act="scan"><i>📡</i><span>Signals scanner<small>Live setups from the bot</small></span></button>
       <button data-am="journal"><i>📓</i><span>Trade journal<small>Log and review your trades</small></span></button>
       <button data-am-act="alerts"><i>🔔</i><span>Price alerts<small>Get a sound when price hits a level</small></span></button>
@@ -2705,6 +2734,26 @@
             L(A.stop, 'STOP', '#f43f5e', [8, 3]);
           }
         }
+        // live Binance position on this coin (like Binance): entry line with running PnL, liquidation, stop and TP orders
+        (state.livePos || []).filter(p => p.symbol === state.symbol).forEach(P => {
+          const amt = +P.positionAmt, ent = +P.entryPrice, mk = candles[candles.length - 1].close, pnl = amt * (mk - ent);
+          const lev = +P.leverage || 1, im = Math.abs(amt) * ent / lev, roi = im > 0 ? pnl / im * 100 : 0;
+          const tag = (price, txt, col, dash, bg) => {
+            const y = priceToY(price); if (!(price > 0) || y < mainTop || y > mainBottom) return;
+            ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.setLineDash([]);
+            ctx.font = 'bold 11px system-ui,sans-serif'; const tw = ctx.measureText(txt).width + 12, x = plotRight - tw - 6;
+            ctx.fillStyle = bg || col; if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y - 9, tw, 18, 3); ctx.fill(); } else ctx.fillRect(x, y - 9, tw, 18);
+            ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x + 6, y + .5); ctx.textBaseline = 'alphabetic';
+          };
+          (state.liveOrd || []).filter(o => o.symbol === state.symbol).forEach(o => {
+            const t = String(o.orderType || o.type || ''), pr = +(o.triggerPrice || o.stopPrice || 0);
+            if (/STOP/.test(t) && !/TAKE/.test(t)) tag(pr, 'SL', '#f23645', [5, 4]);
+            else if (/TAKE_PROFIT/.test(t)) tag(pr, 'TP', '#089981', [5, 4]);
+          });
+          if (+P.liquidationPrice > 0) tag(+P.liquidationPrice, 'LIQ ' + formatPrice(+P.liquidationPrice), '#f7a600', [2, 4]);
+          tag(ent, (amt > 0 ? 'Long ' : 'Short ') + Math.abs(amt) + '  ' + (pnl >= 0 ? '+' : '−') + Math.abs(pnl).toFixed(2) + ' USDT (' + (roi >= 0 ? '+' : '') + roi.toFixed(1) + '%)',
+            amt > 0 ? '#22c55e' : '#f23645', [], pnl >= 0 ? '#089981' : '#d32f3e');
+        });
 
         // 12. Highlight All Pinned / Active Selected Point Halos
         const activeHighlights = [...state.pinnedPoints];
@@ -4148,6 +4197,22 @@
         const f = n => s.filters.find(x => x.filterType === n);
         return (TR.info[key] = { tick: f('PRICE_FILTER').tickSize, step: f('LOT_SIZE').stepSize, minQty: +f('LOT_SIZE').minQty, minNot: +(f('MIN_NOTIONAL').notional || 5) });
       }
+      // the coin's own maximum leverage (Binance: some coins stop at 20x, 10x...); cached per network+coin
+      async function trMaxLev(sym) {
+        const key = 'lev' + trEl('trNet').value + sym;
+        if (TR.info[key]) return TR.info[key];
+        try {
+          let r = await trReq('GET', '/fapi/v1/leverageBracket', { symbol: sym });
+          if (Array.isArray(r)) r = r.find(x => x.symbol === sym) || r[0];
+          const b = r && r.brackets && r.brackets[0];
+          if (b && +b.initialLeverage > 0) return (TR.info[key] = +b.initialLeverage);
+        } catch (e) {}
+        return TR_LIM.maxLev; // unknown: the normal cap, Binance refuses anything higher anyway
+      }
+      // waiting (not yet filled) entry orders for a coin: a limit entry counts as "already in this trade"
+      async function trOpenEntries(sym) {
+        try { return (await trReq('GET', '/fapi/v1/openOrders', { symbol: sym })).filter(o => o.reduceOnly !== true && o.closePosition !== true && (o.type === 'LIMIT' || o.type === 'MARKET')); } catch (e) { return []; }
+      }
       async function trRefresh() {
         const bal = await trReq('GET', '/fapi/v2/balance');
         const u = bal.find(b => b.asset === 'USDT');
@@ -4197,6 +4262,7 @@
         const all = await trReq('GET', '/fapi/v2/positionRisk');
         const open = all.filter(p => +p.positionAmt !== 0);
         if (open.some(p => p.symbol === sym)) throw new Error(`You already have a ${sym} position.`);
+        if ((await trOpenEntries(sym)).length) throw new Error(`You already have a waiting ${sym} entry order. Cancel it first (Positions window) if you want a new one.`);
         if (open.length >= TR_LIM.maxOpen) throw new Error(`Limit: ${TR_LIM.maxOpen} open positions max (now ${open.length}: ${open.map(p => p.symbol).join(', ')}).`);
         const bal = await trReq('GET', '/fapi/v2/balance');
         const u = bal.find(x => x.asset === 'USDT'), wallet = u ? parseFloat(u.balance) : 0;
@@ -4210,11 +4276,13 @@
       // One place for every order: entry, then the stop, then TPs. If the stop can't be placed the position is closed at once.
       async function trPlaceTrade(T) { // T = { sym, isBull, sl, tps: [prices], market, px, label, riskUsd?, lev?, confirmed? } ; returns true when placed
         if (!TR.key) { trLog('Connect first (S menu > Account & Binance login).', true); return false; }
-        const c = state.calc, lev = Math.round(T.lev || c.lev);
+        const c = state.calc; let lev = Math.round(T.lev || c.lev);
         if (T.riskUsd == null && !(c.risk > 0)) { trLog('Fill risk % first.', true); return false; }
         if (T.riskUsd == null && c.risk > TR_LIM.maxRisk) { trLog(`Risk ${c.risk}% is above the ${TR_LIM.maxRisk}% limit.`, true); return false; }
         if (!(lev >= 1) || lev > TR_LIM.maxLev) { trLog(`Leverage must be 1-${TR_LIM.maxLev}x.`, true); return false; }
         const sym = T.sym, inf = await trSymbolInfo(sym);
+        const coinMax = await trMaxLev(sym);
+        if (lev > coinMax) { lev = coinMax; trLog(`${sym} allows at most ${coinMax}x, so ${coinMax}x is used.`); }
         const g = await trGuards(sym);
         const mk = await trReq('GET', '/fapi/v1/premiumIndex', { symbol: sym }, false);
         const now = +mk.markPrice, px = T.market ? now : T.px;
@@ -4239,7 +4307,7 @@
         const net = trEl('trNet').value === 'live' ? 'LIVE (REAL MONEY)' : 'TESTNET';
         if (!T.confirmed && !confirm(`${net}  ${T.label || ''}\n${side} ${qty} ${sym} ${T.market ? 'MARKET (~' + formatPrice(px) + ')' : 'LIMIT @ ' + formatPrice(px)}\n${lev}x isolated, margin ~${margin.toFixed(2)} USDT\nStop ${formatPrice(T.sl)}\n${parts.map((x, i) => 'TP' + (i + 1) + ' ' + formatPrice(x[0]) + (x[1] ? ' (' + x[1] + ')' : ' (all)')).join('\n')}\nRisk ~${riskUsd.toFixed(2)} USDT (${(riskUsd / g.wallet * 100).toFixed(1)}% of ${g.wallet.toFixed(2)})\n\nPlace this trade?`)) return false;
         try { await trReq('POST', '/fapi/v1/marginType', { symbol: sym, marginType: 'ISOLATED' }); } catch (e) { /* already isolated */ }
-        await trReq('POST', '/fapi/v1/leverage', { symbol: sym, leverage: Math.min(TR_LIM.maxLev, lev) });
+        await trReq('POST', '/fapi/v1/leverage', { symbol: sym, leverage: Math.min(TR_LIM.maxLev, coinMax, lev) });
         const o = { symbol: sym, side, type: T.market ? 'MARKET' : 'LIMIT', quantity: qty };
         if (!T.market) { o.price = trRound(px, +inf.tick); o.timeInForce = 'GTC'; }
         await trReq('POST', '/fapi/v1/order', o);
@@ -4261,6 +4329,7 @@
         showToast(warn ? 'Order placed, a TP failed' : (T.market ? 'Trade placed with stop and TPs' : 'Limit entry placed, stop and TPs set'));
         if (!T.market && !warn) setTimeout(() => trLog(`Limit ${side} ${qty} ${sym} @ ${formatPrice(px)} is waiting. Stop and TP1-3 are already set on Binance. If it never fills, tap Close position to cancel everything.`), 1500);
         await trRefresh();
+        if (window.tlfPosPoll) window.tlfPosPoll();
         if (warn) trLog('Entry and stop placed.' + warn + ' Set the missing TP in Binance.', true);
         return true;
       }
@@ -4300,19 +4369,39 @@
         const DKEY = 'tlf.tradeDefaults', sheet = $('tradeSheet'), back = $('tsBack');
         const D = Object.assign({ risk: 1, lev: 25, type: 'LIMIT' }, (() => { try { return JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return {}; } })());
         const long = A.side === 'LONG';
-        let avail = null, busy = false;
+        let avail = null, busy = false, levCap = TR_LIM.maxLev, done = null; // done: this alert is already taken (position / waiting order / taken earlier)
+        const TKEY = 'tlf.taken', alertId = A.sym + '|' + A.side + '|' + A.px + '|' + A.stop;
+        const takenMap = () => { try { return JSON.parse(localStorage.getItem(TKEY) || '{}') || {}; } catch (e) { return {}; } };
+        const markTaken = () => { try { const m = takenMap(), cut = Date.now() - 7 * 864e5; Object.keys(m).forEach(k => { if (m[k] < cut) delete m[k]; }); m[alertId] = Date.now(); localStorage.setItem(TKEY, JSON.stringify(m)); } catch (e) {} };
         const money = v => (v < 0 ? '−' : '+') + '$' + Math.abs(v).toFixed(2);
         const nowPx = () => { const cs = state.candles; return state.symbol === A.sym && cs && cs.length ? cs[cs.length - 1].close : A.px; };
         const entryPx = () => $('tsType').value === 'MARKET' ? nowPx() : A.px;
         const tpsSel = () => { const pick = $('trTp').value; return pick === 'split' ? [A.tp1, A.tp2, A.tp3].filter(Boolean) : [pick === 'tp2' ? A.tp2 : A.tp1].filter(Boolean); };
-        const levNow = () => Math.max(1, Math.min(TR_LIM.maxLev, Math.round(+$('tsLev').value || 25)));
+        const levNow = () => Math.max(1, Math.min(levCap, Math.round(+$('tsLev').value || levCap)));
         function calc() {
           const px = entryPx(), sd = Math.abs(px - A.stop), lev = levNow(), risk = Math.max(0, +$('tsRisk').value || 0);
           const qty = sd > 0 ? risk / sd : 0, notional = qty * px;
           return { px, sd, lev, risk, qty, notional, margin: notional / lev };
         }
-        function saveD() { try { localStorage.setItem(DKEY, JSON.stringify({ risk: +$('tsRisk').value || 1, lev: levNow(), type: $('tsType').value })); } catch (e) {} }
+        function saveD() { try { localStorage.setItem(DKEY, JSON.stringify({ risk: +$('tsRisk').value || 1, type: $('tsType').value })); } catch (e) {} } // leverage always starts at 25x (or the coin's max)
+        function paintDone() { // already in this trade: show it instead of an order form, so it can't be placed twice
+          const P = done.pos, rows = [];
+          if (P) {
+            const amt = +P.positionAmt, ent = +P.entryPrice, mk = state.symbol === A.sym && state.candles && state.candles.length ? state.candles[state.candles.length - 1].close : +P.markPrice;
+            const pnl = amt * (mk - ent), lev = +P.leverage || 1, im = Math.abs(amt) * ent / lev;
+            rows.push(['Position', (amt > 0 ? 'Long ' : 'Short ') + Math.abs(amt) + ' · ' + lev + 'x'], ['Entry', formatPrice(ent)], ['Mark', formatPrice(mk)],
+              ['PnL', money(pnl) + (im > 0 ? '  (' + (pnl / im * 100 >= 0 ? '+' : '') + (pnl / im * 100).toFixed(1) + '%)' : ''), pnl >= 0 ? 'pos' : 'neg']);
+            if (+P.liquidationPrice > 0) rows.push(['Liquidation', formatPrice(+P.liquidationPrice)]);
+          } else if (done.orders && done.orders.length) {
+            done.orders.forEach(o => rows.push(['Waiting ' + o.side.toLowerCase() + ' ' + o.type.toLowerCase(), o.origQty + ' @ ' + formatPrice(+o.price)]));
+          } else rows.push(['Taken', new Date(done.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })], ['Now', 'no open ' + A.sym + ' position (closed)']);
+          $('tsRows').innerHTML = rows.map(r => `<div class="ts-r"><span>${r[0]}</span><b class="${r[2] || ''}">${r[1]}</b></div>`).join('');
+          $('tsWarn').textContent = P ? 'You are already in this trade. A second order is blocked.' : done.orders && done.orders.length ? 'Your entry order for this alert is waiting on Binance. A second order is blocked.' : 'You already took this alert. It can only be placed once.';
+          $('tsWarn').hidden = false; $('tsConnect').hidden = true;
+          $('tsGo').disabled = false; $('tsGo').textContent = '📊 Open positions'; $('tsGo').className = 'btn view';
+        }
         function paint(from) {
+          if (done) return paintDone();
           const k = calc(), tps = tpsSel(), part = tps.length ? k.qty / tps.length : 0;
           if (from !== 'margin' && !(from === 'tick' && document.activeElement === $('tsMargin'))) $('tsMargin').value = k.margin > 0 ? k.margin.toFixed(2) : '';
           const liq = long ? k.px * (1 - (1 / k.lev - 0.004)) : k.px * (1 + (1 / k.lev - 0.004));
@@ -4339,36 +4428,157 @@
           $('tsGo').disabled = busy || !TR.key || !(k.risk > 0) || !(k.sd > 0);
         }
         function msg(t, bad) { const m = $('tsMsg'); m.textContent = t || ''; m.hidden = !t; m.classList.toggle('bad', !!bad); }
+        async function checkDone() { // is this alert already taken? (open position, waiting entry, or placed from here before)
+          let pos = null, orders = [];
+          if (TR.key) {
+            try { pos = (await trReq('GET', '/fapi/v2/positionRisk', { symbol: A.sym })).find(x => +x.positionAmt !== 0) || null; } catch (e) {}
+            orders = await trOpenEntries(A.sym);
+          }
+          const at = takenMap()[alertId];
+          done = pos || orders.length || at ? { pos, orders, at: at || Date.now() } : null;
+        }
+        function setMode() {
+          const d = !!done;
+          $('tsAdjBtn').hidden = d; if (d) $('tsAdj').hidden = true;
+          if (!d) { $('tsGo').textContent = 'Confirm ' + (long ? 'long' : 'short'); $('tsGo').className = 'btn ' + (long ? 'long' : 'short'); }
+        }
         async function open() {
           $('tsTitle').innerHTML = `<span class="${long ? 'long' : 'short'}">${long ? '🟢 LONG' : '🔴 SHORT'}</span> ${A.sym} · ${A.tf || ''}`;
-          $('tsGo').textContent = 'Confirm ' + (long ? 'long' : 'short'); $('tsGo').className = 'btn ' + (long ? 'long' : 'short');
-          $('tsRisk').value = D.risk; $('tsLev').value = D.lev; $('tsType').value = D.type === 'MARKET' ? 'MARKET' : 'LIMIT';
+          done = null; levCap = TR_LIM.maxLev; setMode();
+          $('tsRisk').value = D.risk; $('tsLev').value = levCap; $('tsType').value = D.type === 'MARKET' ? 'MARKET' : 'LIMIT';
           $('tsSub').textContent = (TR.key ? ($('trNet').value === 'live' ? 'Binance LIVE (real money)' : 'Binance TESTNET') : 'Binance not connected') + ' · USD-M · isolated';
           $('tsAdj').hidden = true; $('tsAdjBtn').classList.remove('on');
-          msg(''); sheet.hidden = false; back.hidden = false; paint();
-          if (TR.key) { try { const b = (await trReq('GET', '/fapi/v2/balance')).find(x => x.asset === 'USDT'); avail = b ? parseFloat(b.availableBalance) : 0; paint(); } catch (e) {} }
+          msg(''); sheet.hidden = false; back.hidden = false;
+          $('tsGo').disabled = true; $('tsRows').innerHTML = '<div class="ts-r"><span>Checking Binance…</span><b></b></div>';
+          await checkDone(); setMode(); paint();
+          if (TR.key && !done) {
+            try { levCap = Math.min(TR_LIM.maxLev, await trMaxLev(A.sym)); $('tsLev').value = levCap; $('tsLev').max = levCap; } catch (e) {}
+            $('tsSub').textContent += levCap < TR_LIM.maxLev ? ' · max ' + levCap + 'x on this coin' : '';
+            try { const b = (await trReq('GET', '/fapi/v2/balance')).find(x => x.asset === 'USDT'); avail = b ? parseFloat(b.availableBalance) : 0; } catch (e) {}
+            paint();
+          }
         }
         function close() { sheet.hidden = true; back.hidden = true; window.__tsMsg = null; }
         window.tlfOpenTakeTrade = open;
         $('tsRisk').addEventListener('input', () => { paint('risk'); saveD(); });
         $('tsMargin').addEventListener('input', () => { const k = calc(), m = +$('tsMargin').value || 0; if (k.sd > 0) $('tsRisk').value = (m * k.lev * k.sd / k.px).toFixed(2); paint('margin'); saveD(); });
-        $('tsLev').addEventListener('input', () => { paint('lev'); saveD(); });
-        sheet.querySelectorAll('[data-lev]').forEach(b => b.addEventListener('click', () => { $('tsLev').value = Math.max(1, Math.min(TR_LIM.maxLev, levNow() + +b.dataset.lev)); paint('lev'); saveD(); }));
+        $('tsLev').addEventListener('input', () => { paint('lev'); });
+        sheet.querySelectorAll('[data-lev]').forEach(b => b.addEventListener('click', () => { $('tsLev').value = Math.max(1, Math.min(levCap, levNow() + +b.dataset.lev)); paint('lev'); }));
         $('tsType').addEventListener('change', () => { paint(); saveD(); });
         $('tsAdjBtn').onclick = () => { const h = !$('tsAdj').hidden; $('tsAdj').hidden = h; $('tsAdjBtn').classList.toggle('on', !h); paint(); };
         $('tsClose').onclick = close; $('tsCancel').onclick = close; back.onclick = () => { if (!busy) close(); };
         $('tsConnect').onclick = () => { close(); $('appMenuBtn').click(); setTimeout(() => { const b = document.querySelector('[data-am="account"]'); if (b) b.click(); }, 50); };
         $('tsGo').addEventListener('click', async () => {
-          const k = calc(); busy = true; paint(); saveD(); msg('Placing the order on Binance…');
+          if (done) { close(); if (window.tlfOpenPositions) window.tlfOpenPositions(); return; }
+          if (busy) return;
+          busy = true; $('tsGo').disabled = true; msg('Checking you are not already in this trade…');
+          await checkDone(); // checked again right before placing: a second tap or a second phone can't double it
+          if (done) { busy = false; setMode(); paint(); msg(''); return; }
+          const k = calc(); paint(); saveD(); msg('Placing the order on Binance…');
           window.__tsMsg = (m, bad) => msg(String(m).replace(/<[^>]+>/g, ''), bad);
           try {
             const ok = await trPlaceTrade({ sym: A.sym, isBull: long, sl: A.stop, tps: tpsSel(), market: $('tsType').value === 'MARKET', px: A.px, label: 'alert ' + A.side + ' ' + A.sym, riskUsd: k.risk, lev: k.lev, confirmed: true });
-            if (ok) { msg('✅ Done: entry, stop and take-profits are on Binance.'); setTimeout(close, 2500); }
+            if (ok) { markTaken(); msg('✅ Done: entry, stop and take-profits are on Binance.'); await checkDone(); setMode(); }
           } catch (e) { msg(e.message, true); }
           busy = false; paint();
         });
-        setInterval(() => { if (!sheet.hidden && !busy) paint('tick'); }, 2000); // keep the market price and warnings fresh
+        setInterval(() => { if (!sheet.hidden && !busy) paint('tick'); }, 2000); // keep the market price, PnL and warnings fresh
+        setInterval(async () => { if (!sheet.hidden && !busy && done && done.pos && TR.key) { await checkDone(); setMode(); paint(); } }, 5000);
         if (new URLSearchParams(location.search).get('take') === '1') trAuto.then(() => open()); // after login and auto-connect
+      })();
+
+      // ---- 📊 Positions & PnL: open Binance positions live (like Binance's Positions tab), chip on the chart, lines on the chart ----
+      (function () {
+        const $ = trEl, panel = $('posPanel'), back = $('posBack');
+        const chip = document.createElement('button'); chip.id = 'posChip'; chip.hidden = true; chip.type = 'button';
+        const host = document.getElementById('chartContainer'); if (host) host.appendChild(chip);
+        let ords = [], algos = [], bal = null, busyPoll = false;
+        const usd = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
+        const markOf = P => P.symbol === state.symbol && state.candles && state.candles.length ? state.candles[state.candles.length - 1].close : +P.markPrice;
+        const calc = P => { const amt = +P.positionAmt, ent = +P.entryPrice, mk = markOf(P), pnl = amt * (mk - ent), lev = +P.leverage || 1, im = Math.abs(amt) * ent / lev; return { amt, ent, mk, pnl, lev, im, roi: im > 0 ? pnl / im * 100 : 0 }; };
+        async function poll() {
+          if (!TR.key || busyPoll) return; busyPoll = true;
+          try {
+            state.livePos = (await trReq('GET', '/fapi/v2/positionRisk')).filter(p => +p.positionAmt !== 0);
+            if (!panel.hidden || state.livePos.length) {
+              try { algos = await trReq('GET', '/fapi/v1/openAlgoOrders'); if (!Array.isArray(algos)) algos = algos.orders || []; } catch (e) { algos = []; }
+              state.liveOrd = algos;
+            }
+            if (!panel.hidden) {
+              try { ords = await trReq('GET', '/fapi/v1/openOrders'); } catch (e) {}
+              try { const u = (await trReq('GET', '/fapi/v2/balance')).find(x => x.asset === 'USDT'); bal = u ? { wallet: +u.balance, avail: +u.availableBalance } : null; } catch (e) {}
+            }
+          } catch (e) { if (!panel.hidden) msg('Could not load positions: ' + e.message, true); }
+          busyPoll = false; paint();
+        }
+        window.tlfPosPoll = poll;
+        function msg(t, bad) { const m = $('ppMsg'); m.textContent = t || ''; m.hidden = !t; m.classList.toggle('bad', !!bad); }
+        function paint() {
+          const P = state.livePos || [];
+          let tot = 0; P.forEach(p => { tot += calc(p).pnl; });
+          chip.hidden = !P.length;
+          if (P.length) { chip.innerHTML = '📊 ' + P.length + ' open · <span class="' + (tot >= 0 ? 'pos' : 'neg') + '">' + usd(tot) + ' USDT</span>'; }
+          if (panel.hidden) return;
+          $('ppNet').textContent = TR.key ? ($('trNet').value === 'live' ? 'LIVE' : 'TESTNET') : '';
+          $('ppTotal').textContent = P.length ? usd(tot) + ' USDT' : '0.00'; $('ppTotal').className = tot >= 0 ? 'pos' : 'neg';
+          $('ppBal').textContent = bal ? 'Balance ' + bal.wallet.toFixed(2) + ' · available ' + bal.avail.toFixed(2) + ' USDT' : '';
+          if (!TR.key) { $('ppList').innerHTML = '<div class="pp-empty">Binance is not connected. Open the S menu → Account &amp; Binance login.</div>'; return; }
+          let h = P.length ? '' : '<div class="pp-empty">No open positions.</div>';
+          P.forEach(p => {
+            const c = calc(p), my = algos.filter(o => o.symbol === p.symbol);
+            const sl = my.filter(o => /STOP/.test(o.orderType || o.type || '') && !/TAKE/.test(o.orderType || o.type || '')).map(o => formatPrice(+(o.triggerPrice || o.stopPrice)));
+            const tp = my.filter(o => /TAKE_PROFIT/.test(o.orderType || o.type || '')).map(o => +(o.triggerPrice || o.stopPrice)).sort((x, y) => Math.abs(x - c.ent) - Math.abs(y - c.ent)).map(formatPrice); // TP1 first
+            h += `<div class="pp-card"><div class="pp-top">${p.symbol}<span class="tag ${c.amt > 0 ? 'l' : 's'}">${c.amt > 0 ? 'Long' : 'Short'} ${c.lev}x</span><span style="font:500 11px var(--font-sans);color:#9ba7bd">${p.marginType === 'cross' ? 'Cross' : 'Isolated'}</span></div>
+              <div class="pp-pnl"><b class="${c.pnl >= 0 ? 'pos' : 'neg'}">${usd(c.pnl)} USDT</b><span class="${c.roi >= 0 ? 'pos' : 'neg'}">${c.roi >= 0 ? '+' : ''}${c.roi.toFixed(2)}%</span></div>
+              <div class="pp-grid"><span>Size<b>${Math.abs(c.amt)}</b></span><span>Entry<b>${formatPrice(c.ent)}</b></span><span>Mark<b>${formatPrice(c.mk)}</b></span>
+                <span>Margin<b>${c.im.toFixed(2)}</b></span><span>Liq.<b>${+p.liquidationPrice > 0 ? formatPrice(+p.liquidationPrice) : '--'}</b></span><span>Value<b>${(Math.abs(c.amt) * c.mk).toFixed(2)}</b></span></div>
+              <div class="pp-ord">Stop <b class="neg">${sl.join(', ') || 'none ⚠️'}</b> · TP <b class="pos">${tp.join(' / ') || 'none'}</b></div>
+              <div class="pp-btns"><button class="btn" data-pp-chart="${p.symbol}">📈 Chart</button><button class="btn close" data-pp-close="${p.symbol}">Close at market</button></div></div>`;
+          });
+          const waiting = ords.filter(o => !o.reduceOnly && !o.closePosition);
+          if (waiting.length) {
+            h += '<div class="pp-sec">Waiting entry orders</div>';
+            waiting.forEach(o => { h += `<div class="pp-card"><div class="pp-top">${o.symbol}<span class="tag ${o.side === 'BUY' ? 'l' : 's'}">${o.side === 'BUY' ? 'Buy' : 'Sell'} ${o.type.toLowerCase()}</span></div>
+              <div class="pp-ord">${o.origQty} @ <b>${formatPrice(+o.price)}</b> · placed ${new Date(o.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+              <div class="pp-btns"><button class="btn" data-pp-chart="${o.symbol}">📈 Chart</button><button class="btn close" data-pp-cancel="${o.symbol}|${o.orderId}">Cancel order</button></div></div>`; });
+          }
+          $('ppList').innerHTML = h;
+        }
+        $('ppList').addEventListener('click', async (e) => {
+          const b = e.target.closest('button'); if (!b) return;
+          if (b.dataset.ppChart) { close(); if (b.dataset.ppChart !== state.symbol) loadMarketSymbol(b.dataset.ppChart, state.timeframe); return; }
+          if (b.dataset.ppClose) {
+            const sym = b.dataset.ppClose, p = (state.livePos || []).find(x => x.symbol === sym); if (!p) return;
+            const c = calc(p);
+            if (!confirm(`Close ${Math.abs(c.amt)} ${sym} at market now? PnL now about ${usd(c.pnl)} USDT. Its stop and take-profits are cancelled.`)) return;
+            msg('Closing ' + sym + '…');
+            try {
+              await trReq('POST', '/fapi/v1/order', { symbol: sym, side: c.amt > 0 ? 'SELL' : 'BUY', type: 'MARKET', quantity: Math.abs(c.amt), reduceOnly: 'true' });
+              try { await trReq('DELETE', '/fapi/v1/allOpenOrders', { symbol: sym }); } catch (e2) {}
+              try { await trReq('DELETE', '/fapi/v1/algoOpenOrders', { symbol: sym }); } catch (e2) {}
+              msg('✅ ' + sym + ' closed.'); showToast(sym + ' closed');
+            } catch (e2) { msg(e2.message, true); }
+            poll(); return;
+          }
+          if (b.dataset.ppCancel) {
+            const [sym, id] = b.dataset.ppCancel.split('|');
+            if (!confirm(`Cancel the waiting ${sym} entry order? Its stop and take-profits are cancelled too.`)) return;
+            try {
+              await trReq('DELETE', '/fapi/v1/order', { symbol: sym, orderId: id });
+              if (!(state.livePos || []).some(x => x.symbol === sym)) { try { await trReq('DELETE', '/fapi/v1/algoOpenOrders', { symbol: sym }); } catch (e2) {} }
+              msg('Cancelled.');
+            } catch (e2) { msg(e2.message, true); }
+            poll();
+          }
+        });
+        function open() { panel.hidden = false; back.hidden = false; msg(''); paint(); poll(); }
+        function close() { panel.hidden = true; back.hidden = true; }
+        window.tlfOpenPositions = open;
+        chip.addEventListener('click', e => { e.stopPropagation(); open(); });
+        $('ppClose').onclick = close; back.onclick = close;
+        setInterval(() => { if (document.visibilityState === 'visible' && TR.key) poll(); }, 4000); // Binance-style live refresh
+        setInterval(() => { if (!panel.hidden || (state.livePos || []).length) paint(); }, 1000); // PnL follows the chart's live price every second
+        trAuto.then(() => poll());
       })();
 
       window.addEventListener('pagehide', saveSettings);
@@ -4479,6 +4689,7 @@
         const act = {
           scan: () => { if ($('workspaceRoot').classList.contains('sidebar-hidden')) $('togglePanelBtn').click(); },
           alerts: () => $('alertBtn').click(),
+          positions: () => window.tlfOpenPositions && window.tlfOpenPositions(),
           notes: () => $('noteBtn').click(),
           settings: () => $('toolsBtn').click(),
         };
