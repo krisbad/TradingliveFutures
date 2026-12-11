@@ -773,6 +773,22 @@
     #tsGo{color:#fff;border:0}#tsGo.long{background:#089981}#tsGo.short{background:#f23645}#tsGo.view{background:#2962ff}
     #tsGo:disabled{opacity:.45}
     .ts-note{margin:10px 0 0;font-size:11.5px;line-height:1.45;color:#6b7280}
+
+    /* ---- Dec 11: welcome screen ---- */
+    #tlfWelcome{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,rgba(37,52,94,.92),rgba(5,7,14,.97) 70%);backdrop-filter:blur(6px);animation:wlIn .5s ease both;cursor:pointer}
+    #tlfWelcome.out{animation:wlOut .45s ease both}
+    #tlfWelcome .wl-card{text-align:center;padding:28px 24px;max-width:420px;width:88vw}
+    #tlfWelcome .wl-logo{display:inline-block;filter:drop-shadow(0 0 22px rgba(245,184,46,.35));animation:wlPop .7s cubic-bezier(.2,1.4,.4,1) .1s both}
+    #tlfWelcome .wl-hi{margin-top:14px;font:600 15px var(--font-sans,system-ui);color:#94a3b8;letter-spacing:.04em;animation:wlUp .6s ease .25s both}
+    #tlfWelcome .wl-name{margin-top:4px;font:800 26px/1.2 var(--font-sans,system-ui);color:#e2e8f0;animation:wlUp .6s ease .35s both}
+    #tlfWelcome .wl-name b{background:linear-gradient(90deg,#ffe08a,#f5b82e,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
+    #tlfWelcome .wl-mail{margin-top:6px;font:500 12px var(--font-mono,monospace);color:#64748b;animation:wlUp .6s ease .45s both}
+    #tlfWelcome .wl-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:18px;animation:wlUp .6s ease .55s both}
+    #tlfWelcome .wl-chips span{padding:6px 11px;border-radius:999px;background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.18);font:700 12px var(--font-mono,monospace);color:#cbd5e1}
+    #tlfWelcome .wl-chips .up{color:#34d399;border-color:rgba(52,211,153,.4)}#tlfWelcome .wl-chips .dn{color:#fda4af;border-color:rgba(244,63,94,.4)}#tlfWelcome .wl-chips .sig{color:#93c5fd}
+    #tlfWelcome .wl-tap{margin-top:22px;font:500 11px var(--font-sans,system-ui);color:#475569;animation:wlUp .6s ease .7s both}
+    @keyframes wlIn{from{opacity:0}to{opacity:1}}@keyframes wlOut{to{opacity:0;transform:scale(1.04)}}
+    @keyframes wlPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}@keyframes wlUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -851,8 +867,34 @@
       if (!force && s === lastSaved) return;
       api({ action: 'save', data: JSON.parse(s) }).then(function (j) { if (j.ok) lastSaved = s; }).catch(function () {});
     }
+    // ---- Dec 11: welcome screen after login, once per visit. Name is editable (tap it) and synced with the account like other settings.
+    function welcome(email) {
+      try { if (sessionStorage.getItem('tlf.welcomed') === '1') return; sessionStorage.setItem('tlf.welcomed', '1'); } catch (e) {}
+      var name = ''; try { name = localStorage.getItem('tlf.displayName') || ''; } catch (e) {}
+      if (!name) name = 'Empire Maina';
+      var h = new Date().getHours(), hi = h < 5 ? 'Late night trading' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+      var w = document.createElement('div'); w.id = 'tlfWelcome';
+      w.innerHTML = '<div class="wl-card"><div class="wl-logo">' + WL_LOGO + '</div><div class="wl-hi">' + hi + ',</div>' +
+        '<div class="wl-name" title="Tap to change your name">Welcome back, <b id="wlName"></b></div><div class="wl-mail"></div>' +
+        '<div class="wl-chips" id="wlChips"><span>📡 Bot is watching the market</span></div><div class="wl-tap">Tap anywhere to start trading</div></div>';
+      document.body.appendChild(w);
+      w.querySelector('#wlName').textContent = name; w.querySelector('.wl-mail').textContent = email;
+      var gone = false, close = function () { if (gone) return; gone = true; w.classList.add('out'); setTimeout(function () { w.remove(); }, 450); };
+      w.querySelector('.wl-name').addEventListener('click', function (e) { e.stopPropagation(); var n = prompt('Your name on the welcome screen', name); if (n && n.trim()) { name = n.trim().slice(0, 30); try { localStorage.setItem('tlf.displayName', name); } catch (x) {} w.querySelector('#wlName').textContent = name; save(true); } });
+      w.addEventListener('click', close); setTimeout(close, 4500);
+      api({ action: 'botstats' }).then(function (j) { // a few live facts under the greeting
+        if (!j || !j.ok || gone) return; var c = [], S = j.stats['15m'];
+        if (S && S.own && S.own.totalR != null) c.push('<span class="' + (S.own.totalR >= 0 ? 'up' : 'dn') + '">15m bot ' + (S.own.totalR > 0 ? '+' : '') + (+S.own.totalR).toFixed(1) + 'R</span>');
+        if (S && S.live) c.push('<span>' + (S.live.open || 0) + ' bot trade' + (S.live.open === 1 ? '' : 's') + ' open</span>');
+        if (S && S.mood && S.mood.fng != null) c.push('<span>😨 Fear &amp; Greed ' + S.mood.fng + '</span>');
+        if (S && S.signals && S.signals.length) c.push('<span class="sig">📡 ' + S.signals.slice(0, 2).join(', ') + '</span>');
+        if (c.length) { var el = document.getElementById('wlChips'); if (el) el.innerHTML = c.join(''); }
+      }, function () {});
+    }
+    var WL_LOGO = '<svg viewBox="0 0 120 120" width="84" height="84"><defs><linearGradient id="wlg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#c17d0a"/></linearGradient><linearGradient id="wlr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset=".5" stop-color="#a78bfa"/><stop offset="1" stop-color="#34d399"/></linearGradient></defs><circle cx="60" cy="60" r="55" fill="#0b1020" stroke="url(#wlr)" stroke-width="4"/><rect x="30" y="64" width="9" height="20" rx="2" fill="#f43f5e"/><rect x="45" y="52" width="9" height="26" rx="2" fill="#34d399"/><rect x="60" y="58" width="9" height="16" rx="2" fill="#f43f5e"/><rect x="75" y="40" width="9" height="30" rx="2" fill="#34d399"/><path d="M26 82 L49 62 L64 68 L90 36" fill="none" stroke="url(#wlg)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 34 L94 31 L91 41Z" fill="url(#wlg)"/><rect x="44" y="18" width="32" height="20" rx="7" fill="#0f172a" stroke="url(#wlg)" stroke-width="2.5"/><circle cx="54" cy="28" r="3.2" fill="#34d399"/><circle cx="66" cy="28" r="3.2" fill="#34d399"/></svg>';
     function signedIn(email, fresh, hasKey) {
       window.tlfAuth = { email: email };
+      setTimeout(function () { welcome(email); }, fresh ? 600 : 150);
       legacy = null;
       localStorage.setItem(KEY, JSON.stringify({ email: email, v: 2 })); // no token here any more: the cookie holds the login
       var em = $('amUserEmail'); if (em) em.textContent = email;
