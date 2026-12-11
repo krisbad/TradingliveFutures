@@ -648,6 +648,10 @@
     #drawBar.open .db-col{display:flex}
     #drawBar .db-col button:hover{background:#2a2e39;color:#fff}
     #drawBar .db-col button.on{background:rgba(41,98,255,.22);color:#5b8cff}
+    #drawDraft{position:absolute;left:50%;transform:translateX(-50%);bottom:64px;z-index:34;display:flex;gap:6px;padding:5px;background:rgba(19,23,34,.96);border:1px solid #2a2e39;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+    #drawDraft[hidden]{display:none}
+    #drawDraft button{height:38px;padding:0 14px;border:0;border-radius:8px;background:#1e2433;color:#d1d4dc;font:600 13px system-ui,sans-serif;cursor:pointer}
+    #drawDraft button.ok{background:#2962ff;color:#fff}#drawDraft button:disabled{opacity:.4}
     #floatMag{position:absolute;z-index:33;width:54px;height:54px;border-radius:50%;border:1px solid #2a2e39;background:radial-gradient(circle at 35% 30%,#2a3350,#111827);box-shadow:0 6px 16px rgba(0,0,0,.5);display:grid;place-items:center;padding:0;cursor:grab;touch-action:none;opacity:.8;transition:box-shadow .2s,opacity .2s,transform .15s}
     #floatMag .fm-spark{opacity:0;transition:opacity .2s}
     #floatMag.on{opacity:1;border-color:#facc15;box-shadow:0 0 0 3px rgba(250,204,21,.25),0 0 22px rgba(250,204,21,.45)}
@@ -5223,11 +5227,11 @@
     eyeBtn.innerHTML = hidden ? ICON.eyeOff : ICON.eye; eyeBtn.classList.toggle('on', hidden); eyeBtn.title = hidden ? 'Show drawings' : 'Hide drawings';
   }
   function setTool(t) {
-    tool = t; drafting = null;
+    tool = t; drafting = null; mtap = null; if (typeof draftBar !== 'undefined') draftBar.hidden = true;
     if (t) { select(null); if (hidden) { hidden = false; cv.style.display = ''; } }
     cv.classList.toggle('live', !!t);
     hint.style.display = t ? 'block' : 'none';
-    hint.textContent = !t ? '' : MULTI[t] ? (MULTI[t].hint || (t === 'zigzag' ? 'Tap each point. Tap the last point again to finish' : 'Tap ' + MULTI[t].n + ' points' + (MULTI[t].lab ? ' (' + MULTI[t].lab.filter(Boolean).join(', ') + ')' : ''))) : ONE_TAP[t] ? 'Tap the chart to place' : (t === 'long' || t === 'short') ? 'Tap the entry, then the stop' : 'Tap (or press and drag) start, then end';
+    hint.textContent = !t ? '' : MULTI[t] ? (MULTI[t].hint || (t === 'zigzag' ? 'Tap each swing point. Press ✓ Done when finished' : 'Tap ' + MULTI[t].n + ' points' + (MULTI[t].lab ? ' (' + MULTI[t].lab.filter(Boolean).join(', ') + ')' : ''))) : ONE_TAP[t] ? 'Tap the chart to place' : (t === 'long' || t === 'short') ? 'Tap the entry, then the stop' : 'Tap (or press and drag) start, then end';
     paintBar(); redraw();
   }
 
@@ -5463,17 +5467,9 @@
   cv.addEventListener('pointerdown', function (e) {
     if (!tool || !V()) return; e.preventDefault(); e.stopPropagation();
     var v = V(), p = rel(e), q = toTP(v, p.x, p.y, true);
-    if (MULTI[tool]) {
-      if (!drafting) { drafting = { k: tool, pts: [[q.t, q.p], [q.t, q.p]] }; }
-      else {
-        var P = drafting.pts, lastFixed = P[P.length - 2], lx = timeToX(v, lastFixed[0]), ly = p2y(v, lastFixed[1]);
-        if (tool === 'zigzag' && P.length > 2 && Math.hypot(p.x - lx, p.y - ly) < 16) { P.pop(); finishMulti(drafting); return; } // tapped the last point again
-        P[P.length - 1] = [q.t, q.p];
-        if (P.length >= MULTI[tool].n) { finishMulti(drafting); return; }
-        P.push([q.t, q.p]);
-        hint.textContent = tool === 'zigzag' ? 'Point ' + (P.length - 1) + ' set. Tap the next, or the last point again to finish' : 'Point ' + (P.length - 1) + ' of ' + MULTI[tool].n + (MULTI[tool].lab && MULTI[tool].lab[P.length - 1] ? ': now ' + MULTI[tool].lab[P.length - 1] : '');
-      }
-      redraw(); return;
+    if (MULTI[tool]) { // Dec 11: a point is added on a clean TAP only (finger lifted without sliding, one finger), so slides and pinches never add points
+      mtap = { id: e.pointerId, x: p.x, y: p.y, t: Date.now(), n: (mtap && mtap.live ? 2 : 1), live: true };
+      return;
     }
     if (ONE_TAP[tool]) {
       var d = { k: tool, t1: q.t, p1: q.p };
@@ -5484,8 +5480,36 @@
     else { drafting.t2 = q.t; drafting.p2 = q.p; finish(drafting); }
     redraw();
   });
-  function finishMulti(d) { if (d.pts.length < 2) { drafting = null; setTool(null); return; } list().push(d); save(); drafting = null; setTool(null); if (window.innerWidth < 640) setOpen(false); select(d); }
-  cv.addEventListener('pointermove', function (e) { if (!tool || !drafting) return; var v = V(), p = rel(e), q = toTP(v, p.x, p.y, true); if (drafting.pts) drafting.pts[drafting.pts.length - 1] = [q.t, q.p]; else { drafting.t2 = q.t; drafting.p2 = q.p; } redraw(); });
+  var mtap = null, draftBar = document.createElement('div'); draftBar.id = 'drawDraft'; draftBar.hidden = true; host.appendChild(draftBar);
+  draftBar.innerHTML = '<button type="button" data-dd="undo">↶ Undo point</button><button type="button" data-dd="done" class="ok">✓ Done</button><button type="button" data-dd="cancel">✕</button>';
+  draftBar.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  draftBar.addEventListener('click', function (e) {
+    e.stopPropagation(); var b = e.target.closest('button'); if (!b || !drafting || !drafting.pts) return;
+    var P = drafting.pts;
+    if (b.dataset.dd === 'undo') { if (P.length > 2) { P.splice(P.length - 2, 1); paintDraft(); redraw(); } else { drafting = null; paintDraft(); redraw(); } }
+    else if (b.dataset.dd === 'done') { P.pop(); finishMulti(drafting); }
+    else { drafting = null; setTool(null); }
+  });
+  function paintDraft() {
+    var on = !!(drafting && drafting.pts); draftBar.hidden = !on; if (!on) { if (tool && MULTI[tool]) hint.textContent = MULTI[tool].hint || (tool === 'zigzag' ? 'Tap each swing point. Press ✓ Done when finished' : 'Tap ' + MULTI[tool].n + ' points'); return; }
+    var fixed = drafting.pts.length - 1, M = MULTI[drafting.k];
+    draftBar.querySelector('[data-dd="done"]').disabled = fixed < 2;
+    hint.textContent = drafting.k === 'zigzag' ? fixed + ' point' + (fixed === 1 ? '' : 's') + ' placed. Tap the next swing, or ✓ Done' : 'Point ' + fixed + ' of ' + M.n + (M.lab && M.lab[fixed] ? ': now tap ' + M.lab[fixed] : '');
+  }
+  function addMultiPoint(q) {
+    if (!drafting) drafting = { k: tool, pts: [[q.t, q.p], [q.t, q.p]] };
+    else { var P = drafting.pts; P[P.length - 1] = [q.t, q.p]; if (P.length >= MULTI[tool].n) { finishMulti(drafting); return; } P.push([q.t, q.p]); }
+    paintDraft(); redraw();
+  }
+  function finishMulti(d) { draftBar.hidden = true; if (d.pts.length < 2) { drafting = null; setTool(null); return; } list().push(d); save(); drafting = null; setTool(null); if (window.innerWidth < 640) setOpen(false); select(d); }
+  cv.addEventListener('pointerup', function (e) { // multi-point tools: a clean tap adds a point
+    if (!tool || !MULTI[tool] || !mtap || mtap.id !== e.pointerId) return;
+    var p = rel(e), tap = mtap; mtap = null;
+    if (tap.n > 1 || Math.hypot(p.x - tap.x, p.y - tap.y) > 12 || Date.now() - tap.t > 700) return; // slid, pinched or held: not a point
+    var v = V(); if (!v) return; addMultiPoint(toTP(v, tap.x, tap.y, true));
+  });
+  cv.addEventListener('pointercancel', function () { mtap = null; });
+  cv.addEventListener('pointermove', function (e) { if (!tool || !drafting) return; if (e.pointerType === 'touch' && drafting.pts) return; /* touch: the line follows taps only */ var v = V(), p = rel(e), q = toTP(v, p.x, p.y, true); if (drafting.pts) drafting.pts[drafting.pts.length - 1] = [q.t, q.p]; else { drafting.t2 = q.t; drafting.p2 = q.p; } redraw(); });
   cv.addEventListener('pointerup', function (e) { if (!drafting || !down || drafting.pts) return; var p = rel(e); if (Math.hypot(p.x - down.x, p.y - down.y) > 14) finish(drafting); down = null; }); // dragged: done in one move
   ['wheel', 'touchstart', 'touchmove'].forEach(function (n) { cv.addEventListener(n, function (e) { if (tool) e.stopPropagation(); }, { passive: true }); });
 
