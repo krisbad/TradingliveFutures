@@ -155,6 +155,24 @@ module.exports = async function handler(req, res) {
       await redis([['DEL', 'bkey:' + email]]);
       return res.status(200).json({ ok: true });
     }
+    // Server stop-mover (lib/stopmove.js): on/off switch and the plans the app leaves for trades it placed
+    if (action === 'amvset') {
+      await redis([[body.on ? 'SADD' : 'SREM', 'amv:on', email]]);
+      return res.status(200).json({ ok: true, on: !!body.on });
+    }
+    if (action === 'amvget') {
+      const [on, raw] = await redis([['SISMEMBER', 'amv:on', email], ['HGETALL', 'amv:p:' + email]]);
+      const plans = {}; for (let i = 0; i < (raw || []).length; i += 2) { try { const p = JSON.parse(raw[i + 1]); plans[raw[i]] = { stage: p.stage || 0, note: p.note || '' }; } catch (e) {} }
+      return res.status(200).json({ ok: true, on: !!on, plans });
+    }
+    if (action === 'plansave') {
+      const p = body.plan || {}, sym = String(p.sym || '').toUpperCase();
+      if (!/^[A-Z0-9]{2,30}$/.test(sym) || !['LONG', 'SHORT'].includes(p.side)) return res.status(400).json({ error: 'Bad plan.' });
+      const nums = ['entry', 'sl', 'tp1', 'tp2', 'tp3'].reduce((o, k) => { o[k] = +p[k] || 0; return o; }, {});
+      const plan = Object.assign({ side: p.side, tpIds: (p.tpIds || []).slice(0, 3).map(String), stopId: String(p.stopId || ''), stage: 0, at: Date.now() }, nums);
+      await redis([['HSET', 'amv:p:' + email, sym, JSON.stringify(plan)], ['EXPIRE', 'amv:p:' + email, String(30 * 24 * 3600)]]);
+      return res.status(200).json({ ok: true });
+    }
     if (action === 'load') {
       const [d] = await redis([['GET', 'udata:' + email]]);
       let data = null; try { data = d ? JSON.parse(d) : null; } catch (e) {}
@@ -174,3 +192,7 @@ module.exports = async function handler(req, res) {
 
 // exported for the scanner: is this request from a logged-in user?
 module.exports.sessionEmail = async (req) => { try { return await sessionEmail(req); } catch (e) { return null; } };
+
+// exported for the server stop-mover: the user's saved Binance key, unlocked on the server only
+module.exports.loadKey = async (email) => { const [blob] = await redis([['GET', 'bkey:' + email]]); return blob ? open(email, blob) : null; };
+module.exports.redis = redis;

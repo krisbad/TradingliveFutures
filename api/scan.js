@@ -60,7 +60,8 @@ const DEFAULTS = { MIN_STOP_PCT, MAX_STOP_PCT, TIME_STOP_BARS, TIME_STOP_GRACE_R
 
 // ---- Upstash Redis (REST): remembers which entries were REALLY sent, so results are only posted for those ----
 // Vercel > Storage > add Upstash Redis (sets KV_REST_API_URL / KV_REST_API_TOKEN automatically), then redeploy.
-const { sessionEmail } = require('./auth.js'); // chart-page accounts: logged-in users may run read-only scans
+const { sessionEmail, loadKey } = require('./auth.js');
+const { runStopMover } = require('../lib/stopmove.js'); // chart-page accounts: logged-in users may run read-only scans
 const R_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const R_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 const HAS_REDIS = !!(R_URL && R_TOKEN);
@@ -176,7 +177,7 @@ async function logClosedTrades(finals, tick, iv) {
     const last = t.events[t.events.length - 1];
     return { key: `${t.sym}:${iv}:${t.closeTime}`, legacy: `${t.sym}:${t.closeTime}`, t: t.closeTime, rec: { v: 2, iv, sym: t.sym, side: t.side, t: t.closeTime,
       rs: +rs.rs.toFixed(3), rh: +rs.rh.toFixed(3), rb: +rs.rb.toFixed(3), sp: +(t.risk / t.entry * 100).toFixed(3), k: t.kind || 'SMA',
-      vol: tick[t.sym] ? Math.round(tick[t.sym].vol) : 0, held: last ? last.time - t.closeTime : 0, f: t.feat, c24: t.ch24 ?? null, p: Array.isArray(t.pat) ? t.pat : [] } };
+      vol: tick[t.sym] ? Math.round(tick[t.sym].vol) : 0, held: last ? last.time - t.closeTime : 0, f: t.feat, c24: t.ch24 ?? null, p: Array.isArray(t.pat) ? t.pat : [], ...(t.ss ? { ss: t.ss } : {}) } };
   }).filter(Boolean);
   if (!recs.length) return 0;
   // one command: which are already logged? (new key with the interval, or the old key without it = logged before intervals were tracked)
@@ -876,6 +877,45 @@ function patternsAt(side, h, l, c, i, op) {
 // ---- 24H-CHANGE SHADOW: % move over the 24h before the entry candle (from the coin's own candles, so replayed trades get it too).
 // Idea under test: longs on coins already dumping hard on the day (e.g. CRV -13%, QNT -8% on Dec 9) fight the bigger move.
 // Shadow only: nothing is filtered. dumpShadow in the /api/scan JSON splits LONG trades at several cutoffs (and SHORTs on pumped coins, for reference).
+// SHADOW ONLY (Dec 11): "safe-distance" moved stop vs the bot's exact moved stop, scored on the same trade (scale mode: 1/3 off at each TP, gross R).
+//   exact: after TP1 stop -> entry, after TP2 stop -> TP1 (what the bot and the Binance stop-mover use)
+//   safe : after TP1 stop -> below the lowest low between entry and the TP1 candle (above the highest high for shorts), minus SAFE_BUF_R x risk;
+//          after TP2 the same below the swing between TP1 and TP2. Never tighter than the exact level, never looser than the stop it replaces.
+// Trades diverge only after TP1, so only trades that reached TP1 and have finished are scored. Nothing in alerts, stops or scoring uses this.
+let SAFE_BUF_R = 0.1; // &sbuf=<R>
+function safeStopShadow(t, h, l, i, n) {
+  const e1 = t.events.find(e => e.type === 'TP1' && !e.forming); if (!e1) return null;
+  const long = t.side === 'LONG', R = t.risk, tps = [t.tp1, t.tp2, t.tp3], tpR = [1, 2, t.tp3R || 3];
+  const run = (safe) => {
+    const j1 = e1.idx; let tp = 0;
+    tps.forEach((lv, m) => { if (long ? h[j1] >= lv : l[j1] <= lv) tp = Math.max(tp, m + 1); });
+    let booked = 0; for (let m = 0; m < tp; m++) booked += tpR[m] / 3;
+    if (tp >= 3) return booked;
+    let stop = t.stop, last = j1;
+    const move = (tpNow, from, to) => {
+      const exact = STOP_MOVE === 1 && tpNow >= 2 ? t.tp1 : t.entry;
+      let ns = exact;
+      if (safe) { let ext = long ? Infinity : -Infinity; for (let k = from; k <= to; k++) ext = long ? Math.min(ext, l[k]) : Math.max(ext, h[k]); ns = long ? Math.min(exact, ext - SAFE_BUF_R * R) : Math.max(exact, ext + SAFE_BUF_R * R); }
+      if (STOP_MOVE > 0 && (long ? ns > stop : ns < stop)) stop = ns;
+    };
+    move(tp, i + 1, j1);
+    for (let j = j1 + 1; j <= n; j++) {
+      if (long ? l[j] <= stop : h[j] >= stop) return booked + (3 - tp) / 3 * ((long ? stop - t.entry : t.entry - stop) / R);
+      let reached = tp; tps.forEach((lv, m) => { if (long ? h[j] >= lv : l[j] <= lv) reached = Math.max(reached, m + 1); });
+      if (reached > tp) { for (let m = tp; m < reached; m++) booked += tpR[m] / 3; tp = reached; if (tp >= 3) return booked; move(tp, last, j); last = j; }
+    }
+    return null; // still open
+  };
+  const ex = run(false), sf = run(true);
+  return ex === null || sf === null ? null : { ex: +ex.toFixed(3), sf: +sf.toFixed(3) };
+}
+function safeStopReport(list) { // list of { side, ex, sf }
+  const one = (a) => { if (!a.length) return { trades: 0 }; const avg = k => +(a.reduce((x, y) => x + y[k], 0) / a.length).toFixed(3);
+    return { trades: a.length, exactAvgR: avg('ex'), safeAvgR: avg('sf'), diffR: +(avg('sf') - avg('ex')).toFixed(3), safeBetter: a.filter(x => x.sf > x.ex + 1e-6).length, exactBetter: a.filter(x => x.ex > x.sf + 1e-6).length }; };
+  return { LONG: one(list.filter(x => x.side === 'LONG')), SHORT: one(list.filter(x => x.side === 'SHORT')), ALL: one(list), bufferR: SAFE_BUF_R,
+    note: 'shadow only: trades that reached TP1, scored with the exact moved stop (entry, then TP1) vs a safe-distance stop below the last swing (minus bufferR). diffR > 0 means the safe stop earned more. Trust it only past ~100 trades.' };
+}
+
 function change24At(c, i, barMs) {
   const back = Math.round(86400000 / barMs);
   if (!(back > 0) || i - back < 0 || !(c[i - back] > 0)) return null;
@@ -1046,6 +1086,7 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
       tps.forEach((lv, m) => { if (long ? fHi >= lv : fLo <= lv) reached = Math.max(reached, m + 1); });
       if (reached > tp) t.events.push({ type: 'TP' + reached, time: Date.now(), price: tps[reached - 1], r: reached === 3 ? (t.tp3R || 3) : reached, idx: n, forming: true });
     }
+    if (t.status === 'SL' || t.status === 'TP3') { try { const ss = safeStopShadow(t, h, l, i, n); if (ss) t.ss = ss; } catch (e) {} }
     trades.push(t);
     if (cdBars > 0) blockedUntil[t.side] = (t.status === 'OPEN' ? n : t.events[t.events.length - 1].idx) + cdBars; // open trade blocks until now + cooldown, closed trade until its exit + cooldown
     if (i === n) entry = t;
@@ -1641,6 +1682,7 @@ async function handleScan(req, res) {
   HTF_STRICT = q.htfstrict !== '0';
   DI_SIGNAL = q.di !== undefined ? q.di === '1' : DEFAULTS.DI_SIGNAL;
   DI_ADX_MIN = q.diadx !== undefined ? +q.diadx : DEFAULTS.DI_ADX_MIN;
+  SAFE_BUF_R = q.sbuf !== undefined && +q.sbuf >= 0 && +q.sbuf <= 1 ? +q.sbuf : 0.1;
   STOP_MOVE = q.stopmove !== undefined && [0, 1, 2].includes(+q.stopmove) ? +q.stopmove : DEFAULTS.STOP_MOVE;
   COOLDOWN_H = q.cooldown !== undefined && +q.cooldown >= 0 ? +q.cooldown : DEFAULTS.COOLDOWN_H;
   BTC_BOUNCE_PCT = q.btcbounce !== undefined && +q.btcbounce >= 0 ? +q.btcbounce : DEFAULTS.BTC_BOUNCE_PCT;
@@ -1689,6 +1731,10 @@ async function handleScan(req, res) {
   // the market mood and the learning/model rebuild (the normal Scan job still does those and logs the finished trades).
   // Use the SAME URL as the Scan job (same interval and rule switches, so trades replay the same) and add &only=results.
   // Stops are caught inside the still-forming candle; TPs still count when the candle closes, as in the normal scan.
+  let stopMover = null;
+  if (resultsOnly && authed && !dry && HAS_REDIS && q.stopmover !== '0') { // server stop-mover for app trades (lib/stopmove.js); &stopmover=0 skips it
+    try { stopMover = await runStopMover(redis, loadKey); } catch (e) { stopMover = { error: String(e.message || e) }; }
+  }
   if (resultsOnly) {
     if (!HAS_REDIS) return res.status(200).json({ only: 'results', error: 'needs Redis' });
     const since = Date.now() - barMin * 60000 * 96, syms = new Set();
@@ -1700,7 +1746,7 @@ async function handleScan(req, res) {
         for (const k of r[1] || []) { const p = String(k).split(':'); if (p.length === 4 && +p[3] >= since) syms.add(p[1]); }
       } while (cur !== '0' && ++loops < 50);
     } catch (e) { return res.status(200).json({ only: 'results', interval, error: 'redis: ' + String(e.message || e) }); }
-    if (!syms.size) return res.status(200).json({ only: 'results', interval, coins: [], outcomes: [] });
+    if (!syms.size) return res.status(200).json({ only: 'results', interval, coins: [], outcomes: [], stopMover });
     q.pairs = [...syms].slice(0, 100).join(','); q.minvol = '0';
   }
 
@@ -1783,6 +1829,9 @@ async function handleScan(req, res) {
       note: 'shadow only: runner assumed trailed at TP1 after TP3; nothing in alerts or scoring uses this' };
   })();
 
+  // SHADOW ONLY: safe-distance moved stop vs exact moved stop (replay of the loaded candles)
+  const safeStopShadowOut = safeStopReport(ok.flatMap(x => x.trades).filter(t => t.ss).map(t => ({ side: t.side, ex: t.ss.ex, sf: t.ss.sf })));
+
   // ---------- self-learning: log finished trades, read the rolling history, train the model ----------
   const useLearn = q.learn !== '0', useModel = q.model !== '0';
   let learning = null, logged = 0, logSize = 0, logTotal = 0, pruned = 0, modelObj = null, progress = null, shadow = null, excludedKinds = 0, logReports = null;
@@ -1797,7 +1846,7 @@ async function handleScan(req, res) {
       log.total = rawLog.total; excludedKinds = rawLog.length - log.length;
       const view = forInterval(log, interval);
       learning = buildLearning(view.list); learning.basis = view.mode; learning.ownTrades = view.own; learning.breakdown = breakdowns(log, interval);
-      logReports = { patterns: logPatternShadow(log.filter(r => r.iv === interval)), dump: logDumpShadow(log.filter(r => r.iv === interval)) };
+      logReports = { patterns: logPatternShadow(log.filter(r => r.iv === interval)), dump: logDumpShadow(log.filter(r => r.iv === interval)), safeStop: Object.assign({ source: 'trade log (this timeframe), grows over time' }, safeStopReport(log.filter(r => r.iv === interval && r.ss).map(r => ({ side: r.side, ex: r.ss.ex, sf: r.ss.sf })))) };
       modelObj = buildModel(view.list);
       shadow = shadowStats(log, interval);
       if (!dry) await snapshotModel(modelObj.pub, learning, interval);
@@ -2048,7 +2097,7 @@ async function handleScan(req, res) {
     learning: learning ? { enabled: useLearn, logged, logSize, logTotal, pruned, rMode: rModeName, feePct: FEE_PCT, minSide: MIN_SIDE_TRADES, minCoin: MIN_COIN_TRADES, sideWindow: SIDE_WINDOW, coinWindow: COIN_WINDOW, pauseSince: PAUSE_SINCE ? new Date(PAUSE_SINCE).toISOString() : null,
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
-    sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', shadow, mood, runnerShadow, doubleWatch: (() => { const rec = patternShadow(allTrades).double, lg = logReports ? logReports.patterns.double : null;
+    sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', shadow, mood, runnerShadow, safeStopShadow: { replay: safeStopShadowOut, log: logReports ? logReports.safeStop : null }, doubleWatch: (() => { const rec = patternShadow(allTrades).double, lg = logReports ? logReports.patterns.double : null;
       return { LONG_doubleBottom: { recentReplay: rec.LONG, tradeLog: lg ? lg.LONG : null }, SHORT_doubleTop: { recentReplay: rec.SHORT, tradeLog: lg ? lg.SHORT : null },
         note: 'tracking only. recentReplay = the last ~5 days (15m) / ~10 days (30m) of candles, recomputed every scan; tradeLog = every finished trade since tags were saved (grows). Trust it past ~100 trades WITH the pattern.' }; })(),
     patternShadow: logReports ? logReports.patterns : patternShadow(allTrades), patternShadowRecent: patternShadow(allTrades), dumpShadow: logReports ? logReports.dump : dumpShadow(allTrades), excludedFromLearning: excludedKinds,

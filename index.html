@@ -882,7 +882,7 @@
     <div id="tsWarn" class="ts-warn" hidden></div>
     <div id="tsMsg" class="ts-msg" hidden></div>
     <button id="tsConnect" class="btn" hidden>🔑 Connect Binance</button>
-    <div class="ts-btns"><button id="tsCancel" class="btn">Cancel</button><button id="tsGo" class="btn">Confirm</button></div>
+    <div class="ts-btns"><button id="tsCancel" class="btn">Cancel</button><button id="tsAdd" class="btn long" hidden>➕ Add to position</button><button id="tsGo" class="btn">Confirm</button></div>
     <p class="ts-note">Stop and take-profits are placed together with the entry.</p>
   </section>
 
@@ -890,6 +890,7 @@
   <section id="posPanel" hidden role="dialog" aria-modal="true" aria-label="Positions and PnL">
     <div class="pp-head"><b>📊 Positions &amp; PnL</b><span id="ppNet" style="font-size:11px;color:#9ba7bd"></span><button id="ppClose" class="btn" aria-label="Close">✕</button></div>
     <label class="pp-show"><input type="checkbox" id="ppShow"> Show my positions on the chart <small>(entry line with PnL, SL, TP, LIQ and the 📊 chip)</small></label>
+    <label class="pp-show"><input type="checkbox" id="ppAmv"> 🛡️ Auto-move my stops <small>(server, about every minute: stop to entry after TP1 fills, to TP1 after TP2. Only for trades placed with "Take this trade". Uses your saved key and only ever moves stops.)</small></label>
     <div class="pp-tot"><span>Unrealized PnL<br><small id="ppBal"></small></span><b id="ppTotal">--</b></div>
     <div id="ppList"></div>
     <div id="ppMsg" class="ts-msg" hidden></div>
@@ -4260,12 +4261,17 @@
       trEl('trNet').addEventListener('change', () => { TR.key = TR.sec = ''; trEl('trKey').placeholder = ''; trEl('trStatus').textContent = 'disconnected'; trEl('trStatus').style.color = ''; trLog('Network changed. Enter keys for this network and connect.'); });
       // Hard limits (Dec 9). The app refuses anything past these; change them here only.
       const TR_LIM = { maxRisk: 10, maxLev: 25, maxOpen: 2, dayLossPct: 9 }; // maxRisk: % of balance one trade may lose (Dec 10: raised from 3% so a $1 risk works on a small account)
-      async function trGuards(sym) {
+      async function trGuards(sym, add) { // add = { isBull }: adding to an open position in the same direction
         const all = await trReq('GET', '/fapi/v2/positionRisk');
-        const open = all.filter(p => +p.positionAmt !== 0);
-        if (open.some(p => p.symbol === sym)) throw new Error(`You already have a ${sym} position.`);
+        const open = all.filter(p => +p.positionAmt !== 0), mine = open.find(p => p.symbol === sym) || null;
+        if (add) {
+          if (!mine) throw new Error(`No open ${sym} position to add to.`);
+          if ((+mine.positionAmt > 0) !== add.isBull) throw new Error(`Your ${sym} position is the other direction. Adding is only for the same direction.`);
+        } else {
+          if (mine) throw new Error(`You already have a ${sym} position.`);
+          if (open.length >= TR_LIM.maxOpen) throw new Error(`Limit: ${TR_LIM.maxOpen} open positions max (now ${open.length}: ${open.map(p => p.symbol).join(', ')}).`);
+        }
         if ((await trOpenEntries(sym)).length) throw new Error(`You already have a waiting ${sym} entry order. Cancel it first (Positions window) if you want a new one.`);
-        if (open.length >= TR_LIM.maxOpen) throw new Error(`Limit: ${TR_LIM.maxOpen} open positions max (now ${open.length}: ${open.map(p => p.symbol).join(', ')}).`);
         const bal = await trReq('GET', '/fapi/v2/balance');
         const u = bal.find(x => x.asset === 'USDT'), wallet = u ? parseFloat(u.balance) : 0;
         const day0 = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate());
@@ -4273,10 +4279,16 @@
         try { (await trReq('GET', '/fapi/v1/income', { startTime: day0, limit: 1000 })).forEach(x => { if (['REALIZED_PNL', 'COMMISSION', 'FUNDING_FEE'].includes(x.incomeType)) pnl += +x.income; }); } catch (e) {}
         const startBal = wallet - pnl;
         if (startBal > 0 && pnl <= -startBal * TR_LIM.dayLossPct / 100) throw new Error(`Daily loss limit hit (${pnl.toFixed(2)} USDT today, max -${TR_LIM.dayLossPct}%). No new trades until 00:00 UTC (03:00 Nairobi).`);
-        return { wallet, avail: u ? parseFloat(u.availableBalance) : 0, pnl };
+        return { wallet, avail: u ? parseFloat(u.availableBalance) : 0, pnl, mine };
       }
       // One place for every order: entry, then the stop, then TPs. If the stop can't be placed the position is closed at once.
-      async function trPlaceTrade(T) { // T = { sym, isBull, sl, tps: [prices], market, px, label, riskUsd?, lev?, confirmed? } ; returns true when placed
+      // Leaves a plan on the server so the stop-mover (lib/stopmove.js, opt-in in 📊 Positions) can move this trade's stop after TP1/TP2.
+      async function trSavePlan(sym, isBull, entry, sl, tps, stopId, tpIds) {
+        if (!window.tlfApi || !window.tlfAuth) return;
+        try { await window.tlfApi({ action: 'plansave', plan: { sym, side: isBull ? 'LONG' : 'SHORT', entry, sl, tp1: tps[0] || 0, tp2: tps[1] || 0, tp3: tps[2] || 0, stopId, tpIds } }); } catch (e) {}
+      }
+      async function trPlaceTrade(T) { // T = { sym, isBull, sl, tps: [prices], market, px, label, riskUsd?, lev?, confirmed?, add? } ; returns true when placed
+        if (T.add) T.market = true; // adding to a position is always at market
         if (!TR.key) { trLog('Connect first (S menu > Account & Binance login).', true); return false; }
         const c = state.calc; let lev = Math.round(T.lev || c.lev);
         if (T.riskUsd == null && !(c.risk > 0)) { trLog('Fill risk % first.', true); return false; }
@@ -4285,7 +4297,8 @@
         const sym = T.sym, inf = await trSymbolInfo(sym);
         const coinMax = await trMaxLev(sym);
         if (lev > coinMax) { lev = coinMax; trLog(`${sym} allows at most ${coinMax}x, so ${coinMax}x is used.`); }
-        const g = await trGuards(sym);
+        const g = await trGuards(sym, T.add ? { isBull: T.isBull } : null);
+        if (T.add) lev = Math.max(1, Math.round(+g.mine.leverage || lev)); // keep the open position's leverage
         const mk = await trReq('GET', '/fapi/v1/premiumIndex', { symbol: sym }, false);
         const now = +mk.markPrice, px = T.market ? now : T.px;
         if (T.isBull ? now <= T.sl : now >= T.sl) return trLog('Price is already through the stop. Skip this one.', true);
@@ -4294,6 +4307,10 @@
         if (!(stopDist > 0)) return trLog('Stop distance is zero.', true);
         const riskUsd = T.riskUsd != null ? +T.riskUsd : g.wallet * c.risk / 100;
         if (!(riskUsd > 0)) return trLog('Risk must be above 0.', true);
+        // adding: the whole position moves to the new alert's stop, so the risk of what is already open counts too
+        const oldAmt = T.add ? Math.abs(+g.mine.positionAmt) : 0, oldEnt = T.add ? +g.mine.entryPrice : 0;
+        const oldRisk = T.add ? oldAmt * Math.max(0, T.isBull ? oldEnt - T.sl : T.sl - oldEnt) : 0;
+        if (T.add && riskUsd + oldRisk > g.wallet * TR_LIM.maxRisk / 100) return trLog(`Adding would put ${(riskUsd + oldRisk).toFixed(2)} USDT at risk on ${sym} (open part ${oldRisk.toFixed(2)} + new ${riskUsd.toFixed(2)}), above the ${TR_LIM.maxRisk}% limit of ${(g.wallet * TR_LIM.maxRisk / 100).toFixed(2)} USDT. Lower the risk.`, true);
         if (riskUsd > g.wallet * TR_LIM.maxRisk / 100) return trLog(`Risk ${riskUsd.toFixed(2)} USDT is above the limit of ${TR_LIM.maxRisk}% of your ${g.wallet.toFixed(2)} USDT balance (${(g.wallet * TR_LIM.maxRisk / 100).toFixed(2)} USDT).`, true);
         const qty = parseFloat(trRound(riskUsd / stopDist, +inf.step));
         if (qty < inf.minQty || qty * px < inf.minNot) return trLog(`Size ${qty} is below the minimum for ${sym} (min about ${inf.minNot} USDT). Balance too small for this stop.`, true);
@@ -4303,12 +4320,14 @@
         const side = T.isBull ? 'BUY' : 'SELL', exit = T.isBull ? 'SELL' : 'BUY';
         // split the size over the TPs (equal parts, the last takes the rest); a part below the minimum folds into one TP
         let tps = T.tps.filter(Boolean), parts = [];
-        const third = parseFloat(trRound(qty / tps.length, +inf.step));
-        if (tps.length > 1 && third >= inf.minQty && third * px >= inf.minNot) { let left = qty; tps.forEach((t, i) => { const q = i === tps.length - 1 ? parseFloat(trRound(left, +inf.step)) : third; left -= q; parts.push([t, q]); }); }
+        const allQty = parseFloat(trRound(qty + oldAmt, +inf.step)); // TPs cover the whole position (new part + what is already open)
+        const third = parseFloat(trRound(allQty / tps.length, +inf.step));
+        if (tps.length > 1 && third >= inf.minQty && third * px >= inf.minNot) { let left = allQty; tps.forEach((t, i) => { const q = i === tps.length - 1 ? parseFloat(trRound(left, +inf.step)) : third; left -= q; parts.push([t, q]); }); }
         else parts = [[tps[0], null]];
         const net = trEl('trNet').value === 'live' ? 'LIVE (REAL MONEY)' : 'TESTNET';
-        if (!T.confirmed && !confirm(`${net}  ${T.label || ''}\n${side} ${qty} ${sym} ${T.market ? 'MARKET (~' + formatPrice(px) + ')' : 'LIMIT @ ' + formatPrice(px)}\n${lev}x isolated, margin ~${margin.toFixed(2)} USDT\nStop ${formatPrice(T.sl)}\n${parts.map((x, i) => 'TP' + (i + 1) + ' ' + formatPrice(x[0]) + (x[1] ? ' (' + x[1] + ')' : ' (all)')).join('\n')}\nRisk ~${riskUsd.toFixed(2)} USDT (${(riskUsd / g.wallet * 100).toFixed(1)}% of ${g.wallet.toFixed(2)})\n\nPlace this trade?`)) return false;
+        if (!T.confirmed && !confirm(`${net}  ${T.label || ''}${T.add ? '\nADD TO YOUR OPEN ' + sym + ' (' + oldAmt + ' now)' : ''}\n${side} ${qty} ${sym} ${T.market ? 'MARKET (~' + formatPrice(px) + ')' : 'LIMIT @ ' + formatPrice(px)}\n${lev}x isolated, margin ~${margin.toFixed(2)} USDT\nStop ${formatPrice(T.sl)}\n${parts.map((x, i) => 'TP' + (i + 1) + ' ' + formatPrice(x[0]) + (x[1] ? ' (' + x[1] + ')' : ' (all)')).join('\n')}\nRisk ~${riskUsd.toFixed(2)} USDT (${(riskUsd / g.wallet * 100).toFixed(1)}% of ${g.wallet.toFixed(2)})\n\nPlace this trade?`)) return false;
         TR.lastNote = '';
+        if (T.add) return trAddToPosition(T, sym, inf, qty, allQty, parts, side, exit);
         try { await trReq('POST', '/fapi/v1/marginType', { symbol: sym, marginType: 'ISOLATED' }); }
         catch (e) { // -4046 = already isolated; anything else means Binance kept CROSS margin, so say so
           if (!/4046/.test(e.message)) TR.lastNote = /4168|Multi-Assets/i.test(e.message)
@@ -4320,7 +4339,8 @@
         if (!T.market) { o.price = trRound(px, +inf.tick); o.timeInForce = 'GTC'; }
         await trReq('POST', '/fapi/v1/order', o);
         const algo = (price) => ({ algoType: 'CONDITIONAL', symbol: sym, side: exit, workingType: 'MARK_PRICE', triggerPrice: trRound(price, +inf.tick) });
-        try { await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(T.sl), { type: 'STOP_MARKET', closePosition: 'true' })); }
+        let stopId = '', tpIds = [];
+        try { stopId = String((await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(T.sl), { type: 'STOP_MARKET', closePosition: 'true' }))).algoId || ''); }
         catch (e) {
           if (T.market) { // never leave a position without a stop: close it again right away
             try { await trReq('POST', '/fapi/v1/order', { symbol: sym, side: exit, type: 'MARKET', quantity: qty, reduceOnly: 'true' }); } catch (e2) {}
@@ -4332,15 +4352,44 @@
         let warn = '';
         for (const [t, q] of parts) {
           const lastTp = parts.length > 1 && t === parts[parts.length - 1][0]; // the last TP closes whatever is left, so Binance lists it as the Position TP
-          try { await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(t), { type: 'TAKE_PROFIT_MARKET' }, q && !lastTp ? { quantity: q, reduceOnly: 'true' } : { closePosition: 'true' })); }
-          catch (e) { warn += ` TP ${formatPrice(t)} failed: ${e.message}.`; }
+          try { tpIds.push(String((await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(t), { type: 'TAKE_PROFIT_MARKET' }, q && !lastTp ? { quantity: q, reduceOnly: 'true' } : { closePosition: 'true' }))).algoId || '')); }
+          catch (e) { tpIds.push(''); warn += ` TP ${formatPrice(t)} failed: ${e.message}.`; }
         }
+        trSavePlan(sym, T.isBull, px, T.sl, parts.map(x => x[0]), stopId, tpIds);
         showToast(warn ? 'Order placed, a TP failed' : (T.market ? 'Trade placed with stop and TPs' : 'Limit entry placed, stop and TPs set'));
         if (!T.market && !warn) setTimeout(() => trLog(`Limit ${side} ${qty} ${sym} @ ${formatPrice(px)} is waiting. Stop and TP1-3 are already set on Binance. If it never fills, cancel it in 📊 Positions.` + (TR.lastNote ? ' ⚠️ ' + TR.lastNote : ''), !!TR.lastNote), 1500);
         await trRefresh();
         if (window.tlfPosPoll) window.tlfPosPoll();
         if (warn) trLog('Entry and stop placed.' + warn + ' Set the missing TP in Binance.', true);
         else if (TR.lastNote && T.market) trLog('Trade placed with stop and TPs. ⚠️ ' + TR.lastNote, true);
+        return true;
+      }
+      // ➕ Add to position (a new alert on a coin you already hold, same direction). Buys/sells the new part at market, then the WHOLE
+      // position gets the new alert's stop and TP1-3. The new stop goes in first (reduce-only, full size), the old stop and TPs are
+      // cancelled after it, so the position is never without a stop. If the new stop is refused, the part just added is closed again.
+      async function trAddToPosition(T, sym, inf, qty, allQty, parts, side, exit) {
+        await trReq('POST', '/fapi/v1/order', { symbol: sym, side, type: 'MARKET', quantity: qty });
+        const P = (await trReq('GET', '/fapi/v2/positionRisk', { symbol: sym })).find(p => +p.positionAmt !== 0);
+        const total = P ? Math.abs(+P.positionAmt) : allQty;
+        const algo = (price) => ({ algoType: 'CONDITIONAL', symbol: sym, side: exit, workingType: 'MARK_PRICE', triggerPrice: trRound(price, +inf.tick) });
+        let before = []; try { before = await trReq('GET', '/fapi/v1/openAlgoOrders', { symbol: sym }); if (!Array.isArray(before)) before = before.orders || []; } catch (e) {}
+        let stopId = '';
+        try { stopId = String((await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(T.sl), { type: 'STOP_MARKET', quantity: String(total), reduceOnly: 'true' }))).algoId || ''); }
+        catch (e) {
+          try { await trReq('POST', '/fapi/v1/order', { symbol: sym, side: exit, type: 'MARKET', quantity: qty, reduceOnly: 'true' }); } catch (e2) {}
+          trLog('New stop refused (' + e.message + '), so the part just added was closed again. Your old position and its orders are unchanged.', true); showToast('Add failed, nothing changed'); return false;
+        }
+        for (const o of before) { try { await trReq('DELETE', '/fapi/v1/algoOrder', { algoId: o.algoId }); } catch (e) {} } // old stop + TPs
+        let warn = '', tpIds = [];
+        for (const [t, q] of parts) {
+          const lastTp = t === parts[parts.length - 1][0];
+          try { tpIds.push(String((await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(t), { type: 'TAKE_PROFIT_MARKET' }, q && !lastTp ? { quantity: q, reduceOnly: 'true' } : { closePosition: 'true' }))).algoId || '')); }
+          catch (e) { tpIds.push(''); warn += ` TP ${formatPrice(t)} failed: ${e.message}.`; }
+        }
+        trSavePlan(sym, T.isBull, P ? +P.entryPrice : T.px, T.sl, parts.map(x => x[0]), stopId, tpIds);
+        showToast(warn ? 'Added, a TP failed' : 'Added: whole position on the new stop and TPs');
+        await trRefresh(); if (window.tlfPosPoll) window.tlfPosPoll();
+        trLog(`Added ${qty} ${sym}. Now ${total} at avg ${P ? formatPrice(+P.entryPrice) : '?'}, stop ${formatPrice(T.sl)}, TPs ${parts.map(x => formatPrice(x[0])).join(' / ')}.` + warn, !!warn);
         return true;
       }
       trEl('trPlace').addEventListener('click', async () => {
@@ -4406,7 +4455,9 @@
             done.orders.forEach(o => rows.push(['Waiting ' + o.side.toLowerCase() + ' ' + o.type.toLowerCase(), o.origQty + ' @ ' + formatPrice(+o.price)]));
           } else rows.push(['Taken', new Date(done.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })], ['Now', 'no open ' + A.sym + ' position (closed)']);
           $('tsRows').innerHTML = rows.map(r => `<div class="ts-r"><span>${r[0]}</span><b class="${r[2] || ''}">${r[1]}</b></div>`).join('');
-          $('tsWarn').textContent = P ? 'You are already in this trade. A second order is blocked.' : done.orders && done.orders.length ? 'Your entry order for this alert is waiting on Binance. A second order is blocked.' : 'You already took this alert. It can only be placed once.';
+          const canAdd = !!P && (+P.positionAmt > 0) === long && !takenMap()[alertId] && !!TR.key;
+          $('tsAdd').hidden = !canAdd;
+          $('tsWarn').textContent = canAdd ? 'You already hold ' + A.sym + ' in this direction. This is a new alert: you can add to it. The whole position then moves to this alert\'s stop and TPs.' : P ? 'You are already in this trade. A second order is blocked.' : done.orders && done.orders.length ? 'Your entry order for this alert is waiting on Binance. A second order is blocked.' : 'You already took this alert. It can only be placed once.';
           $('tsWarn').hidden = false; $('tsConnect').hidden = true;
           $('tsGo').disabled = false; $('tsGo').textContent = '📊 Open positions'; $('tsGo').className = 'btn view';
         }
@@ -4448,7 +4499,7 @@
           done = pos || orders.length || at ? { pos, orders, at: at || Date.now() } : null;
         }
         function setMode() {
-          const d = !!done;
+          const d = !!done; if (!d) $('tsAdd').hidden = true;
           $('tsAdjBtn').hidden = d; if (d) $('tsAdj').hidden = true;
           if (!d) { $('tsGo').textContent = 'Confirm ' + (long ? 'long' : 'short'); $('tsGo').className = 'btn ' + (long ? 'long' : 'short'); }
         }
@@ -4492,6 +4543,18 @@
           } catch (e) { msg(e.message, true); }
           busy = false; paint();
         });
+        $('tsAdd').addEventListener('click', async () => {
+          if (busy || !done || !done.pos) return;
+          const k = calc();
+          if (!confirm(`Add to your ${A.sym} ${long ? 'long' : 'short'} at market?\nNew part risk ~$${k.risk.toFixed(2)}.\nThe WHOLE position then uses this alert's stop ${formatPrice(A.stop)} and TPs ${tpsSel().map(formatPrice).join(' / ')}.`)) return;
+          busy = true; $('tsAdd').disabled = true; msg('Adding on Binance…');
+          window.__tsMsg = (m, bad) => msg(String(m).replace(/<[^>]+>/g, ''), bad);
+          try {
+            const ok = await trPlaceTrade({ sym: A.sym, isBull: long, sl: A.stop, tps: tpsSel(), market: true, px: A.px, label: 'add ' + A.side + ' ' + A.sym, riskUsd: k.risk, confirmed: true, add: true });
+            if (ok) { markTaken(); msg('✅ Added. The whole position now has this alert\'s stop and take-profits.'); }
+          } catch (e) { msg(e.message, true); }
+          busy = false; $('tsAdd').disabled = false; await checkDone(); setMode(); paint();
+        });
         setInterval(() => { if (!sheet.hidden && !busy) paint('tick'); }, 2000); // keep the market price, PnL and warnings fresh
         setInterval(async () => { if (!sheet.hidden && !busy && done && done.pos && TR.key) { await checkDone(); setMode(); paint(); } }, 5000);
         if (new URLSearchParams(location.search).get('take') === '1') trAuto.then(() => open()); // after login and auto-connect
@@ -4502,7 +4565,15 @@
         const $ = trEl, panel = $('posPanel'), back = $('posBack');
         const chip = document.createElement('button'); chip.id = 'posChip'; chip.hidden = true; chip.type = 'button';
         const host = document.getElementById('chartContainer'); if (host) host.appendChild(chip);
-        let ords = [], algos = [], bal = null, busyPoll = false;
+        let ords = [], algos = [], bal = null, busyPoll = false, amv = { on: false, plans: {} };
+        async function amvLoad() { if (!window.tlfApi || !window.tlfAuth) return; try { const j = await window.tlfApi({ action: 'amvget' }); if (j.ok) { amv = j; $('ppAmv').checked = !!j.on; paint(); } } catch (e) {} }
+        $('ppAmv').addEventListener('change', async () => {
+          const on = $('ppAmv').checked;
+          if (!window.tlfAuth) { $('ppAmv').checked = false; return msg('Log in first: the stop-mover runs on the server for your account.', true); }
+          if (on && !confirm('Let the server move your stops?\n\nAbout once a minute it checks trades you placed with "Take this trade". After TP1 fills it moves the stop to your entry, after TP2 to TP1. It uses the Binance key saved in your account, and it never opens, adds to or closes a trade.')) { $('ppAmv').checked = false; return; }
+          try { const j = await window.tlfApi({ action: 'amvset', on }); if (!j.ok) throw new Error(j.error || 'server error'); msg(on ? '🛡️ Auto-move is on. It follows trades placed from now on.' : 'Auto-move is off. Move your stops yourself.'); amvLoad(); }
+          catch (e) { $('ppAmv').checked = !on; msg('Could not change it: ' + e.message, true); }
+        });
         try { state.posOnChart = localStorage.getItem('tlf.posOnChart') === '1'; } catch (e) { state.posOnChart = false; } // off unless you turn it on
         $('ppShow').addEventListener('change', () => { state.posOnChart = $('ppShow').checked; try { localStorage.setItem('tlf.posOnChart', state.posOnChart ? '1' : '0'); } catch (e) {} paint(); });
         const usd = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
@@ -4546,6 +4617,7 @@
               <div class="pp-grid"><span>Size<b>${Math.abs(c.amt)}</b></span><span>Entry<b>${formatPrice(c.ent)}</b></span><span>Mark<b>${formatPrice(c.mk)}</b></span>
                 <span>Margin<b>${c.im.toFixed(2)}</b></span><span>Liq.<b>${+p.liquidationPrice > 0 ? formatPrice(+p.liquidationPrice) : '--'}</b></span><span>Value<b>${(Math.abs(c.amt) * c.mk).toFixed(2)}</b></span></div>
               <div class="pp-ord">Stop <b class="neg">${sl.join(', ') || 'none ⚠️'}</b> · TP <b class="pos">${tp.join(' / ') || 'none'}</b></div>
+              ${amv.on ? `<div class="pp-ord">🛡️ ${amv.plans[p.symbol] ? (amv.plans[p.symbol].note || (amv.plans[p.symbol].stage ? 'stop moved' : 'auto-move watching: stop moves after TP1')) : 'not placed from an alert here, so auto-move leaves it alone'}</div>` : ''}
               <div class="pp-btns"><button class="btn" data-pp-chart="${p.symbol}">📈 Chart</button><button class="btn close" data-pp-close="${p.symbol}">Close at market</button></div></div>`;
           });
           const waiting = ords.filter(o => !o.reduceOnly && !o.closePosition);
@@ -4584,7 +4656,7 @@
             poll();
           }
         });
-        function open() { panel.hidden = false; back.hidden = false; msg(''); paint(); poll(); }
+        function open() { panel.hidden = false; back.hidden = false; msg(''); paint(); poll(); amvLoad(); }
         function close() { panel.hidden = true; back.hidden = true; }
         window.tlfOpenPositions = open;
         chip.addEventListener('click', e => { e.stopPropagation(); open(); });
