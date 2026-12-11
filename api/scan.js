@@ -62,7 +62,8 @@ const DEFAULTS = { MIN_STOP_PCT, MAX_STOP_PCT, TIME_STOP_BARS, TIME_STOP_GRACE_R
 // Vercel > Storage > add Upstash Redis (sets KV_REST_API_URL / KV_REST_API_TOKEN automatically), then redeploy.
 const { sessionEmail, loadKey } = require('./auth.js');
 const { runStopMover } = require('../lib/stopmove.js');
-const { runAutoTrade } = require('../lib/autotrade.js'); // chart-page accounts: logged-in users may run read-only scans
+const { runAutoTrade } = require('../lib/autotrade.js');
+const { runPriceAlerts } = require('../lib/pricealerts.js'); // chart-page accounts: logged-in users may run read-only scans
 const R_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const R_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 const HAS_REDIS = !!(R_URL && R_TOKEN);
@@ -1803,6 +1804,10 @@ async function handleScan(req, res) {
   if (resultsOnly && authed && !dry && HAS_REDIS && q.stopmover !== '0') { // server stop-mover for app trades (lib/stopmove.js); &stopmover=0 skips it
     try { stopMover = await runStopMover(redis, loadKey); } catch (e) { stopMover = { error: String(e.message || e) }; }
   }
+  let priceAlerts = null;
+  if (resultsOnly && authed && !dry && HAS_REDIS && q.pricealerts !== '0') { // Telegram price alerts set in the chart app (lib/pricealerts.js)
+    try { priceAlerts = await runPriceAlerts(redis, (text) => deliver(text)); } catch (e) { priceAlerts = { error: String(e.message || e) }; }
+  }
   if (resultsOnly) {
     if (!HAS_REDIS) return res.status(200).json({ only: 'results', error: 'needs Redis' });
     const since = Date.now() - barMin * 60000 * 96, syms = new Set();
@@ -1814,7 +1819,7 @@ async function handleScan(req, res) {
         for (const k of r[1] || []) { const p = String(k).split(':'); if (p.length === 4 && +p[3] >= since) syms.add(p[1]); }
       } while (cur !== '0' && ++loops < 50);
     } catch (e) { return res.status(200).json({ only: 'results', interval, error: 'redis: ' + String(e.message || e) }); }
-    if (!syms.size) return res.status(200).json({ only: 'results', interval, coins: [], outcomes: [], stopMover });
+    if (!syms.size) return res.status(200).json({ only: 'results', interval, coins: [], outcomes: [], stopMover, priceAlerts });
     q.pairs = [...syms].slice(0, 100).join(','); q.minvol = '0';
   }
 
@@ -2162,7 +2167,7 @@ async function handleScan(req, res) {
     }
   }
 
-  if (resultsOnly) return res.status(200).json({ only: 'results', interval, coins: ok.map(x => x.sym), outcomes: sent.map(x => `${x.sym} ${x.type}`), dedupe: 'redis', redisErr, errors: errors.slice(0, 20) });
+  if (resultsOnly) return res.status(200).json({ only: 'results', interval, stopMover, priceAlerts, coins: ok.map(x => x.sym), outcomes: sent.map(x => `${x.sym} ${x.type}`), dedupe: 'redis', redisErr, errors: errors.slice(0, 20) });
   res.status(200).json({
     interval, windowMin, scanned: ok.length, listed, top: explicit ? 'custom list' : top, tooNew, timedOut,
     signals: alerts.map(x => `${x.sym} ${x.side}`),

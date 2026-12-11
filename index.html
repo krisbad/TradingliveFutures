@@ -3245,8 +3245,7 @@
           if (lv && (prev.px - lv) * (px - lv) < 0) {
             const msg = `${state.symbol}: price crossed ${n} ${formatPrice(lv)}`;
             showToast(msg);
-            try { if (window.Notification && Notification.permission === 'granted') new Notification('SMC Pro Terminal', { body: msg }); } catch (e) {}
-            try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(); o.connect(a.destination); o.frequency.value = 880; o.start(); o.stop(a.currentTime + 0.15); } catch (e) {}
+            // Dec 11: no beep or system notification for these setup-level crossings any more (only this quiet banner)
           }
         });
         prev.px = px;
@@ -3268,6 +3267,29 @@
         };
       }
       const saveAlerts = () => lsSet(ALERT_KEY, state.alerts);
+      // Dec 11: logged in = alerts live on the server and arrive as a short Telegram message (lib/pricealerts.js, checked every minute).
+      // No sound, vibration or pop-ups in the app then. Logged out = the old in-browser alerts.
+      const paServer = () => !!(window.tlfAuth && window.tlfApi);
+      let paSyncing = false, paMigrated = false;
+      async function paSync() {
+        if (!paServer() || paSyncing) return; paSyncing = true;
+        try {
+          if (!paMigrated) { // move alerts saved in this browser to the server once
+            paMigrated = true; const old = state.alerts.active.slice();
+            for (const a of old) { try { await window.tlfApi({ action: 'paadd', alert: { id: a.id, sym: a.symbol, price: a.price, dir: a.dir, note: a.note } }); } catch (e) {} }
+            if (old.length) { state.alerts.active = []; saveAlerts(); }
+          }
+          const j = await window.tlfApi({ action: 'palist' });
+          if (j.ok) {
+            state.alerts.active = j.active.map(a => ({ id: a.id, symbol: a.sym, price: a.price, dir: a.dir, note: a.note, created: a.created }));
+            state.alerts.hist = j.hist.map(a => ({ id: a.id, symbol: a.sym, price: a.price, dir: a.dir, note: a.note, hit: a.hit, hitPx: a.hitPx }));
+            renderAlerts();
+          }
+        } catch (e) {}
+        paSyncing = false;
+      }
+      setInterval(() => { if (document.visibilityState === 'visible') paSync(); }, 30000);
+      setTimeout(paSync, 3000);
       const lastPx = () => { const c = state.candles[state.candles.length - 1]; return c ? c.close : 0; };
 
       // Pure matching rule (also used by the tests): an 'up' alert fires when price is at or above its level, a 'down' alert at or below.
@@ -3317,6 +3339,7 @@
       }
 
       function checkUserAlerts() {
+        if (paServer()) return; // the server checks them and sends Telegram messages
         if (!state.alerts.active.length) return;
         // Never judge alerts on simulator candles, or on the previous pair's candles while a new pair is still loading
         if (state.simTimer || state.candleSym !== state.symbol || !state.candles.length) return;
@@ -3341,8 +3364,10 @@
         if (Math.abs(price - px) / px < 1e-9) { showToast('That is the current price'); return false; }
         if (state.alerts.active.some(a => a.symbol === state.symbol && Math.abs(a.price - price) / price < 1e-9)) { showToast('You already have an alert at ' + formatPrice(price)); return false; }
         if (state.alerts.active.length >= 50) { showToast('Alert limit reached (50). Delete some first'); return false; }
-        state.alerts.active.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), symbol: state.symbol, price, dir: price > px ? 'up' : 'down', created: Date.now(), note: String(note || '').slice(0, 40) });
-        saveAlerts(); renderAlerts();
+        const na = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), symbol: state.symbol, price, dir: price > px ? 'up' : 'down', created: Date.now(), note: String(note || '').slice(0, 40) };
+        state.alerts.active.push(na);
+        if (paServer()) { renderAlerts(); window.tlfApi({ action: 'paadd', alert: { id: na.id, sym: na.symbol, price: na.price, dir: na.dir, note: na.note, spot: state.source === 'spot' } }).then(j => { if (!j.ok) showToast('Alert not saved: ' + (j.error || 'server error')); paSync(); }, () => showToast('Alert not saved: no connection')); }
+        else { saveAlerts(); renderAlerts(); }
         showToast(`Alert set: ${state.symbol} ${price > px ? 'above' : 'below'} ${formatPrice(price)}`);
         return true;
       }
@@ -3361,9 +3386,12 @@
         document.getElementById('alertList').innerHTML = sorted.length ? sorted.map(a => row(a, false)).join('') : '<div style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">No active alerts</div>';
         document.getElementById('alertHist').innerHTML = A.hist.length ? A.hist.slice(0, 8).map(a => row(a, true)).join('') : '<div style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">Nothing triggered yet</div>';
         document.getElementById('alertList').querySelectorAll('[data-adel]').forEach(b => b.addEventListener('click', () => {
-          state.alerts.active = state.alerts.active.filter(a => a.id !== b.getAttribute('data-adel')); saveAlerts(); renderAlerts();
+          const id = b.getAttribute('data-adel'); state.alerts.active = state.alerts.active.filter(a => a.id !== id); renderAlerts();
+          if (paServer()) window.tlfApi({ action: 'padel', id }).then(paSync, () => {}); else saveAlerts();
         }));
         const ns = document.getElementById('alertNotifState');
+        document.getElementById('alertNotifBtn').hidden = paServer(); document.getElementById('alertTestBtn').hidden = paServer();
+        if (paServer()) { ns.textContent = '📨 Alerts go to your Telegram (checked about every minute, even with this app closed). No sound here.'; previewAlertDir(); return; }
         const perm = window.Notification ? Notification.permission : 'unsupported';
         ns.textContent = perm === 'granted' ? 'Notifications: on' : perm === 'denied' ? 'Notifications are blocked in the browser settings for this site. Sound, vibration and the on-screen banner still work.' : perm === 'unsupported' ? 'This browser has no notification support. Sound, vibration and the banner still work.' : 'Notifications: off. Tap Enable to allow them.';
         previewAlertDir();
@@ -3405,7 +3433,7 @@
         p = parseFloat(formatPrice(p).replace(/,/g, '')) || p;
         addAlert(p, note);
       }));
-      document.getElementById('alertClearHist').addEventListener('click', () => { state.alerts.hist = []; saveAlerts(); renderAlerts(); });
+      document.getElementById('alertClearHist').addEventListener('click', () => { state.alerts.hist = []; renderAlerts(); if (paServer()) window.tlfApi({ action: 'pahistclear' }); else saveAlerts(); });
       document.getElementById('alertNotifBtn').addEventListener('click', async () => {
         try {
           if (!window.Notification) { showToast('Notifications are not supported here'); return; }

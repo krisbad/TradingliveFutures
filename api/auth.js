@@ -165,6 +165,26 @@ module.exports = async function handler(req, res) {
       const plans = {}; for (let i = 0; i < (raw || []).length; i += 2) { try { const p = JSON.parse(raw[i + 1]); plans[raw[i]] = { stage: p.stage || 0, note: p.note || '' }; } catch (e) {} }
       return res.status(200).json({ ok: true, on: !!on, plans });
     }
+    // Telegram price alerts (lib/pricealerts.js): kept on the server, checked every minute
+    if (action === 'palist') {
+      const [raw, hist] = await redis([['HGETALL', 'pa:' + email], ['LRANGE', 'pa:hist:' + email, '0', '19']]);
+      const active = []; for (let i = 0; i < (raw || []).length; i += 2) { try { active.push(Object.assign({ id: raw[i] }, JSON.parse(raw[i + 1]))); } catch (e) {} }
+      return res.status(200).json({ ok: true, active, hist: (hist || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean) });
+    }
+    if (action === 'paadd') {
+      const a = body.alert || {}, sym = String(a.sym || '').toUpperCase(), price = +a.price;
+      if (!/^[A-Z0-9]{2,30}$/.test(sym) || !(price > 0) || !['up', 'down'].includes(a.dir)) return res.status(400).json({ error: 'Bad alert.' });
+      const [n] = await redis([['HLEN', 'pa:' + email]]);
+      if (n >= 50) return res.status(400).json({ error: 'Alert limit reached (50). Delete some first.' });
+      const id = String(a.id || crypto.randomBytes(6).toString('hex')).replace(/[^a-z0-9]/gi, '').slice(0, 20) || crypto.randomBytes(6).toString('hex');
+      await redis([['HSET', 'pa:' + email, id, JSON.stringify({ sym, price, dir: a.dir, note: String(a.note || '').slice(0, 40), created: Date.now(), spot: a.spot ? 1 : 0 })], ['SADD', 'pa:users', email]]);
+      return res.status(200).json({ ok: true, id });
+    }
+    if (action === 'padel') {
+      await redis([['HDEL', 'pa:' + email, String(body.id || '')]]);
+      return res.status(200).json({ ok: true });
+    }
+    if (action === 'pahistclear') { await redis([['DEL', 'pa:hist:' + email]]); return res.status(200).json({ ok: true }); }
     // automatic entries (lib/autotrade.js), testnet only
     if (action === 'autset') {
       const cmds = [[body.on ? 'SADD' : 'SREM', 'aut:on', email]];
