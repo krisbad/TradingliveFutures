@@ -717,6 +717,7 @@
     .pp-ord{margin-top:8px;font-size:12px;color:#9ba7bd;line-height:1.6}.pp-ord b{font-family:var(--font-mono);font-weight:600}
     .pp-btns{display:flex;gap:6px;margin-top:10px}.pp-btns .btn{flex:1;height:36px;font:600 13px var(--font-sans);border-radius:8px}
     .pp-btns .close{background:rgba(242,54,69,.15);border-color:rgba(242,54,69,.4);color:#ff6b78}
+    .pp-show{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0;font-size:13px;color:#e8ecf4;cursor:pointer}.pp-show input{width:18px;height:18px;accent-color:#2962ff}.pp-show small{color:#6b7280;font-size:11px;width:100%;padding-left:26px;margin-top:-4px}
     .pp-empty{color:#6b7280;font-size:13px;padding:14px 2px}
     .pp-sec{font-size:11px;color:#9ba7bd;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
     #posChip{position:absolute;right:calc(var(--axisw, 56px) + 8px);top:8px;z-index:29;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(19,23,34,.94);border:1px solid #2a2e39;color:#e8ecf4;font:600 12px var(--font-mono);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
@@ -888,6 +889,7 @@
   <div id="posBack" hidden></div>
   <section id="posPanel" hidden role="dialog" aria-modal="true" aria-label="Positions and PnL">
     <div class="pp-head"><b>📊 Positions &amp; PnL</b><span id="ppNet" style="font-size:11px;color:#9ba7bd"></span><button id="ppClose" class="btn" aria-label="Close">✕</button></div>
+    <label class="pp-show"><input type="checkbox" id="ppShow"> Show my positions on the chart <small>(entry line with PnL, SL, TP, LIQ and the 📊 chip)</small></label>
     <div class="pp-tot"><span>Unrealized PnL<br><small id="ppBal"></small></span><b id="ppTotal">--</b></div>
     <div id="ppList"></div>
     <div id="ppMsg" class="ts-msg" hidden></div>
@@ -2636,7 +2638,7 @@
             const bl = snap(x - bw / 2), br = Math.max(bl + 1 / S, snap(x + bw / 2)), bwS = br - bl;
             const ww = Math.max(1, Math.round((bw >= 6 ? 1.4 : 1.2) * S)) / S, wx = snap((bl + br) / 2 - ww / 2);
             const top = snap(Math.min(yO, yC)), bodyH = Math.max(snap(Math.max(yO, yC)) - top, Math.max(1.5, ww));
-            const hollow = bw >= 6 && (st === 'outline' || (st === 'hollow' && isBull)); // thin candles are always filled so they stay visible
+            const hollow = st === 'outline' || (st === 'hollow' && isBull); // hollow stays hollow at every zoom (your choice in chart settings)
             if (hollow) { // wick only above and below the body so the inside stays empty
               if (yH < top) ctx.fillRect(wx, yH, ww, top - yH);
               if (yL > top + bodyH) ctx.fillRect(wx, top + bodyH, ww, yL - top - bodyH);
@@ -2735,7 +2737,7 @@
           }
         }
         // live Binance position on this coin (like Binance): entry line with running PnL, liquidation, stop and TP orders
-        (state.livePos || []).filter(p => p.symbol === state.symbol).forEach(P => {
+        (state.posOnChart ? state.livePos || [] : []).filter(p => p.symbol === state.symbol).forEach(P => {
           const amt = +P.positionAmt, ent = +P.entryPrice, mk = candles[candles.length - 1].close, pnl = amt * (mk - ent);
           const lev = +P.leverage || 1, im = Math.abs(amt) * ent / lev, roi = im > 0 ? pnl / im * 100 : 0;
           const tag = (price, txt, col, dash, bg) => {
@@ -4306,7 +4308,13 @@
         else parts = [[tps[0], null]];
         const net = trEl('trNet').value === 'live' ? 'LIVE (REAL MONEY)' : 'TESTNET';
         if (!T.confirmed && !confirm(`${net}  ${T.label || ''}\n${side} ${qty} ${sym} ${T.market ? 'MARKET (~' + formatPrice(px) + ')' : 'LIMIT @ ' + formatPrice(px)}\n${lev}x isolated, margin ~${margin.toFixed(2)} USDT\nStop ${formatPrice(T.sl)}\n${parts.map((x, i) => 'TP' + (i + 1) + ' ' + formatPrice(x[0]) + (x[1] ? ' (' + x[1] + ')' : ' (all)')).join('\n')}\nRisk ~${riskUsd.toFixed(2)} USDT (${(riskUsd / g.wallet * 100).toFixed(1)}% of ${g.wallet.toFixed(2)})\n\nPlace this trade?`)) return false;
-        try { await trReq('POST', '/fapi/v1/marginType', { symbol: sym, marginType: 'ISOLATED' }); } catch (e) { /* already isolated */ }
+        TR.lastNote = '';
+        try { await trReq('POST', '/fapi/v1/marginType', { symbol: sym, marginType: 'ISOLATED' }); }
+        catch (e) { // -4046 = already isolated; anything else means Binance kept CROSS margin, so say so
+          if (!/4046/.test(e.message)) TR.lastNote = /4168|Multi-Assets/i.test(e.message)
+            ? 'Binance kept CROSS margin because your account is in Multi-Assets mode. In the Binance app: Futures → ⋯ → Preferences → Asset mode → Single-Asset, then new trades will be isolated.'
+            : 'Binance kept CROSS margin (' + e.message + ').';
+        }
         await trReq('POST', '/fapi/v1/leverage', { symbol: sym, leverage: Math.min(TR_LIM.maxLev, coinMax, lev) });
         const o = { symbol: sym, side, type: T.market ? 'MARKET' : 'LIMIT', quantity: qty };
         if (!T.market) { o.price = trRound(px, +inf.tick); o.timeInForce = 'GTC'; }
@@ -4323,14 +4331,16 @@
         }
         let warn = '';
         for (const [t, q] of parts) {
-          try { await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(t), { type: 'TAKE_PROFIT_MARKET' }, q ? { quantity: q, reduceOnly: 'true' } : { closePosition: 'true' })); }
+          const lastTp = parts.length > 1 && t === parts[parts.length - 1][0]; // the last TP closes whatever is left, so Binance lists it as the Position TP
+          try { await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(t), { type: 'TAKE_PROFIT_MARKET' }, q && !lastTp ? { quantity: q, reduceOnly: 'true' } : { closePosition: 'true' })); }
           catch (e) { warn += ` TP ${formatPrice(t)} failed: ${e.message}.`; }
         }
         showToast(warn ? 'Order placed, a TP failed' : (T.market ? 'Trade placed with stop and TPs' : 'Limit entry placed, stop and TPs set'));
-        if (!T.market && !warn) setTimeout(() => trLog(`Limit ${side} ${qty} ${sym} @ ${formatPrice(px)} is waiting. Stop and TP1-3 are already set on Binance. If it never fills, tap Close position to cancel everything.`), 1500);
+        if (!T.market && !warn) setTimeout(() => trLog(`Limit ${side} ${qty} ${sym} @ ${formatPrice(px)} is waiting. Stop and TP1-3 are already set on Binance. If it never fills, cancel it in 📊 Positions.` + (TR.lastNote ? ' ⚠️ ' + TR.lastNote : ''), !!TR.lastNote), 1500);
         await trRefresh();
         if (window.tlfPosPoll) window.tlfPosPoll();
         if (warn) trLog('Entry and stop placed.' + warn + ' Set the missing TP in Binance.', true);
+        else if (TR.lastNote && T.market) trLog('Trade placed with stop and TPs. ⚠️ ' + TR.lastNote, true);
         return true;
       }
       trEl('trPlace').addEventListener('click', async () => {
@@ -4478,7 +4488,7 @@
           window.__tsMsg = (m, bad) => msg(String(m).replace(/<[^>]+>/g, ''), bad);
           try {
             const ok = await trPlaceTrade({ sym: A.sym, isBull: long, sl: A.stop, tps: tpsSel(), market: $('tsType').value === 'MARKET', px: A.px, label: 'alert ' + A.side + ' ' + A.sym, riskUsd: k.risk, lev: k.lev, confirmed: true });
-            if (ok) { markTaken(); msg('✅ Done: entry, stop and take-profits are on Binance.'); await checkDone(); setMode(); }
+            if (ok) { markTaken(); msg('✅ Done: entry, stop and take-profits are on Binance.' + (TR.lastNote ? ' ⚠️ ' + TR.lastNote : ''), !!TR.lastNote); await checkDone(); setMode(); }
           } catch (e) { msg(e.message, true); }
           busy = false; paint();
         });
@@ -4493,6 +4503,8 @@
         const chip = document.createElement('button'); chip.id = 'posChip'; chip.hidden = true; chip.type = 'button';
         const host = document.getElementById('chartContainer'); if (host) host.appendChild(chip);
         let ords = [], algos = [], bal = null, busyPoll = false;
+        try { state.posOnChart = localStorage.getItem('tlf.posOnChart') === '1'; } catch (e) { state.posOnChart = false; } // off unless you turn it on
+        $('ppShow').addEventListener('change', () => { state.posOnChart = $('ppShow').checked; try { localStorage.setItem('tlf.posOnChart', state.posOnChart ? '1' : '0'); } catch (e) {} paint(); });
         const usd = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
         const markOf = P => P.symbol === state.symbol && state.candles && state.candles.length ? state.candles[state.candles.length - 1].close : +P.markPrice;
         const calc = P => { const amt = +P.positionAmt, ent = +P.entryPrice, mk = markOf(P), pnl = amt * (mk - ent), lev = +P.leverage || 1, im = Math.abs(amt) * ent / lev; return { amt, ent, mk, pnl, lev, im, roi: im > 0 ? pnl / im * 100 : 0 }; };
@@ -4516,7 +4528,8 @@
         function paint() {
           const P = state.livePos || [];
           let tot = 0; P.forEach(p => { tot += calc(p).pnl; });
-          chip.hidden = !P.length;
+          chip.hidden = !P.length || !state.posOnChart;
+          $('ppShow').checked = !!state.posOnChart;
           if (P.length) { chip.innerHTML = '📊 ' + P.length + ' open · <span class="' + (tot >= 0 ? 'pos' : 'neg') + '">' + usd(tot) + ' USDT</span>'; }
           if (panel.hidden) return;
           $('ppNet').textContent = TR.key ? ($('trNet').value === 'live' ? 'LIVE' : 'TESTNET') : '';
@@ -4528,7 +4541,7 @@
             const c = calc(p), my = algos.filter(o => o.symbol === p.symbol);
             const sl = my.filter(o => /STOP/.test(o.orderType || o.type || '') && !/TAKE/.test(o.orderType || o.type || '')).map(o => formatPrice(+(o.triggerPrice || o.stopPrice)));
             const tp = my.filter(o => /TAKE_PROFIT/.test(o.orderType || o.type || '')).map(o => +(o.triggerPrice || o.stopPrice)).sort((x, y) => Math.abs(x - c.ent) - Math.abs(y - c.ent)).map(formatPrice); // TP1 first
-            h += `<div class="pp-card"><div class="pp-top">${p.symbol}<span class="tag ${c.amt > 0 ? 'l' : 's'}">${c.amt > 0 ? 'Long' : 'Short'} ${c.lev}x</span><span style="font:500 11px var(--font-sans);color:#9ba7bd">${p.marginType === 'cross' ? 'Cross' : 'Isolated'}</span></div>
+            h += `<div class="pp-card"><div class="pp-top">${p.symbol}<span class="tag ${c.amt > 0 ? 'l' : 's'}">${c.amt > 0 ? 'Long' : 'Short'} ${c.lev}x</span><span style="font:500 11px var(--font-sans);color:${p.marginType === 'cross' ? '#fbbf24' : '#9ba7bd'}">${p.marginType === 'cross' ? 'Cross ⚠️' : 'Isolated'}</span></div>
               <div class="pp-pnl"><b class="${c.pnl >= 0 ? 'pos' : 'neg'}">${usd(c.pnl)} USDT</b><span class="${c.roi >= 0 ? 'pos' : 'neg'}">${c.roi >= 0 ? '+' : ''}${c.roi.toFixed(2)}%</span></div>
               <div class="pp-grid"><span>Size<b>${Math.abs(c.amt)}</b></span><span>Entry<b>${formatPrice(c.ent)}</b></span><span>Mark<b>${formatPrice(c.mk)}</b></span>
                 <span>Margin<b>${c.im.toFixed(2)}</b></span><span>Liq.<b>${+p.liquidationPrice > 0 ? formatPrice(+p.liquidationPrice) : '--'}</b></span><span>Value<b>${(Math.abs(c.amt) * c.mk).toFixed(2)}</b></span></div>
