@@ -55,6 +55,8 @@ let CARD_LEV = 25, CARD_RISK = 1, CARD_USD = 1; // CARD_USD: dollars risked per 
 // // entry-card leverage (&lev= / env LEVERAGE, default 25x) and risk per trade in % of balance (&risk= / env RISK_PCT, default 1%)
 const MMR_PCT = 0.5;               // maintenance margin used for the approximate liquidation price (Binance USD-M small positions: about 0.4-1%)
 let FORMING_TP = true;     // default ON (&formtp=0 turns it off): a TP touched inside the still-forming candle posts its result card at once (card timing only: the trade stays OPEN and is scored when the candle closes, exactly as before)
+let TP_SEEN = new Set();  // Dec 12: "<sym>:<closeTime>:<level>" for every TP result card really posted (Redis hash tpf:<interval>). A posted TP card
+                          // means that TP came FIRST, so a candle that later also hits the original stop is scored TP -> breakeven, not -1R (TRUST Dec 12)
 let FORMING_STOP = true;   // a wick through the stop inside the still-forming candle counts as a stop (matches a real exchange stop). &formstop=0 = old behaviour
 let MAX_SAME_SIDE = 2;      // max open + newly sent trades on the SAME side at once; altcoins move together (&maxside=<n>, 0 = off)
 const DEFAULTS = { MIN_STOP_PCT, MAX_STOP_PCT, TIME_STOP_BARS, TIME_STOP_GRACE_R, TIME_STOP_EXT, ADX_MIN, ADX_DIR, ADX_RISING, DI_SIGNAL, DI_ADX_MIN, STOP_MOVE, COOLDOWN_H, BTC_BOUNCE_PCT, BTC_BOUNCE_BARS, BTC_GREEN_ATR, BTC_VOL_X, MAX_SAME_SIDE };   // every request starts from these (a warm instance used to keep the last &minstop= etc.)
@@ -1273,7 +1275,18 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
           break;
         }
       }
-      // conservative: if one candle touches both the stop and a target, the stop counts first
+      // conservative: if one candle touches both the stop and a target, the stop counts first,
+      // UNLESS the TP card for this trade was already posted (we saw the TP first): then TP -> stop moved -> the moved stop is checked on this candle
+      if (STOP_MOVE > 0 && tp < 2 && (long ? l[j] <= curStop : h[j] >= curStop)) {
+        let seenLv = 0;
+        tps.forEach((lv, m) => { if (m < 2 && m + 1 > tp && (long ? h[j] >= lv : l[j] <= lv) && TP_SEEN.has(`${sym}:${t.closeTime}:${m + 1}`)) seenLv = m + 1; });
+        if (seenLv > tp) {
+          for (let m = tp + 1; m <= seenLv; m++) t.events.push({ type: 'TP' + m, time: ct[j], price: tps[m - 1], r: m, idx: j, seenFirst: true });
+          if (t.j1 === undefined) t.j1 = j;
+          tp = seenLv;
+          const ns = STOP_MOVE === 1 && tp >= 2 ? t.tp1 : t.entry; if (long ? ns > curStop : ns < curStop) curStop = ns;
+        }
+      }
       if (long ? l[j] <= curStop : h[j] >= curStop) {
         const rr = (long ? curStop - t.entry : t.entry - curStop) / t.risk; // -1 original stop, 0 breakeven stop, +1 stop at TP1
         t.events.push({ type: 'SL', time: ct[j], price: curStop, r: +rr.toFixed(2), idx: j, ...(tsProt && tp === 0 ? { tsp: true } : {}) });
@@ -1301,6 +1314,16 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
           break;
         }
         if (STOP_MOVE > 0) { const ns = STOP_MOVE === 1 && tp >= 2 ? t.tp1 : t.entry; if (long ? ns > curStop : ns < curStop) curStop = ns; } // only ever tighten (a time-stop lock at +0.3R must not drop back to entry); from the NEXT candle on (a candle that touches a target and the new stop counts the stop)
+      }
+    }
+    if (STOP_MOVE > 0 && t.status === 'OPEN' && tp < 2 && Number.isFinite(fHi) && Number.isFinite(fLo)) { // TP card already posted for the forming candle: that TP came first, move the stop before the stop check
+      let seenLv = 0;
+      tps.forEach((lv, m) => { if (m < 2 && m + 1 > tp && (long ? fHi >= lv : fLo <= lv) && TP_SEEN.has(`${sym}:${t.closeTime}:${m + 1}`)) seenLv = m + 1; });
+      if (seenLv > tp && (long ? fLo <= curStop : fHi >= curStop)) { // only needed when the forming candle ALSO reached the old stop
+        for (let m = tp + 1; m <= seenLv; m++) t.events.push({ type: 'TP' + m, time: Date.now(), price: tps[m - 1], r: m, idx: n, seenFirst: true });
+        if (t.j1 === undefined) t.j1 = n;
+        tp = seenLv;
+        const ns = STOP_MOVE === 1 && tp >= 2 ? t.tp1 : t.entry; if (long ? ns > curStop : ns < curStop) curStop = ns;
       }
     }
     if (FORMING_STOP && t.status === 'OPEN' && Number.isFinite(fHi) && Number.isFinite(fLo) && (long ? fLo <= curStop : fHi >= curStop)) {
@@ -2025,6 +2048,16 @@ async function handleScan(req, res) {
 
   const mood = (!resultsOnly && interval === (process.env.MOOD_INTERVAL || '15m') && q.mood !== '0') ? await marketMood(btcMom, interval, dry) : null;   // market mood alert: once per 15m cycle, only on change (&mood=0 off)
 
+  // TP cards already posted (see TP_SEEN): load once per run, drop entries older than 4 days
+  TP_SEEN = new Set();
+  if (HAS_REDIS) {
+    try {
+      const raw = (await redis([['HKEYS', 'tpf:' + interval]]))[0] || [], old = [];
+      for (const f of raw) { const ctf = +f.split(':')[1]; if (Date.now() - ctf > 4 * 86400000) old.push(f); else TP_SEEN.add(f); }
+      if (old.length) await redis([['HDEL', 'tpf:' + interval, ...old.slice(0, 500)]]);
+    } catch (e) {}
+  }
+
   // ---------- fetch + analyse with limited concurrency ----------
   const deadline = Date.now() + TIME_BUDGET_MS;
   const results = [], shadowResults = [];
@@ -2326,6 +2359,7 @@ async function handleScan(req, res) {
         const { tree, caption } = outcomeCard(t, e, r.ohlc, r.n, interval, lev, useTrend);
         const d = await deliver(caption, await renderPng(tree), replyTo);
         if (!d.ok) { try { await redis([['DEL', key]]); } catch (er) {} }
+        else if (/^TP[12]$/.test(e.type)) { try { await redis([['HSET', 'tpf:' + interval, `${t.sym}:${t.closeTime}:${e.type.slice(2)}`, String(Date.now())]]); } catch (er) {} } // this TP came first (TP_SEEN)
         sent.push({ sym: t.sym, type: e.type, via: d.via });
       } else {
         nOut++;
