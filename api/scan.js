@@ -2053,14 +2053,17 @@ async function handleScan(req, res) {
   // the market mood and the learning/model rebuild (the normal Scan job still does those and logs the finished trades).
   // Use the SAME URL as the Scan job (same interval and rule switches, so trades replay the same) and add &only=results.
   // Stops are caught inside the still-forming candle; TPs still count when the candle closes, as in the normal scan.
+  // Dec 12 (owner: "auto trade is lagging my alerts"): the Binance work (stop-mover, auto-trade, BTC-warning exits) no longer runs
+  // BEFORE the Telegram sends. Each job starts as a background promise in bg{} and runs alongside the sends; every response waits
+  // for them (res.json below), and the JSON field of the same name gets the job's result.
+  const bg = {};
+  { const _json = res.json.bind(res);
+    res.json = body => Promise.all(Object.entries(bg).map(async ([k, p]) => { const v = await p; if (body && typeof body === 'object' && k in body) body[k] = v; })).then(() => _json(body)); }
+  const bgRun = (name, fn) => { bg[name] = Promise.resolve().then(fn).catch(e => ({ error: String(e.message || e) })); };
   let stopMover = null;
-  if (resultsOnly && authed && !dry && HAS_REDIS && q.stopmover !== '0') { // server stop-mover for app trades (lib/stopmove.js); &stopmover=0 skips it
-    try { stopMover = await runStopMover(redis, loadKey); } catch (e) { stopMover = { error: String(e.message || e) }; }
-  }
+  if (resultsOnly && authed && !dry && HAS_REDIS && q.stopmover !== '0') bgRun('stopMover', () => runStopMover(redis, loadKey)); // server stop-mover for app trades (lib/stopmove.js); &stopmover=0 skips it
   let priceAlerts = null;
-  if (resultsOnly && authed && !dry && HAS_REDIS && q.pricealerts !== '0') { // Telegram price alerts set in the chart app (lib/pricealerts.js)
-    try { priceAlerts = await runPriceAlerts(redis, (text) => deliver(text)); } catch (e) { priceAlerts = { error: String(e.message || e) }; }
-  }
+  if (resultsOnly && authed && !dry && HAS_REDIS && q.pricealerts !== '0') bgRun('priceAlerts', () => runPriceAlerts(redis, (text) => deliver(text))); // Telegram price alerts set in the chart app (lib/pricealerts.js)
   if (resultsOnly) {
     if (!HAS_REDIS) return res.status(200).json({ only: 'results', error: 'needs Redis' });
     const since = Date.now() - barMin * 60000 * 96, syms = new Set();
@@ -2332,7 +2335,7 @@ async function handleScan(req, res) {
   if (authed && !dry && HAS_REDIS && interval === (process.env.AUTO_TRADE_IV || '15m') && q.bwclose !== '0') {
     const barMsNow = barMin * 60000, warn = [];
     for (const t of trades) for (const e of t.events) if (e.bw && now - e.time < 2 * barMsNow) warn.push({ sym: t.sym, side: t.side, time: e.time, btcRet: e.btcRet, entryTime: t.closeTime });
-    if (warn.length) { try { btcWarnClose = await closeOnBtcWarn(redis, loadKey, warn); } catch (e) { btcWarnClose = { error: String(e.message || e) }; } }
+    if (warn.length) bgRun('btcWarnClose', () => closeOnBtcWarn(redis, loadKey, warn));
   }
 
   // ---------- backtest stats over the loaded candles ----------
@@ -2407,6 +2410,8 @@ async function handleScan(req, res) {
       }
       await sleep(SEND_GAP_MS);
     }
+    // auto-trade starts right after the entry alerts and runs alongside the remaining sends (skipped-by-model cards, TP/stop cards)
+    if (autoQueue.length && HAS_REDIS && q.autotrade !== '0') bgRun('autoTrade', () => runAutoTrade(redis, loadKey, autoQueue));
     // model-skipped setups: post the card labelled "skipped by model" so you can still watch them. Own Redis key (sk:), so they are NOT counted as sent
     // trades: no TP/stop result cards, no exposure-cap slot, not in the daily report. Without Redis they are not posted (no way to stop repeats).
     if (HAS_REDIS && modelSkips.length) {
@@ -2424,7 +2429,6 @@ async function handleScan(req, res) {
         await sleep(SEND_GAP_MS);
       }
     }
-    if (autoQueue.length && HAS_REDIS && q.autotrade !== '0') { try { autoTrade = await runAutoTrade(redis, loadKey, autoQueue); } catch (e) { autoTrade = { error: String(e.message || e) }; } }
     let nOut = 0;
     for (const { t, e, replyTo } of outAlerts) {
       if (nOut >= maxOut) break;
