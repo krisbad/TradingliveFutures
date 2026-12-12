@@ -40,18 +40,64 @@ const COOKIE = (t, age) => `tl_s=${t}; Path=/; HttpOnly; Secure; SameSite=Lax; M
 function reqToken(req) { return cookieToken(req) || String(req.headers['x-session'] || ''); }
 
 // ---- Binance key encryption: AES-256-GCM, key = HKDF(server secret, per-user info). The secret never leaves the server.
-const ENC_IKM = process.env.TRADE_KEY_SECRET || process.env.CRON_SECRET || R_TOKEN || '';
-const encKey = email => Buffer.from(crypto.hkdfSync('sha256', ENC_IKM, 'tlf-bkey-v1', 'user:' + email, 32));
+// Dec 12: keys are sealed ONLY with TRADE_KEY_SECRET (its own Vercel env var). Keys saved before it was set were sealed with
+// CRON_SECRET or the Redis token; they are still opened with that old secret and re-sealed with TRADE_KEY_SECRET the first
+// time they are used, so nothing has to be reconnected.
+const DED_IKM = process.env.TRADE_KEY_SECRET || '';
+const OLD_IKMS = [process.env.CRON_SECRET, R_TOKEN].filter(Boolean);
+const ENC_IKM = DED_IKM || OLD_IKMS[0] || '';
+const encKey = (email, ikm) => Buffer.from(crypto.hkdfSync('sha256', ikm, 'tlf-bkey-v1', 'user:' + email, 32));
 function seal(email, obj) {
-  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', encKey(email), iv);
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', encKey(email, ENC_IKM), iv);
   const ct = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
-  return JSON.stringify({ v: 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') });
+  return JSON.stringify({ v: DED_IKM ? 2 : 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') });
 }
-function open(email, blob) {
-  const b = JSON.parse(blob), d = crypto.createDecipheriv('aes-256-gcm', encKey(email), Buffer.from(b.iv, 'base64'));
+function openWith(email, b, ikm) {
+  const d = crypto.createDecipheriv('aes-256-gcm', encKey(email, ikm), Buffer.from(b.iv, 'base64'));
   d.setAuthTag(Buffer.from(b.tag, 'base64'));
   return JSON.parse(Buffer.concat([d.update(Buffer.from(b.ct, 'base64')), d.final()]).toString('utf8'));
 }
+// returns { k, legacy } ; legacy = opened with an old secret (re-seal it)
+function openBlob(email, blob) {
+  const b = JSON.parse(blob);
+  const tries = b.v === 2 ? [DED_IKM] : [DED_IKM, ...OLD_IKMS];
+  let last;
+  for (const ikm of tries.filter(Boolean)) { try { return { k: openWith(email, b, ikm), legacy: !!DED_IKM && ikm !== DED_IKM }; } catch (e) { last = e; } }
+  throw last || new Error('no key secret');
+}
+async function getKey(email) {
+  const [blob] = await redis([['GET', 'bkey:' + email]]);
+  if (!blob) return null;
+  const { k, legacy } = openBlob(email, blob);
+  if (legacy) { try { await redis([['SET', 'bkey:' + email, seal(email, k)]]); } catch (e) {} } // move it to TRADE_KEY_SECRET
+  return k;
+}
+
+// ---- Dec 12: Binance calls from the app are signed HERE, so the secret never goes to the browser.
+// Only these USD-M futures endpoints are allowed (no wallet, transfer or withdraw endpoints exist on this list).
+const BX_PATHS = new Set(['/fapi/v1/algoOpenOrders', '/fapi/v1/algoOrder', '/fapi/v1/allOpenOrders', '/fapi/v1/openAlgoOrders', '/fapi/v1/openOrders',
+  '/fapi/v1/order', '/fapi/v1/income', '/fapi/v1/leverage', '/fapi/v1/leverageBracket', '/fapi/v1/marginType', '/fapi/v1/userTrades',
+  '/fapi/v2/balance', '/fapi/v2/positionRisk', '/fapi/v3/positionRisk', '/fapi/v2/account']);
+const bxOff = {}; // server-time offset per network, kept on a warm instance
+async function bxCall(k, method, path, params) {
+  const base = k.net === 'test' ? 'https://testnet.binancefuture.com' : 'https://fapi.binance.com';
+  if (bxOff[base] === undefined) { try { const t = await (await fetch(base + '/fapi/v1/time')).json(); bxOff[base] = t.serverTime - Date.now(); } catch (e) { bxOff[base] = 0; } }
+  const p = {};
+  Object.keys(params || {}).forEach(x => { if (/^[A-Za-z]{1,40}$/.test(x) && x !== 'timestamp' && x !== 'signature' && x !== 'recvWindow') p[x] = String(params[x]).slice(0, 200); });
+  p.timestamp = Date.now() + bxOff[base]; p.recvWindow = 5000;
+  let qs = Object.keys(p).map(x => `${x}=${encodeURIComponent(p[x])}`).join('&');
+  qs += '&signature=' + crypto.createHmac('sha256', k.secret).update(qs).digest('hex');
+  const r = await fetch(base + path + '?' + qs, { method, headers: { 'X-MBX-APIKEY': k.key } });
+  const j = await r.json().catch(() => ({}));
+  if (j && j.code === -1021) delete bxOff[base]; // clock drift: resync next call
+  return { status: r.status, body: j };
+}
+
+// Dec 12: new accounts only for emails in ALLOWED_EMAILS (comma list in Vercel env), or for anyone if OPEN_SIGNUP=1.
+// Existing accounts keep working. If ALLOWED_EMAILS is set, ONLY those emails can log in at all.
+const ALLOWED = String(process.env.ALLOWED_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
+const signupAllowed = email => ALLOWED.length ? ALLOWED.includes(email) : process.env.OPEN_SIGNUP === '1';
+const loginAllowed = email => !ALLOWED.length || ALLOWED.includes(email);
 
 async function sessionEmail(req) {
   const t = reqToken(req);
@@ -99,6 +145,7 @@ module.exports = async function handler(req, res) {
       if (await limited('rl:ip:' + ip, 30, 900)) return res.status(429).json({ error: 'Too many tries. Wait 15 minutes and try again.' });
 
       if (action === 'signup') {
+        if (!signupAllowed(email)) return res.status(403).json({ error: 'New accounts are closed. Ask the owner to add your email.' });
         if (await limited('rl:signup:' + ip, 5, 3600)) return res.status(429).json({ error: 'Too many new accounts from this network. Try again in an hour.' });
         const salt = crypto.randomBytes(16).toString('hex');
         const hash = (await scrypt(pw, salt)).toString('hex');
@@ -109,6 +156,7 @@ module.exports = async function handler(req, res) {
         return res.status(200).json({ ok: true, email });
       }
 
+      if (!loginAllowed(email)) return res.status(401).json({ error: 'Wrong email or password.' });
       if (await limited('rl:login:' + email, 10, 900)) return res.status(429).json({ error: 'Too many wrong passwords for this account. Wait 15 minutes.' });
       const [acct] = await redis([['HGETALL', 'acct:' + email]]);
       const a = {};
@@ -122,7 +170,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true, email });
     }
 
-    const email = await sessionEmail(req);
+    const email0 = await sessionEmail(req), email = email0 && loginAllowed(email0) ? email0 : null;
     if (!email) { if (cookieToken(req)) res.setHeader('Set-Cookie', COOKIE('', 0)); return res.status(401).json({ error: 'Not logged in.' }); }
     const tok = reqToken(req);
 
@@ -146,10 +194,18 @@ module.exports = async function handler(req, res) {
     }
     if (action === 'keyget') {
       if (await limited('rl:keyget:' + email, 120, 3600)) return res.status(429).json({ error: 'Too many key requests. Try again later.' });
-      const [blob] = await redis([['GET', 'bkey:' + email]]);
-      if (!blob) return res.status(200).json({ ok: true, key: null });
-      let k; try { k = open(email, blob); } catch (e) { return res.status(200).json({ ok: true, key: null, error: 'Saved key could not be unlocked. Connect it again.' }); }
-      return res.status(200).json({ ok: true, key: k.key, secret: k.secret, net: k.net, hint: k.key.slice(-4) });
+      let k; try { k = await getKey(email); } catch (e) { return res.status(200).json({ ok: true, saved: false, error: 'Saved key could not be unlocked. Connect it again.' }); }
+      if (!k) return res.status(200).json({ ok: true, saved: false });
+      return res.status(200).json({ ok: true, saved: true, net: k.net, hint: k.key.slice(-4) }); // Dec 12: key and secret stay on the server
+    }
+    if (action === 'bx') { // signed Binance call made by the server for the app (see BX_PATHS)
+      const method = String(body.method || 'GET').toUpperCase(), path = String(body.path || '');
+      if (!['GET', 'POST', 'DELETE'].includes(method) || !BX_PATHS.has(path)) return res.status(400).json({ error: 'Binance call not allowed: ' + method + ' ' + path.slice(0, 60) });
+      if (await limited('rl:bx:' + email, 1500, 300)) return res.status(429).json({ error: 'Too many Binance calls. Slow down.' });
+      let k; try { k = await getKey(email); } catch (e) { k = null; }
+      if (!k) return res.status(400).json({ error: 'No Binance key saved. Connect it in Account & Binance login.' });
+      const r = await bxCall(k, method, path, body.params && typeof body.params === 'object' ? body.params : {});
+      return res.status(200).json({ ok: true, status: r.status, body: r.body });
     }
     if (action === 'keydel') {
       await redis([['DEL', 'bkey:' + email]]);
@@ -192,7 +248,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
     if (action === 'pahistclear') { await redis([['DEL', 'pa:hist:' + email]]); return res.status(200).json({ ok: true }); }
-    // automatic entries (lib/autotrade.js), testnet only
+    // automatic entries (lib/autotrade.js), live Binance
     if (action === 'autset') {
       const cmds = [[body.on ? 'SADD' : 'SREM', 'aut:on', email]];
       if (body.riskUsd !== undefined) { const r = Math.max(0.1, Math.min(100, +body.riskUsd || 1)); cmds.push(['SET', 'aut:cfg:' + email, JSON.stringify({ riskUsd: r })]); }
@@ -233,5 +289,5 @@ module.exports = async function handler(req, res) {
 module.exports.sessionEmail = async (req) => { try { return await sessionEmail(req); } catch (e) { return null; } };
 
 // exported for the server stop-mover: the user's saved Binance key, unlocked on the server only
-module.exports.loadKey = async (email) => { const [blob] = await redis([['GET', 'bkey:' + email]]); return blob ? open(email, blob) : null; };
+module.exports.loadKey = async (email) => loginAllowed(email) ? getKey(email) : null; // also moves old keys to TRADE_KEY_SECRET
 module.exports.redis = redis;
