@@ -20,7 +20,8 @@
 //               adxmin=<n> (SMA20-cross ADX floor, default 20, 0 = off), adxdir=0 (turn off the +DI/-DI direction check)
 
 const BASE = 'https://fapi.binance.com';
-let MIN_STOP_PCT = 0.5;    // min stop distance in % of entry: tighter stops are widened to this so TP1/TP2/TP3 never bunch together (override: &minstop=<%>, 0 = off)
+let MIN_STOP_PCT = 0.7;    // Dec 12: 0.5 -> 0.7 so fees eat less of each R (15m keeps its own 0.9 default below)
+let _MSP_OLD = 0.5;    // min stop distance in % of entry: tighter stops are widened to this so TP1/TP2/TP3 never bunch together (override: &minstop=<%>, 0 = off)
 let STOP_ATR = 2;         // stop distance in ATR multiples (override: &stopatr=<x>; 15m default 2.5)
 let MAX_STOP_PCT = 3;      // max stop distance in % of entry (override: &maxstop=<%>, 0 = off)
 let TIME_STOP_GRACE_R = 0.5;   // time stop only closes a trade below this R; a trade above it keeps running with a protected stop. &tsgrace=<R>, 0 = off (old behaviour)
@@ -47,7 +48,9 @@ let COOLDOWN_H = 4;     // per coin AND side: no new signal while a trade on tha
 let STOP_MOVE = 1;      // stop after TP1/TP2: 1 = entry after TP1 and TP1 after TP2 (default), 2 = entry after TP1 and stays there, 0 = stop never moves (&stopmove=<0|1|2>)
 let RALLY_SHORT = true;     // rally rule for shorts (&rally=0 / env RALLY_SHORT=0 off)
 let BTC_BOUNCE_PCT = 0.6;   // SHORT blocked when BTC rose at least this % over the last BTC_BOUNCE_BARS candles of the scan interval (&btcbounce=<%>, 0 = off)
-let BTC_BOUNCE_BARS = 3;    // look-back in candles for the BTC bounce test (&btcbars=<n>)
+let BTC_BOUNCE_BARS = 3;
+let BTC_WARN_CLOSE = 'SHORT'; // Dec 12 LIVE: close an open trade of this side at the close of the first candle where BTC moved BTC_BOUNCE_PCT+ against it
+                              // (btcWarnShadow: 15m shorts hold -6.4R vs close -0.3R over 29 trades; 30m -4.9R vs ~0). SHORT | BOTH | 0 (off). &bwclose= or env BTC_WARN_CLOSE    // look-back in candles for the BTC bounce test (&btcbars=<n>)
 let BTC_GREEN_ATR = 1.5;    // SHORT also blocked when BTC's last candle was green with a body of at least this many ATRs (&btcgreen=<x>, 0 = off)
 let BTC_VOL_X = 1.8;        // ALL entries blocked when BTC's ATR% is above this multiple of its 50-candle average = whipsaw market (&btcvol=<x>, 0 = off)
 let BTC_VOL_MODE = 'dir';   // 'dir' = volatility gate only blocks setups against BTC's move, 'all' = blocks everything (&volmode=all)
@@ -64,7 +67,7 @@ const DEFAULTS = { MIN_STOP_PCT, MAX_STOP_PCT, TIME_STOP_BARS, TIME_STOP_GRACE_R
 // ---- Upstash Redis (REST): remembers which entries were REALLY sent, so results are only posted for those ----
 // Vercel > Storage > add Upstash Redis (sets KV_REST_API_URL / KV_REST_API_TOKEN automatically), then redeploy.
 const { sessionEmail, loadKey } = require('./auth.js');
-const { runStopMover } = require('../lib/stopmove.js');
+const { runStopMover, closeOnBtcWarn } = require('../lib/stopmove.js');
 const { runAutoTrade } = require('../lib/autotrade.js');
 const { runPriceAlerts } = require('../lib/pricealerts.js'); // chart-page accounts: logged-in users may run read-only scans
 const R_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
@@ -1315,6 +1318,17 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
         }
         if (STOP_MOVE > 0) { const ns = STOP_MOVE === 1 && tp >= 2 ? t.tp1 : t.entry; if (long ? ns > curStop : ns < curStop) curStop = ns; } // only ever tighten (a time-stop lock at +0.3R must not drop back to entry); from the NEXT candle on (a candle that touches a target and the new stop counts the stop)
       }
+      // BTC WARNING CLOSE (live from Dec 12, shorts by default): BTC moved BTC_BOUNCE_PCT+ against the trade over the last BTC_BOUNCE_BARS candles
+      // -> the rest of the trade closes at this candle's close. Booked TPs keep their thirds. Recorded as a TS event with bw: true.
+      if (btcMom && sym !== 'BTCUSDT' && BTC_BOUNCE_PCT > 0 && (BTC_WARN_CLOSE === 'BOTH' || BTC_WARN_CLOSE === t.side)) {
+        const m = btcMom.stateAt(ct[j]);
+        if (m && (long ? -1 : 1) * m.ret >= BTC_BOUNCE_PCT) {
+          const got = tp >= 2 ? 1 / 3 + 2 / 3 : tp === 1 ? 1 / 3 : 0, left = 1 - tp / 3, cR = long ? (c[j] - t.entry) / t.risk : (t.entry - c[j]) / t.risk;
+          t.events.push({ type: 'TS', time: ct[j], price: c[j], r: +(got + left * Math.max(-1, cR)).toFixed(2), idx: j, bw: true, btcRet: m.ret });
+          t.status = 'TS';
+          break;
+        }
+      }
     }
     if (STOP_MOVE > 0 && t.status === 'OPEN' && tp < 2 && Number.isFinite(fHi) && Number.isFinite(fLo)) { // TP card already posted for the forming candle: that TP came first, move the stop before the stop check
       let seenLv = 0;
@@ -1621,8 +1635,8 @@ function outcomeCard(t, e, ohlc, n, interval, lev, useTrend) {
   const stopPct = t.risk / t.entry * 100;
   const prot = e.type === 'SL' && e.r >= 0; // stop that had already been moved up: profit protected, not a loss
   const win = e.type.startsWith('TP') || (e.type === 'TS' && e.r > 0) || prot;
-  const title = e.type === 'TS' ? 'TIME STOP' : e.type === 'SL' ? (prot ? (e.r >= 0.99 ? 'STOP HIT AT TP1' : e.r > 0 ? 'PROTECTED STOP HIT' : 'STOPPED AT BREAKEVEN') : 'STOP LOSS HIT') : e.type === 'TP3' ? 'FINAL TP3 HIT' : `${e.type} HIT`;
-  const head = e.type === 'TS' ? '⏱️ TIME STOP — closed, no TP1 in time' : e.type === 'SL' ? (prot ? (e.r >= 0.99 ? '🛡️ STOP HIT AT TP1 — profit protected' : e.r > 0 ? '🛡️ PROTECTED STOP HIT — closed in profit' : '🟰 STOPPED AT BREAKEVEN — profit already booked') : '🛑 STOP LOSS HIT') : e.type === 'TP3' ? '🎯 TP3 FINAL TARGET HIT' : `✅ ${e.type} HIT`;
+  const title = e.type === 'TS' && e.bw ? 'BTC WARNING EXIT' : e.type === 'TS' ? 'TIME STOP' : e.type === 'SL' ? (prot ? (e.r >= 0.99 ? 'STOP HIT AT TP1' : e.r > 0 ? 'PROTECTED STOP HIT' : 'STOPPED AT BREAKEVEN') : 'STOP LOSS HIT') : e.type === 'TP3' ? 'FINAL TP3 HIT' : `${e.type} HIT`;
+  const head = e.type === 'TS' && e.bw ? `⚠️ BTC WARNING EXIT — BTC ${e.btcRet > 0 ? '+' : ''}${e.btcRet}% against the trade, closed early` : e.type === 'TS' ? '⏱️ TIME STOP — closed, no TP1 in time' : e.type === 'SL' ? (prot ? (e.r >= 0.99 ? '🛡️ STOP HIT AT TP1 — profit protected' : e.r > 0 ? '🛡️ PROTECTED STOP HIT — closed in profit' : '🟰 STOPPED AT BREAKEVEN — profit already booked') : '🛑 STOP LOSS HIT') : e.type === 'TP3' ? '🎯 TP3 FINAL TARGET HIT' : `✅ ${e.type} HIT`;
   const held = dur(e.time - t.closeTime);
   const priorTp = Math.max(0, ...t.events.filter(v => /^TP\d$/.test(v.type) && v.time <= e.time && v !== e).map(v => +v.type.slice(2)));
   const kTp = /^TP\d$/.test(e.type) ? +e.type.slice(2) : 0;
@@ -1632,7 +1646,7 @@ function outcomeCard(t, e, ohlc, n, interval, lev, useTrend) {
   const worst = kTp && kTp < 3 ? slScale(kTp) : null; // result if the stop is hit later (with the stop rule in force)
   const end = Math.min(n, e.idx + 3);
   const start = Math.max(0, t.idx - 14, end - 45); // ~14 candles of context before entry; long trades keep the last 45 candles
-  const exitText = e.type === 'SL' ? (prot ? (e.r >= 0.99 ? 'STOP @ TP1' : e.r > 0 ? 'PROT STOP' : 'BE STOP') : 'STOP LOSS') : e.type === 'TS' ? 'TIME STOP' : e.type + ' HIT', upExit = e.price >= t.entry;
+  const exitText = e.type === 'SL' ? (prot ? (e.r >= 0.99 ? 'STOP @ TP1' : e.r > 0 ? 'PROT STOP' : 'BE STOP') : 'STOP LOSS') : e.type === 'TS' ? (e.bw ? 'BTC EXIT' : 'TIME STOP') : e.type + ' HIT', upExit = e.price >= t.entry;
   const tree = cardTree({
     sym: t.sym, side: t.side, tag: `${t.side} • ${interval.toUpperCase()} • ${lev}X`,
     rows: levelRows(t, e.type), ohlc, from: start, to: end, levels: levelLines(t, e.type), mark: t.idx, chartH: 400, noRows: true,
@@ -1946,6 +1960,7 @@ async function handleScan(req, res) {
   COOLDOWN_H = q.cooldown !== undefined && +q.cooldown >= 0 ? +q.cooldown : DEFAULTS.COOLDOWN_H;
   RALLY_SHORT = q.rally !== undefined ? q.rally !== '0' : process.env.RALLY_SHORT !== '0';
   BTC_BOUNCE_PCT = q.btcbounce !== undefined && +q.btcbounce >= 0 ? +q.btcbounce : DEFAULTS.BTC_BOUNCE_PCT;
+  BTC_WARN_CLOSE = String(q.bwclose !== undefined ? q.bwclose : (process.env.BTC_WARN_CLOSE || 'SHORT')).toUpperCase();
   BTC_BOUNCE_BARS = q.btcbars !== undefined && +q.btcbars >= 1 ? Math.round(+q.btcbars) : DEFAULTS.BTC_BOUNCE_BARS;
   BTC_GREEN_ATR = q.btcgreen !== undefined && +q.btcgreen >= 0 ? +q.btcgreen : DEFAULTS.BTC_GREEN_ATR;
   BTC_VOL_X = q.btcvol !== undefined && +q.btcvol >= 0 ? +q.btcvol : DEFAULTS.BTC_VOL_X;
@@ -2252,6 +2267,13 @@ async function handleScan(req, res) {
     outcomes.sort((a, b) => b.e.time - a.e.time);
   }
   const outAlerts = outcomes;
+  // Dec 12: real positions placed by the app/auto-trade are closed when the tracker takes a BTC warning exit on the candle that just closed
+  let btcWarnClose = null;
+  if (authed && !dry && HAS_REDIS && interval === (process.env.AUTO_TRADE_IV || '15m') && q.bwclose !== '0') {
+    const barMsNow = barMin * 60000, warn = [];
+    for (const t of trades) for (const e of t.events) if (e.bw && now - e.time < 2 * barMsNow) warn.push({ sym: t.sym, side: t.side, time: e.time, btcRet: e.btcRet, entryTime: t.closeTime });
+    if (warn.length) { try { btcWarnClose = await closeOnBtcWarn(redis, loadKey, warn); } catch (e) { btcWarnClose = { error: String(e.message || e) }; } }
+  }
 
   // ---------- backtest stats over the loaded candles ----------
   // Only FINISHED trades (stop, time stop, TP3) are scored. avgR / totalR = chosen rmode (default: realistic scale-out) minus fees.
@@ -2370,7 +2392,7 @@ async function handleScan(req, res) {
     }
   }
 
-  if (resultsOnly) return res.status(200).json({ only: 'results', interval, stopMover, priceAlerts, coins: ok.map(x => x.sym), outcomes: sent.map(x => `${x.sym} ${x.type}`), dedupe: 'redis', redisErr, errors: errors.slice(0, 20) });
+  if (resultsOnly) return res.status(200).json({ only: 'results', interval, stopMover, priceAlerts, btcWarnClose, coins: ok.map(x => x.sym), outcomes: sent.map(x => `${x.sym} ${x.type}`), dedupe: 'redis', redisErr, errors: errors.slice(0, 20) });
   // Dec 11: a small summary of every real (cron) scan for the chart app's "Bot performance" card: read cheaply via /api/auth botstats,
   // so the app never has to run a heavy scan itself. Plus one point per hour of the timeframe's running total R for a sparkline.
   if (authed && !dry && HAS_REDIS) {
@@ -2399,7 +2421,7 @@ async function handleScan(req, res) {
     learning: learning ? { enabled: useLearn, logged, logSize, logTotal, pruned, rMode: rModeName, feePct: FEE_PCT, minSide: MIN_SIDE_TRADES, minCoin: MIN_COIN_TRADES, sideWindow: SIDE_WINDOW, coinWindow: COIN_WINDOW, pauseSince: PAUSE_SINCE ? new Date(PAUSE_SINCE).toISOString() : null,
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
-    autoTrade, sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', shadow, mood, runnerShadow, safeStopShadow: { replay: safeStopShadowOut, log: logReports ? logReports.safeStop : null }, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
+    autoTrade, btcWarnClose, sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', shadow, mood, runnerShadow, safeStopShadow: { replay: safeStopShadowOut, log: logReports ? logReports.safeStop : null }, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
     tp1ExitShadow: (() => { const fin = allTrades.filter(isFinal), lg = logRaw ? logRaw.filter(r => r.iv === interval) : null;
       return { recentReplay: { ALL: tp1ExitStats(fin), LONG: tp1ExitStats(fin.filter(t => t.side === 'LONG')), SHORT: tp1ExitStats(fin.filter(t => t.side === 'SHORT')) },
         tradeLog: lg ? { ALL: logTp1Exit(lg), LONG: logTp1Exit(lg.filter(r => r.side === 'LONG')), SHORT: logTp1Exit(lg.filter(r => r.side === 'SHORT')) } : null,
