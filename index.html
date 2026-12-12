@@ -988,7 +988,7 @@
     <div class="pp-head"><b>📊 Positions &amp; PnL</b><span id="ppNet" style="font-size:11px;color:#9ba7bd"></span><button id="ppClose" class="btn" aria-label="Close">✕</button></div>
     <label class="pp-show"><input type="checkbox" id="ppShow"> Show my positions on the chart <small>(entry line with PnL, SL, TP, LIQ and the 📊 chip)</small></label>
     <label class="pp-show"><input type="checkbox" id="ppAmv"> 🛡️ Auto-move my stops <small>(server, about every minute: stop to entry after TP1 fills, to TP1 after TP2. Only for trades placed with "Take this trade". Uses your saved key and only ever moves stops.)</small></label>
-    <label class="pp-show"><input type="checkbox" id="ppAut"> 🤖 Auto-trade the 15m alerts <small>(LIVE, real money. The server places each posted 15m alert for you: market entry, its stop and TP1-3, stops moved after TP1/TP2. Max 2 open, never two on one coin, stops for the day after a 9% loss.)</small></label>
+    <label class="pp-show"><input type="checkbox" id="ppAut"> 🤖 Auto-trade the 15m alerts <small>(LIVE, real money. The server places each posted 15m alert for you: market entry, its stop and TP1-3, stops moved after TP1/TP2. Max 2 open, never two on one coin, stops for the day after a 20% loss.)</small></label>
     <div id="ppAutRow" class="pp-ord" hidden>Risk per trade $<input id="ppAutRisk" type="number" min="0.1" max="100" step="0.1" value="1" style="width:64px;margin:0 6px"> <span id="ppAutLog" style="display:block;margin-top:4px;color:#9ba7bd"></span></div>
     <div class="pp-tot"><span>Unrealized PnL<br><small id="ppBal"></small></span><b id="ppTotal">--</b></div>
     <div id="ppList"></div>
@@ -1339,7 +1339,7 @@
           <div id="trSaved" style="margin-top:6px;font-size:11px;color:var(--text-muted);"></div>
           <button id="trForget" class="btn" hidden style="margin-top:6px;height:30px;">Forget saved key</button>
           <div id="trOut" style="margin-top:6px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);"></div>
-          <p style="margin:8px 0 0;font-size:9.5px;line-height:1.4;color:var(--text-dim);">When you are logged in, a key that connects is saved to your account encrypted, so it connects by itself next time. Use a key with Futures trading on and withdrawals OFF. USD-M futures, one-way mode, isolated margin. Limits: a trade may risk at most 10% of your balance, 25x, 2 open positions, stop for the day at -9%. Every trade gets its stop first; if the stop fails the trade is closed. Live Binance only (real money).</p>
+          <p style="margin:8px 0 0;font-size:9.5px;line-height:1.4;color:var(--text-dim);">When you are logged in, a key that connects is saved to your account encrypted, so it connects by itself next time. Use a key with Futures trading on and withdrawals OFF. USD-M futures, one-way mode, isolated margin. Limits: a trade may risk at most 10% of your balance, 25x, 2 open positions, stop for the day at -20%. Every trade gets its stop first; if the stop fails the trade is closed. Live Binance only (real money).</p>
         </div>
 
       </div>
@@ -4401,7 +4401,7 @@
       });
       trEl('trNet').addEventListener('change', () => { TR.key = TR.sec = ''; TR.proxy = false; trEl('trKey').placeholder = ''; trEl('trStatus').textContent = 'disconnected'; trEl('trStatus').style.color = ''; trLog('Network changed. Enter keys for this network and connect.'); });
       // Hard limits (Dec 9). The app refuses anything past these; change them here only.
-      const TR_LIM = { maxRisk: 10, maxLev: 25, maxOpen: 2, dayLossPct: 9 }; // maxRisk: % of balance one trade may lose (Dec 10: raised from 3% so a $1 risk works on a small account)
+      const TR_LIM = { maxRisk: 10, maxLev: 25, maxOpen: 2, dayLossPct: 20 }; // maxRisk: % of balance one trade may lose (Dec 10: raised from 3% so a $1 risk works on a small account)
       // Dec 11 sizing fix (same rules as lib/autotrade.js): size from the alert's planned stop distance (never under 0.5%),
       // count the round-trip taker fee inside the $ risk, cap one trade's margin at 20% of the wallet, block market entries 0.3R+ toward the stop.
       Object.assign(TR_LIM, { minStopPct: 0.5, feePct: 0.1, maxMarginPct: 20, maxAdverseR: 0.3 });
