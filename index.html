@@ -719,6 +719,7 @@
     /* ---- login screen ---- */
     #authGate{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 50% 30%,#121a2b,#06080d 70%);overflow-y:auto}
     #authGate[hidden]{display:none!important}
+    #authGate.ag-wait>*{visibility:hidden} /* Dec 12: already logged in on this device: plain dark screen (no login form) while the server confirms */
     .ag-box{width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px;background:var(--bg-panel);border:1px solid var(--border-line);border-radius:14px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
     .ag-brand{display:flex;align-items:center;gap:10px;font-size:17px;margin-bottom:4px}
     .ag-tabs{display:flex;background:var(--bg-input);border:1px solid var(--border-line);border-radius:9px;padding:3px}
@@ -869,7 +870,7 @@
     window.tlfApi = api;
     // the saved Binance key, handed to the trading panel once the login is confirmed (null = none saved)
     var keyDone; window.tlfSavedKey = new Promise(function (r) { keyDone = r; });
-    function fetchKey() { api({ action: 'keyget' }).then(function (j) { keyDone(j.ok && j.key ? j : null); }, function () { keyDone(null); }); }
+    function fetchKey() { api({ action: 'keyget' }).then(function (j) { keyDone(j.ok && j.saved ? j : null); }, function () { keyDone(null); }); } // Dec 12: only the last 4 characters come back; the secret stays on the server
     // everything this page keeps in the browser, except the login record
     function snapshot() { var o = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k !== KEY) o[k] = localStorage.getItem(k); } return o; }
     function restore(data) { Object.keys(data || {}).forEach(function (k) { if (k !== KEY && typeof data[k] === 'string') localStorage.setItem(k, data[k]); }); }
@@ -888,10 +889,10 @@
       var h = new Date().getHours(), hi = h < 5 ? 'Late night trading' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
       var w = document.createElement('div'); w.id = 'tlfWelcome';
       w.innerHTML = '<div class="wl-card"><div class="wl-logo">' + WL_LOGO + '</div><div class="wl-hi">' + hi + ',</div>' +
-        '<div class="wl-name" title="Tap to change your name">Welcome, <b id="wlName"></b></div><div class="wl-mail"></div>' +
+        '<div class="wl-name" title="Tap to change your name">Welcome, <b id="wlName"></b></div>' +
         '<div class="wl-chips" id="wlChips"><span>📡 Bot is watching the market</span></div><div class="wl-tap">Tap anywhere to start trading</div></div>';
       document.body.appendChild(w);
-      w.querySelector('#wlName').textContent = name; w.querySelector('.wl-mail').textContent = email;
+      w.querySelector('#wlName').textContent = name; // Dec 12: no email on the welcome screen
       var gone = false, close = function () { if (gone) return; gone = true; w.classList.add('out'); setTimeout(function () { w.remove(); }, 450); };
       w.querySelector('.wl-name').addEventListener('click', function (e) { e.stopPropagation(); var n = prompt('Your name on the welcome screen', name); if (n && n.trim()) { name = n.trim().slice(0, 30); try { localStorage.setItem('tlf.displayName', name); } catch (x) {} w.querySelector('#wlName').textContent = name; save(true); } });
       w.addEventListener('click', close); setTimeout(close, 4500);
@@ -907,7 +908,7 @@
     var WL_LOGO = '<svg viewBox="0 0 120 120" width="84" height="84"><defs><linearGradient id="wlg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#c17d0a"/></linearGradient><linearGradient id="wlr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset=".5" stop-color="#a78bfa"/><stop offset="1" stop-color="#34d399"/></linearGradient></defs><circle cx="60" cy="60" r="55" fill="#0b1020" stroke="url(#wlr)" stroke-width="4"/><rect x="30" y="64" width="9" height="20" rx="2" fill="#f43f5e"/><rect x="45" y="52" width="9" height="26" rx="2" fill="#34d399"/><rect x="60" y="58" width="9" height="16" rx="2" fill="#f43f5e"/><rect x="75" y="40" width="9" height="30" rx="2" fill="#34d399"/><path d="M26 82 L49 62 L64 68 L90 36" fill="none" stroke="url(#wlg)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 34 L94 31 L91 41Z" fill="url(#wlg)"/><rect x="44" y="18" width="32" height="20" rx="7" fill="#0f172a" stroke="url(#wlg)" stroke-width="2.5"/><circle cx="54" cy="28" r="3.2" fill="#34d399"/><circle cx="66" cy="28" r="3.2" fill="#34d399"/></svg>';
     function signedIn(email, fresh, hasKey) {
       window.tlfAuth = { email: email };
-      setTimeout(function () { welcome(email); }, fresh ? 600 : 150);
+      if (fresh) setTimeout(function () { welcome(email); }, 600); else welcome(email); // returning: welcome straight away, before the chart shows
       legacy = null;
       localStorage.setItem(KEY, JSON.stringify({ email: email, v: 2 })); // no token here any more: the cookie holds the login
       var em = $('amUserEmail'); if (em) em.textContent = email;
@@ -949,11 +950,13 @@
     };
     // start: ask the server (the cookie decides); the login screen stays up until it answers
     msg('Checking your login…', true);
+    if (saved && saved.email) gate.classList.add('ag-wait'); // logged in before on this device: hide the login form unless the server says no
+    var showGate = function () { gate.classList.remove('ag-wait'); };
     api({ action: 'me' }).then(function (j) {
-      if (j.ok) { msg(''); signedIn(j.email, !saved || saved.email !== j.email, j.hasKey); }
-      else if (j.status === 401) { localStorage.removeItem(KEY); msg(saved ? 'Your login expired. Please log in again.' : ''); }
-      else msg((j.error || 'The server is busy.') + ' Reload the page to try again.');
-    }).catch(function () { msg('No connection to the server. Check your internet and reload.'); });
+      if (j.ok) { msg(''); signedIn(j.email, !saved || saved.email !== j.email, j.hasKey); if (!gate.hidden) showGate(); }
+      else if (j.status === 401) { showGate(); localStorage.removeItem(KEY); msg(saved ? 'Your login expired. Please log in again.' : ''); }
+      else { showGate(); msg((j.error || 'The server is busy.') + ' Reload the page to try again.'); }
+    }).catch(function () { showGate(); msg('No connection to the server. Check your internet and reload.'); });
     setInterval(function () { save(false); }, 30000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') save(false); });
     document.addEventListener('DOMContentLoaded', function () { var b = $('amLogout'); if (b) b.onclick = window.tlfLogout; });
@@ -4302,11 +4305,18 @@
       });
 
       // ---- BINANCE TRADING (USD-M futures, testnet/live) ----
-      const TR = { key: '', sec: '', off: 0, info: {} };
+      const TR = { key: '', sec: '', off: 0, info: {}, proxy: false }; // proxy: the saved key is used through the server (/api/auth action bx), the secret never reaches this page
       const trEl = id => document.getElementById(id);
       const trBase = () => trEl('trNet').value === 'live' ? 'https://fapi.binance.com' : 'https://testnet.binancefuture.com';
       const trLog = (m, bad) => { trEl('trOut').innerHTML = `<span style="color:${bad ? '#fda4af' : 'var(--text-muted)'}">${m}</span>`; if (window.__tsMsg) window.__tsMsg(m, bad); };
       async function trReq(method, path, params = {}, signed = true) {
+        if (signed && TR.proxy && window.tlfApi) { // Dec 12: signed by the server with the saved key
+          const j = await window.tlfApi({ action: 'bx', method, path, params });
+          if (!j.ok) throw new Error(j.error || ('server ' + j.status));
+          const b = j.body || {};
+          if (j.status < 200 || j.status >= 300) throw new Error((b.msg || j.status) + (b.code ? ` (${b.code})` : ''));
+          return b;
+        }
         const p = Object.assign({}, params);
         if (signed) { p.timestamp = Date.now() + TR.off; p.recvWindow = 5000; }
         let qs = Object.keys(p).map(k => `${k}=${encodeURIComponent(p[k])}`).join('&');
@@ -4358,8 +4368,8 @@
         trEl('trStatus').style.color = trEl('trNet').value === 'live' ? '#f43f5e' : '#10b981';
         trLog(`USDT available ${avail.toFixed(2)}` + (pos ? ` | ${state.symbol}: ${pos.positionAmt} @ ${pos.entryPrice}, uPnL ${(+pos.unRealizedProfit).toFixed(2)}` : ` | no ${state.symbol} position`));
       }
-      async function trConnectWith(key, sec) {
-        TR.key = key; TR.sec = sec;
+      async function trConnectWith(key, sec, viaServer) {
+        TR.key = key; TR.sec = sec; TR.proxy = !!viaServer;
         const t = await trReq('GET', '/fapi/v1/time', {}, false); TR.off = t.serverTime - Date.now();
         await trRefresh(); trEl('trSec').value = ''; trEl('trKey').value = '';
         trEl('trKey').placeholder = 'saved …' + key.slice(-4);
@@ -4373,23 +4383,23 @@
           if (window.tlfAuth && window.tlfApi) { // works: keep it in the account (encrypted on the server) so the next visit connects by itself
             const j = await window.tlfApi({ action: 'keysave', key, secret: sec, net: trEl('trNet').value });
             trSavedNote(j.ok ? 'Key saved to your account (…' + j.hint + '), encrypted. It connects by itself next time.' : 'Connected, but the key was not saved: ' + (j.error || 'server error'), !j.ok);
-            if (j.ok) trEl('trForget').hidden = false;
+            if (j.ok) { trEl('trForget').hidden = false; TR.sec = ''; TR.proxy = true; TR.key = 'saved…' + j.hint; } // from now on the server signs; the secret is wiped from this page
           }
         } catch (e) { TR.key = TR.sec = ''; trLog(e.message, true); }
       });
       trEl('trForget').addEventListener('click', async () => {
         if (!confirm('Remove the saved Binance key from your account and disconnect?')) return;
         try { await window.tlfApi({ action: 'keydel' }); } catch (e) {}
-        TR.key = TR.sec = ''; trEl('trKey').placeholder = ''; trEl('trForget').hidden = true;
+        TR.key = TR.sec = ''; TR.proxy = false; trEl('trKey').placeholder = ''; trEl('trForget').hidden = true;
         trEl('trStatus').textContent = 'disconnected'; trEl('trStatus').style.color = ''; trSavedNote('Saved key removed.'); trLog('Disconnected.');
       });
       const trAuto = (window.tlfSavedKey || Promise.resolve(null)).then(async (k) => { // saved key: connect by itself
         if (!k) return false;
         trEl('trNet').value = 'live'; trEl('trForget').hidden = false; // live Binance only
-        try { await trConnectWith(k.key, k.secret); trSavedNote('Connected with the key saved in your account (…' + k.hint + ').'); return true; }
-        catch (e) { TR.key = TR.sec = ''; trSavedNote('Saved key did not work: ' + e.message + '. Paste a new key and press Connect.', true); return false; }
+        try { await trConnectWith('saved…' + k.hint, '', true); trSavedNote('Connected with the key saved in your account (…' + k.hint + ').'); return true; }
+        catch (e) { TR.key = TR.sec = ''; TR.proxy = false; trSavedNote('Saved key did not work: ' + e.message + '. Paste a new key and press Connect.', true); return false; }
       });
-      trEl('trNet').addEventListener('change', () => { TR.key = TR.sec = ''; trEl('trKey').placeholder = ''; trEl('trStatus').textContent = 'disconnected'; trEl('trStatus').style.color = ''; trLog('Network changed. Enter keys for this network and connect.'); });
+      trEl('trNet').addEventListener('change', () => { TR.key = TR.sec = ''; TR.proxy = false; trEl('trKey').placeholder = ''; trEl('trStatus').textContent = 'disconnected'; trEl('trStatus').style.color = ''; trLog('Network changed. Enter keys for this network and connect.'); });
       // Hard limits (Dec 9). The app refuses anything past these; change them here only.
       const TR_LIM = { maxRisk: 10, maxLev: 25, maxOpen: 2, dayLossPct: 9 }; // maxRisk: % of balance one trade may lose (Dec 10: raised from 3% so a $1 risk works on a small account)
       // Dec 11 sizing fix (same rules as lib/autotrade.js): size from the alert's planned stop distance (never under 0.5%),
