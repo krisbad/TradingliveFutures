@@ -771,6 +771,19 @@
     .pp-btns .close{background:rgba(242,54,69,.15);border-color:rgba(242,54,69,.4);color:#ff6b78}
     .pp-show{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0;font-size:13px;color:#e8ecf4;cursor:pointer}.pp-show input{width:18px;height:18px;accent-color:#2962ff}.pp-show small{color:#6b7280;font-size:11px;width:100%;padding-left:26px;margin-top:-4px}
     .pp-empty{color:#6b7280;font-size:13px;padding:14px 2px}
+    .pp-hist{margin-top:12px;border-top:1px solid #20242f;padding-top:10px}
+    .pp-hist>summary{cursor:pointer;color:#e2e8f0;font-weight:700;font-size:13.5px;list-style:none}
+    .pp-hist>summary small{font-weight:500;color:#9ba7bd;margin-left:6px}
+    .pp-hrange{display:flex;gap:6px;margin:10px 0}
+    .pp-hrange button{flex:1;background:#0b0e14;border:1px solid #2a2e39;color:#9ba7bd;border-radius:8px;padding:6px;font-size:12px}
+    .pp-hrange button.on{border-color:#f0b90b;color:#f0b90b}
+    .pp-htot{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+    .pp-htot div{background:#0b0e14;border:1px solid #20242f;border-radius:8px;padding:7px;text-align:center;font-size:11px;color:#9ba7bd}
+    .pp-htot b{display:block;font:700 15px var(--font-mono);margin-top:2px}
+    .pp-hrow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:8px 2px;border-bottom:1px solid #1a1e28;font-size:12.5px}
+    .pp-hrow b{color:#e2e8f0}.pp-hrow small{color:#6b7280;font-size:11px}
+    .pp-hrow .v{font:700 13.5px var(--font-mono);text-align:right}
+    .pp-hrow .pos,.pp-htot .pos{color:#0ecb81}.pp-hrow .neg,.pp-htot .neg{color:#f6465d}
     .pp-sec{font-size:11px;color:#9ba7bd;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
     #posChip{position:absolute;right:calc(var(--axisw, 56px) + 8px);top:8px;z-index:29;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(19,23,34,.94);border:1px solid #2a2e39;color:#e8ecf4;font:600 12px var(--font-mono);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
     .ts-adj{display:flex;align-items:center;gap:6px;width:100%;margin:8px 0 4px;padding:8px 0;background:none;border:0;color:#9ba7bd;font:500 13px var(--font-sans);cursor:pointer;text-align:left}
@@ -993,6 +1006,10 @@
     <div class="pp-tot"><span>Unrealized PnL<br><small id="ppBal"></small></span><b id="ppTotal">--</b></div>
     <div id="ppList"></div>
     <div id="ppMsg" class="ts-msg" hidden></div>
+    <details id="ppHist" class="pp-hist"><summary>📜 Trade history <small id="ppHistSum"></small></summary>
+      <div class="pp-hrange"><button type="button" data-hd="1">Today</button><button type="button" data-hd="7" class="on">7 days</button><button type="button" data-hd="30">30 days</button></div>
+      <div id="ppHistList" class="pp-empty">Open to load your closed trades from Binance.</div>
+    </details>
   </section>
   <!-- MAIN MENU (the S button) -->
   <div id="appMenuBack" hidden></div>
@@ -4732,7 +4749,7 @@
           const on = $('ppAut').checked;
           if (!window.tlfAuth) { $('ppAut').checked = false; return msg('Log in first: auto-trade runs on the server for your account.', true); }
           if (on && !TR.key) { $('ppAut').checked = false; return msg('Connect your Binance key first (S menu → Account & Binance login).', true); }
-          if (on && !confirm('Turn on LIVE auto-trade (real money)?\n\nThe server will place every 15m alert the bot posts, by itself, with your saved Binance key: market entry, the alert stop and TP1-3, risk $' + (+$('ppAutRisk').value || 1) + ' per trade, max 2 open, and no new trades for the day after a 9% loss. Stops move to entry after TP1 and to TP1 after TP2.\n\nYou can turn it off here at any time.')) { $('ppAut').checked = false; return; }
+          if (on && !confirm('Turn on LIVE auto-trade (real money)?\n\nThe server will place every 15m alert the bot posts, by itself, with your saved Binance key: market entry, the alert stop and TP1-3, risk $' + (+$('ppAutRisk').value || 1) + ' per trade, max 2 open, and no new trades for the day after a 20% loss. Stops move to entry after TP1 and to TP1 after TP2.\n\nYou can turn it off here at any time.')) { $('ppAut').checked = false; return; }
           try { const j = await window.tlfApi({ action: 'autset', on, riskUsd: +$('ppAutRisk').value || 1 }); if (!j.ok) throw new Error(j.error || 'server error'); msg(on ? '🤖 Auto-trade is on (LIVE).' : 'Auto-trade is off.'); autLoad(); }
           catch (e) { $('ppAut').checked = !on; msg('Could not change it: ' + e.message, true); }
         });
@@ -4827,7 +4844,49 @@
             poll();
           }
         });
-        function open() { panel.hidden = false; back.hidden = false; msg(''); paint(); poll(); amvLoad(); autLoad(); }
+        // ---- Dec 12: trade history from Binance (realized PnL + fees + funding), grouped into trades per coin
+        let histDays = 7, histBusy = false;
+        async function histLoad() {
+          const box = $('ppHistList');
+          if (!TR.key) { box.className = 'pp-empty'; box.textContent = 'Connect Binance to see your history.'; return; }
+          if (histBusy) return; histBusy = true; box.className = 'pp-empty'; box.textContent = 'Loading from Binance…';
+          try {
+            const now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
+            const start = histDays === 1 ? d0.getTime() : now - histDays * 86400000;
+            let inc = [], from = start;
+            for (let k = 0; k < 10; k++) { // Binance allows max 7 days per request
+              const to = Math.min(from + 7 * 86400000 - 1, now);
+              const part = await trReq('GET', '/fapi/v1/income', { startTime: from, endTime: to, limit: 1000 });
+              inc = inc.concat(Array.isArray(part) ? part : []);
+              if (to >= now) break; from = to + 1;
+            }
+            inc = inc.filter(r => r.symbol && ['REALIZED_PNL', 'COMMISSION', 'FUNDING_FEE'].includes(r.incomeType)).sort((a, b) => a.time - b.time);
+            const trades = [], last = {};
+            for (const r of inc) { // a new trade starts when a coin had no activity for 4 hours
+              let t = last[r.symbol];
+              if (!t || r.time - t.end > 4 * 3600000) { t = { sym: r.symbol, start: r.time, end: r.time, pnl: 0, fee: 0, fund: 0, closes: 0 }; trades.push(t); last[r.symbol] = t; }
+              t.end = r.time; const v = +r.income;
+              if (r.incomeType === 'REALIZED_PNL') { t.pnl += v; t.closes++; } else if (r.incomeType === 'COMMISSION') t.fee += v; else t.fund += v;
+            }
+            const done = trades.filter(t => t.closes > 0).map(t => Object.assign(t, { net: t.pnl + t.fee + t.fund })).reverse();
+            const tot = done.reduce((a, t) => a + t.net, 0), wins = done.filter(t => t.net > 0).length, fees = done.reduce((a, t) => a + t.fee, 0);
+            const cls = v => v >= 0 ? 'pos' : 'neg', when = ms => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            const dur = t => { const m = Math.round((t.end - t.start) / 60000); return m < 60 ? m + ' min' : (m / 60).toFixed(1) + ' h'; };
+            $('ppHistSum').textContent = done.length ? `${done.length} trades · ${usd(tot)} USDT` : '';
+            box.className = '';
+            box.innerHTML = !done.length ? '<div class="pp-empty">No closed trades in this period.</div>' :
+              `<div class="pp-htot"><div>Net PnL<b class="${cls(tot)}">${usd(tot)}</b></div><div>Won / lost<b>${wins} / ${done.length - wins}</b></div><div>Fees paid<b class="neg">${usd(fees)}</b></div></div>` +
+              done.map(t => `<div class="pp-hrow"><b>${t.sym.replace(/[^A-Z0-9]/g, '')}</b><span class="v ${cls(t.net)}">${usd(t.net)}</span>` +
+                `<small>${when(t.end)} · held ${dur(t)}</small><small style="text-align:right">PnL ${usd(t.pnl)} · fees ${usd(t.fee)}${Math.abs(t.fund) >= 0.005 ? ' · funding ' + usd(t.fund) : ''}</small></div>`).join('') +
+              '<div class="pp-empty" style="font-size:11px">Net = realized PnL + fees + funding, from Binance. Trades are grouped per coin (a gap of 4 h+ starts a new trade).</div>';
+          } catch (e) { box.className = 'pp-empty'; box.textContent = 'Could not load history: ' + e.message; }
+          histBusy = false;
+        }
+        $('ppHist').addEventListener('toggle', () => { if ($('ppHist').open) histLoad(); });
+        $('ppHist').querySelectorAll('[data-hd]').forEach(b => b.addEventListener('click', () => {
+          histDays = +b.dataset.hd; $('ppHist').querySelectorAll('[data-hd]').forEach(x => x.classList.toggle('on', x === b)); histLoad();
+        }));
+        function open() { panel.hidden = false; back.hidden = false; msg(''); paint(); poll(); amvLoad(); autLoad(); if ($('ppHist').open) histLoad(); }
         function close() { panel.hidden = true; back.hidden = true; }
         window.tlfOpenPositions = open;
         chip.addEventListener('click', e => { e.stopPropagation(); open(); });
