@@ -1000,7 +1000,7 @@
   <section id="posPanel" hidden role="dialog" aria-modal="true" aria-label="Positions and PnL">
     <div class="pp-head"><b>📊 Positions &amp; PnL</b><span id="ppNet" style="font-size:11px;color:#9ba7bd"></span><button id="ppClose" class="btn" aria-label="Close">✕</button></div>
     <label class="pp-show"><input type="checkbox" id="ppShow"> Show my positions on the chart <small>(entry line with PnL, SL, TP, LIQ and the 📊 chip)</small></label>
-    <label class="pp-show"><input type="checkbox" id="ppAmv"> 🛡️ Auto-move my stops <small>(server, about every minute: stop to entry after TP1 fills, to TP1 after TP2. Only for trades placed with "Take this trade". Uses your saved key and only ever moves stops.)</small></label>
+    <label class="pp-show"><input type="checkbox" id="ppAmv"> 🛡️ Auto-move my stops <small>(server, about every minute: stop to entry after TP1 fills, to TP1 after TP2, and a trailing stop once price gets 80% of the way to the next TP (keeps half the move). Only for trades placed with "Take this trade". Uses your saved key and only ever moves stops.)</small></label>
     <label class="pp-show"><input type="checkbox" id="ppAut"> 🤖 Auto-trade the 15m alerts <small>(LIVE, real money. The server places each posted 15m alert for you: market entry and its stop; longs close in full at TP1, shorts take TP1-3 in thirds with stops moved. No limit on open trades, each coin once per day, stops for the day after a 20% loss.)</small></label>
     <div id="ppAutRow" class="pp-ord" hidden>Risk per trade $<input id="ppAutRisk" type="number" min="0.1" max="100" step="0.1" value="1" style="width:64px;margin:0 6px"> <span id="ppAutLog" style="display:block;margin-top:4px;color:#9ba7bd"></span></div>
     <div class="pp-tot"><span>Unrealized PnL<br><small id="ppBal"></small></span><b id="ppTotal">--</b></div>
@@ -4419,7 +4419,7 @@
       });
       trEl('trNet').addEventListener('change', () => { TR.key = TR.sec = ''; TR.proxy = false; trEl('trKey').placeholder = ''; trEl('trStatus').textContent = 'disconnected'; trEl('trStatus').style.color = ''; trLog('Network changed. Enter keys for this network and connect.'); });
       // Hard limits (Dec 9). The app refuses anything past these; change them here only.
-      const TR_LIM = { maxRisk: 10, maxLev: 25, maxOpen: 2, dayLossPct: 20 }; // maxRisk: % of balance one trade may lose (Dec 10: raised from 3% so a $1 risk works on a small account)
+      const TR_LIM = { maxRisk: 10, maxLev: 25, maxOpen: Infinity /* Dec 12: no limit on open trades (owner's request) */, dayLossPct: 20 }; // maxRisk: % of balance one trade may lose (Dec 10: raised from 3% so a $1 risk works on a small account)
       // Dec 11 sizing fix (same rules as lib/autotrade.js): size from the alert's planned stop distance (never under 0.5%),
       // count the round-trip taker fee inside the $ risk, cap one trade's margin at 20% of the wallet, block market entries 0.3R+ toward the stop.
       Object.assign(TR_LIM, { minStopPct: 0.5, feePct: 0.1, maxMarginPct: 20, maxAdverseR: 0.3 });
@@ -4760,7 +4760,7 @@
         $('ppAmv').addEventListener('change', async () => {
           const on = $('ppAmv').checked;
           if (!window.tlfAuth) { $('ppAmv').checked = false; return msg('Log in first: the stop-mover runs on the server for your account.', true); }
-          if (on && !confirm('Let the server move your stops?\n\nAbout once a minute it checks trades you placed with "Take this trade". After TP1 fills it moves the stop to your entry, after TP2 to TP1. It uses the Binance key saved in your account, and it never opens, adds to or closes a trade.')) { $('ppAmv').checked = false; return; }
+          if (on && !confirm('Let the server move your stops?\n\nAbout once a minute it checks trades you placed with "Take this trade". After TP1 fills it moves the stop to your entry, after TP2 to TP1. When price gets 80% of the way to the next TP without hitting it, the stop trails behind, keeping half of the move. It uses the Binance key saved in your account, and it never opens, adds to or closes a trade.')) { $('ppAmv').checked = false; return; }
           try { const j = await window.tlfApi({ action: 'amvset', on }); if (!j.ok) throw new Error(j.error || 'server error'); msg(on ? '🛡️ Auto-move is on. It follows trades placed from now on.' : 'Auto-move is off. Move your stops yourself.'); amvLoad(); }
           catch (e) { $('ppAmv').checked = !on; msg('Could not change it: ' + e.message, true); }
         });
