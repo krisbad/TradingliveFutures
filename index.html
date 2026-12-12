@@ -1001,7 +1001,7 @@
     <div class="pp-head"><b>📊 Positions &amp; PnL</b><span id="ppNet" style="font-size:11px;color:#9ba7bd"></span><button id="ppClose" class="btn" aria-label="Close">✕</button></div>
     <label class="pp-show"><input type="checkbox" id="ppShow"> Show my positions on the chart <small>(entry line with PnL, SL, TP, LIQ and the 📊 chip)</small></label>
     <label class="pp-show"><input type="checkbox" id="ppAmv"> 🛡️ Auto-move my stops <small>(server, about every minute: stop to entry after TP1 fills, to TP1 after TP2. Only for trades placed with "Take this trade". Uses your saved key and only ever moves stops.)</small></label>
-    <label class="pp-show"><input type="checkbox" id="ppAut"> 🤖 Auto-trade the 15m alerts <small>(LIVE, real money. The server places each posted 15m alert for you: market entry, its stop, and the whole position closed at TP1. No limit on open trades, each coin once per day, stops for the day after a 20% loss.)</small></label>
+    <label class="pp-show"><input type="checkbox" id="ppAut"> 🤖 Auto-trade the 15m alerts <small>(LIVE, real money. The server places each posted 15m alert for you: market entry and its stop; longs close in full at TP1, shorts take TP1-3 in thirds with stops moved. No limit on open trades, each coin once per day, stops for the day after a 20% loss.)</small></label>
     <div id="ppAutRow" class="pp-ord" hidden>Risk per trade $<input id="ppAutRisk" type="number" min="0.1" max="100" step="0.1" value="1" style="width:64px;margin:0 6px"> <span id="ppAutLog" style="display:block;margin-top:4px;color:#9ba7bd"></span></div>
     <div class="pp-tot"><span>Unrealized PnL<br><small id="ppBal"></small></span><b id="ppTotal">--</b></div>
     <div id="ppList"></div>
@@ -1346,7 +1346,7 @@
             <label>Entry<select id="trType" style="height:28px;background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;color:#fff;font-size:11px;"><option value="LIMIT">Limit at entry</option><option value="MARKET">Market now</option></select></label>
             <label>API key<input id="trKey" type="password" autocomplete="off" spellcheck="false"></label>
             <label>API secret<input id="trSec" type="password" autocomplete="off" spellcheck="false"></label>
-            <label>Take profit<select id="trTp" style="height:28px;background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;color:#fff;font-size:11px;"><option value="tp1">TP1 (take all)</option><option value="split">TP1 / TP2 / TP3 (split)</option><option value="tp2">TP2</option></select></label>
+            <label>Take profit<select id="trTp" style="height:28px;background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;color:#fff;font-size:11px;"><option value="split">TP1 / TP2 / TP3 (split)</option><option value="tp1">TP1 (take all)</option><option value="tp2">TP2</option></select></label>
           </div>
           <div style="display:flex;gap:5px;margin-top:6px;">
             <button id="trConnect" class="btn" style="flex:1;height:28px;">Connect</button>
@@ -4678,6 +4678,7 @@
         async function open() {
           $('tsTitle').innerHTML = `<span class="${long ? 'long' : 'short'}">${long ? '🟢 LONG' : '🔴 SHORT'}</span> ${A.sym} · ${A.tf || ''}`;
           done = null; levCap = TR_LIM.maxLev; setMode();
+          $('trTp').value = long && (A.tf || '15m') === '15m' ? 'tp1' : 'split'; // Dec 12: take all at TP1 for 15m longs only; everything else 1/3 at each TP
           $('tsRisk').value = D.risk; $('tsLev').value = levCap; $('tsType').value = D.type === 'MARKET' ? 'MARKET' : 'LIMIT';
           $('tsSub').textContent = (TR.key ? ($('trNet').value === 'live' ? 'Binance LIVE (real money)' : 'Binance TESTNET') : 'Binance not connected') + ' · USD-M · isolated';
           $('tsAdj').hidden = true; $('tsAdjBtn').classList.remove('on');
@@ -4750,7 +4751,7 @@
           const on = $('ppAut').checked;
           if (!window.tlfAuth) { $('ppAut').checked = false; return msg('Log in first: auto-trade runs on the server for your account.', true); }
           if (on && !TR.key) { $('ppAut').checked = false; return msg('Connect your Binance key first (S menu → Account & Binance login).', true); }
-          if (on && !confirm('Turn on LIVE auto-trade (real money)?\n\nThe server will place every 15m alert the bot posts, by itself, with your saved Binance key: market entry, the alert stop, and the whole position closed at TP1. Risk $' + (+$('ppAutRisk').value || 1) + ' per trade, no limit on open trades (each coin once per day), and no new trades for the day after a 20% loss.\n\nYou can turn it off here at any time.')) { $('ppAut').checked = false; return; }
+          if (on && !confirm('Turn on LIVE auto-trade (real money)?\n\nThe server will place every 15m alert the bot posts, by itself, with your saved Binance key: market entry and the alert stop; longs close in full at TP1, shorts take TP1-3 in thirds (stop to entry after TP1, to TP1 after TP2). Risk $' + (+$('ppAutRisk').value || 1) + ' per trade, no limit on open trades (each coin once per day), and no new trades for the day after a 20% loss.\n\nYou can turn it off here at any time.')) { $('ppAut').checked = false; return; }
           try { const j = await window.tlfApi({ action: 'autset', on, riskUsd: +$('ppAutRisk').value || 1 }); if (!j.ok) throw new Error(j.error || 'server error'); msg(on ? '🤖 Auto-trade is on (LIVE).' : 'Auto-trade is off.'); autLoad(); }
           catch (e) { $('ppAut').checked = !on; msg('Could not change it: ' + e.message, true); }
         });
