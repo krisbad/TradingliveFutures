@@ -2286,7 +2286,7 @@ async function handleScan(req, res) {
         const d = await deliver(caption, await renderPng(tree), undefined, terminalLink(x, interval), true);
         try { await redis([d.ok ? ['SET', key, String(d.msgId || '1'), 'EX', TTL] : ['DEL', key]]); } catch (e) {}
         sent.push({ sym: x.sym, type: 'entry', via: d.via });
-        if (d.ok && interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ sym: x.sym, side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3 }); // automatic entries (lib/autotrade.js)
+        if (d.ok && interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ sym: x.sym, side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, htf: useHtf }); // automatic entries (lib/autotrade.js)
       } else {
         sent.push({ sym: x.sym, type: 'entry', via: (await deliver(caption, await renderPng(tree), undefined, terminalLink(x, interval), true)).via });
       }
