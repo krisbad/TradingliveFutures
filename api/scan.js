@@ -1050,6 +1050,52 @@ function btcWarnShadow(t, h, l, c, i, n, ct, btcMom) {
   if (close === null || protect === null) return null;
   return { hold: +hold.toFixed(3), close: +close.toFixed(3), protect: +protect.toFixed(3) };
 }
+
+// SHADOW ONLY (Dec 12): FAILED-BREAKOUT SHORT (Schwager: a failed breakout is often a better signal the other way).
+// Breakout candle b: close above the previous 20-candle high L. If within the next FBS_BARS candles a candle CLOSES back below L,
+// the breakout failed -> short at that close. Stop = highest high since the breakout + 0.05% (min MIN_STOP_PCT, max MAX_STOP_PCT),
+// TP1/2/3 at 1R/2R/3R, stop to entry after TP1 and to TP1 after TP2, time stop like the live rules, scaled out in thirds.
+// rangeLow = bottom of the range it broke out of (tracked: was it reached?). Nothing is sent or traded.
+const FBS_BARS = 4, FBS_LOOK = 20;
+function fbsShadow(sym, h, l, c, ct, n, btcMom) {
+  const out = []; let busyUntil = -1;
+  for (let b = FBS_LOOK + 1; b < n; b++) {
+    let L = -Infinity, R0 = Infinity; for (let k = b - FBS_LOOK; k < b; k++) { if (h[k] > L) L = h[k]; if (l[k] < R0) R0 = l[k]; }
+    if (!(c[b] > L) || c[b - 1] > L) continue; // fresh close above the 20-candle high
+    let hi = h[b];
+    for (let i = b + 1; i <= Math.min(n, b + FBS_BARS); i++) {
+      hi = Math.max(hi, h[i]);
+      if (c[i] >= L) continue;
+      if (i <= busyUntil) break;                       // one shadow short per coin at a time
+      const entry = c[i]; let stop = hi * 1.0005, risk = stop - entry;
+      if (MIN_STOP_PCT > 0 && risk / entry * 100 < MIN_STOP_PCT) { risk = entry * MIN_STOP_PCT / 100; stop = entry + risk; }
+      if (MAX_STOP_PCT > 0 && risk / entry * 100 > MAX_STOP_PCT) break;
+      const tps = [entry - risk, entry - 2 * risk, entry - 3 * risk];
+      let tp = 0, cur = stop, r = null, end = -1, rangeHit = false;
+      for (let j = i + 1; j <= n; j++) {
+        if (TIME_STOP_BARS > 0 && tp === 0 && j - i > TIME_STOP_BARS) { r = Math.max(-1, Math.min(1, (entry - c[j - 1]) / risk)); end = j - 1; break; }
+        if (h[j] >= cur) { r = tp === 0 ? -1 : slScale(tp); end = j; break; }
+        if (l[j] <= R0) rangeHit = true;
+        let reached = tp; tps.forEach((lv, m) => { if (l[j] <= lv) reached = Math.max(reached, m + 1); });
+        if (reached > tp) { tp = reached; if (tp === 3) { r = 2; end = j; break; } const ns = STOP_MOVE === 1 && tp >= 2 ? tps[0] : entry; if (STOP_MOVE > 0 && ns < cur) cur = ns; }
+      }
+      if (r !== null) {
+        const m = btcMom && sym !== 'BTCUSDT' ? btcMom.stateAt(ct[i]) : null, sp = risk / entry * 100;
+        out.push({ sym, time: ct[i], r: +r.toFixed(3), net: +(r - FEE_PCT / sp).toFixed(3), tp, rangeHit, btcDown: m ? m.ret < 0 : null });
+        busyUntil = end;
+      } else busyUntil = n; // still open
+      break;
+    }
+  }
+  return out;
+}
+function fbsReport(list, source) {
+  const one = (a) => { if (!a.length) return { trades: 0 }; const w = a.filter(x => x.r > 0).length, tot = a.reduce((x, y) => x + y.net, 0);
+    return { trades: a.length, winRate: (w / a.length * 100).toFixed(1) + '%', grossAvgR: +(a.reduce((x, y) => x + y.r, 0) / a.length).toFixed(3), avgR: +(tot / a.length).toFixed(3), totalR: +tot.toFixed(1),
+      tp1: a.filter(x => x.tp >= 1).length, tp3: a.filter(x => x.tp >= 3).length, rangeLowReached: a.filter(x => x.rangeHit).length }; };
+  return { source, all: one(list), btcDown: one(list.filter(x => x.btcDown === true)), btcUp: one(list.filter(x => x.btcDown === false)),
+    note: 'shadow only: failed-breakout SHORT (close back below a just-broken 20-candle high within ' + FBS_BARS + ' candles). avgR/totalR are after fees, grossAvgR before. Nothing is sent or traded. Trust it past ~100 trades.' };
+}
 function btcWarnReport(list, source) { // list of { side, bw: { hold, close, protect } }
   const one = (a) => { if (!a.length) return { trades: 0 }; const av = k => +(a.reduce((x, y) => x + y.bw[k], 0) / a.length).toFixed(3);
     return { trades: a.length, holdAvgR: av('hold'), closeAvgR: av('close'), protectAvgR: av('protect'), holdTotalR: +a.reduce((x, y) => x + y.bw.hold, 0).toFixed(1), closeTotalR: +a.reduce((x, y) => x + y.bw.close, 0).toFixed(1), protectTotalR: +a.reduce((x, y) => x + y.bw.protect, 0).toFixed(1) }; };
@@ -1359,7 +1405,8 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
     if (cdBars > 0) blockedUntil[t.side] = (t.status === 'OPEN' ? n : t.events[t.events.length - 1].idx) + cdBars; // open trade blocks until now + cooldown, closed trade until its exit + cooldown
     if (i === n) entry = t;
   }
-  return { sym, trades, entry, filtered, ohlc, n };
+  let fbs = []; try { fbs = fbsShadow(sym, h, l, c, ct, n, btcMom); } catch (e) {} // SHADOW ONLY
+  return { sym, trades, entry, filtered, ohlc, n, fbs };
 }
 
 // ---------------------------------------------------------------- image card (satori + resvg-js)
@@ -2110,6 +2157,19 @@ async function handleScan(req, res) {
   const all = q.all === '1';
 
   // SHADOW ONLY: how far trades that reached TP3 kept running (up to 5R). Changes nothing; use it to decide whether TP4/TP5 or a trailing runner is worth adding.
+  // failed-breakout short shadow: replay of the loaded candles + a Redis log that grows (full scans only)
+  let fbsShadowOut = null;
+  try {
+    const fl = ok.flatMap(x => x.fbs || []);
+    fbsShadowOut = { replay: fbsReport(fl, 'replay of the loaded candles') };
+    if (HAS_REDIS && !resultsOnly && !dry) {
+      const recent = fl.filter(x => now - x.time < 2 * 86400000);
+      if (recent.length) await redis([['HSET', 'fbs:log:' + interval, ...recent.flatMap(x => [`${x.sym}:${x.time}`, JSON.stringify({ r: x.r, net: x.net, tp: x.tp, rh: x.rangeHit ? 1 : 0, bd: x.btcDown })])]]);
+      const raw = (await redis([['HGETALL', 'fbs:log:' + interval]]))[0] || [], lg = [];
+      for (let k = 0; k < raw.length; k += 2) { try { const o = JSON.parse(raw[k + 1]); lg.push({ r: o.r, net: o.net, tp: o.tp, rangeHit: !!o.rh, btcDown: o.bd }); } catch (e) {} }
+      fbsShadowOut.log = fbsReport(lg, 'trade log (this timeframe, grows from Dec 12)');
+    }
+  } catch (e) { fbsShadowOut = { error: String(e.message || e) }; }
   const runnerShadow = (() => {
     const t3 = ok.flatMap(x => x.trades).filter(t => t.status === 'TP3' && typeof t.runnerMaxR === 'number');
     if (!t3.length) return { tp3Trades: 0 };
@@ -2421,7 +2481,7 @@ async function handleScan(req, res) {
     learning: learning ? { enabled: useLearn, logged, logSize, logTotal, pruned, rMode: rModeName, feePct: FEE_PCT, minSide: MIN_SIDE_TRADES, minCoin: MIN_COIN_TRADES, sideWindow: SIDE_WINDOW, coinWindow: COIN_WINDOW, pauseSince: PAUSE_SINCE ? new Date(PAUSE_SINCE).toISOString() : null,
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
-    autoTrade, btcWarnClose, sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', shadow, mood, runnerShadow, safeStopShadow: { replay: safeStopShadowOut, log: logReports ? logReports.safeStop : null }, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
+    autoTrade, btcWarnClose, fbsShadow: fbsShadowOut, sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', shadow, mood, runnerShadow, safeStopShadow: { replay: safeStopShadowOut, log: logReports ? logReports.safeStop : null }, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
     tp1ExitShadow: (() => { const fin = allTrades.filter(isFinal), lg = logRaw ? logRaw.filter(r => r.iv === interval) : null;
       return { recentReplay: { ALL: tp1ExitStats(fin), LONG: tp1ExitStats(fin.filter(t => t.side === 'LONG')), SHORT: tp1ExitStats(fin.filter(t => t.side === 'SHORT')) },
         tradeLog: lg ? { ALL: logTp1Exit(lg), LONG: logTp1Exit(lg.filter(r => r.side === 'LONG')), SHORT: logTp1Exit(lg.filter(r => r.side === 'SHORT')) } : null,
