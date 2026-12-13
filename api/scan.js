@@ -47,8 +47,6 @@ let DI_ADX_MIN = 20;    // DI cross only fires when ADX is at least this (&diadx
 let COOLDOWN_H = 4;     // per coin AND side: no new signal while a trade on that coin/side is still open, nor for this many hours after it closes. &cooldown=<hours>, 0 = off
 let STOP_MOVE = 1;      // stop after TP1/TP2: 1 = entry after TP1 and TP1 after TP2 (default), 2 = entry after TP1 and stays there, 0 = stop never moves (&stopmove=<0|1|2>)
 let RALLY_SHORT = true;     // rally rule for shorts (&rally=0 / env RALLY_SHORT=0 off)
-let DROP_LONG = true;       // Dec 13 LIVE: drop rule for longs, mirror of the rally rule: no long when price is lower than 12 candles ago (&drop=0 / env DROP_LONG=0 off)
-let BTC_AGAINST_LONG = true; // Dec 13 LIVE: no long when BTC fell at least TS_BTC% (0.5) over the BTC guard look-back (&btcagainst=0 / env BTC_AGAINST_LONG=0 off)
 let BTC_BOUNCE_PCT = 0.6;   // SHORT blocked when BTC rose at least this % over the last BTC_BOUNCE_BARS candles of the scan interval (&btcbounce=<%>, 0 = off)
 let BTC_BOUNCE_BARS = 3;
 let BTC_WARN_CLOSE = 'SHORT'; // Dec 12 LIVE: close an open trade of this side at the close of the first candle where BTC moved BTC_BOUNCE_PCT+ against it
@@ -1346,10 +1344,6 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
     // RALLY RULE (live from Dec 11, shorts only): no short when price is higher than 12 candles ago (a rally into the short).
     // Paper test on the trade log: 15m shorts it skips -0.04R avg (412 trades) vs +0.18R kept (1053); 30m -0.04R vs +0.22R. &rally=0 or env RALLY_SHORT=0 turns it off.
     if (RALLY_SHORT && s.side === 'SHORT' && i >= 12 && c[i] > c[i - 12]) { if (i === n) filtered = `SHORT after a rally (price up ${((c[i] / c[i - 12] - 1) * 100).toFixed(2)}% over 12 candles)`; continue; }
-    // DROP RULE + BTC-AGAINST RULE (live from Dec 13, longs only). trendShadow on the 15m trade log (883 longs): longs after a 12-candle drop
-    // 148 trades, 45% win, -14R; longs while BTC fell 0.5%+ 89 trades, -8.3R. Same tests as trendShadow 'against' and 'btcAgainst'.
-    if (DROP_LONG && s.side === 'LONG' && i >= 12 && c[i] < c[i - 12]) { if (i === n) filtered = `LONG after a drop (price down ${((1 - c[i] / c[i - 12]) * 100).toFixed(2)}% over 12 candles)`; continue; }
-    if (BTC_AGAINST_LONG && s.side === 'LONG' && btcMom && sym !== 'BTCUSDT') { const m = btcMom.stateAt(ct[i]); if (m && m.ret <= -TS_BTC) { if (i === n) filtered = `LONG while BTC falling (${m.ret}% over ${BTC_BOUNCE_BARS} candles, limit -${TS_BTC}%)`; continue; } }
     if ((ADX_MIN > 0 || ADX_RISING || ADX_DIR) && s.kind !== 'DI') { // ADX gate on the SMA20 cross
       const a0 = dm.adx[i], a3 = dm.adx[i - 3];
       if (a0 === null) continue;
@@ -2059,8 +2053,6 @@ async function handleScan(req, res) {
   STOP_MOVE = q.stopmove !== undefined && [0, 1, 2].includes(+q.stopmove) ? +q.stopmove : DEFAULTS.STOP_MOVE;
   COOLDOWN_H = q.cooldown !== undefined && +q.cooldown >= 0 ? +q.cooldown : DEFAULTS.COOLDOWN_H;
   RALLY_SHORT = q.rally !== undefined ? q.rally !== '0' : process.env.RALLY_SHORT !== '0';
-  DROP_LONG = q.drop !== undefined ? q.drop !== '0' : process.env.DROP_LONG !== '0';
-  BTC_AGAINST_LONG = q.btcagainst !== undefined ? q.btcagainst !== '0' : process.env.BTC_AGAINST_LONG !== '0';
   BTC_BOUNCE_PCT = q.btcbounce !== undefined && +q.btcbounce >= 0 ? +q.btcbounce : DEFAULTS.BTC_BOUNCE_PCT;
   BTC_WARN_CLOSE = String(q.bwclose !== undefined ? q.bwclose : (process.env.BTC_WARN_CLOSE || 'SHORT')).toUpperCase();
   BTC_BOUNCE_BARS = q.btcbars !== undefined && +q.btcbars >= 1 ? Math.round(+q.btcbars) : DEFAULTS.BTC_BOUNCE_BARS;
@@ -2549,7 +2541,7 @@ async function handleScan(req, res) {
     signals: alerts.map(x => `${x.sym} ${x.side}`),
     outcomes: sent.filter(x => x.type !== 'entry').map(x => `${x.sym} ${x.type}`),
     dedupe: HAS_REDIS ? 'redis' : 'OFF - add Upstash Redis; results disabled', redisErr,
-    btcFilter: useBtc ? (btcTrend ? 'on' : 'on but BTC data failed to load') : 'off', rallyRule: { shorts: RALLY_SHORT, candles: 12 }, dropRule: { longs: DROP_LONG, candles: 12 }, btcAgainstRule: { longs: BTC_AGAINST_LONG, btcPct: TS_BTC, bars: BTC_BOUNCE_BARS }, btcGuard: { bounce: BTC_BOUNCE_PCT, bars: BTC_BOUNCE_BARS, green: BTC_GREEN_ATR, vol: BTC_VOL_X, loaded: !!btcMom, maxSameSide: MAX_SAME_SIDE }, skipped, skipSummary: skipped.reduce((o, m) => { const k = m.replace(/^[^:]+: /, '').replace(/[0-9.]+/g, '#'); o[k] = (o[k] || 0) + 1; return o; }, {}), notSent, stats, perCoin,
+    btcFilter: useBtc ? (btcTrend ? 'on' : 'on but BTC data failed to load') : 'off', rallyRule: { shorts: RALLY_SHORT, candles: 12 }, btcGuard: { bounce: BTC_BOUNCE_PCT, bars: BTC_BOUNCE_BARS, green: BTC_GREEN_ATR, vol: BTC_VOL_X, loaded: !!btcMom, maxSameSide: MAX_SAME_SIDE }, skipped, skipSummary: skipped.reduce((o, m) => { const k = m.replace(/^[^:]+: /, '').replace(/[0-9.]+/g, '#'); o[k] = (o[k] || 0) + 1; return o; }, {}), notSent, stats, perCoin,
     learning: learning ? { enabled: useLearn, logged, logSize, logTotal, pruned, rMode: rModeName, feePct: FEE_PCT, minSide: MIN_SIDE_TRADES, minCoin: MIN_COIN_TRADES, sideWindow: SIDE_WINDOW, coinWindow: COIN_WINDOW, pauseSince: PAUSE_SINCE ? new Date(PAUSE_SINCE).toISOString() : null,
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
