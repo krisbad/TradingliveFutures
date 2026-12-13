@@ -69,6 +69,7 @@ const DEFAULTS = { MIN_STOP_PCT, MAX_STOP_PCT, TIME_STOP_BARS, TIME_STOP_GRACE_R
 const { sessionEmail, loadKey } = require('./auth.js');
 const { runStopMover, closeOnBtcWarn } = require('../lib/stopmove.js');
 const { runAutoTrade } = require('../lib/autotrade.js');
+const missed = require('../lib/missed.js'); // SHADOW ONLY: follows skipped setups to see what each skip reason cost or saved
 const { runPriceAlerts } = require('../lib/pricealerts.js'); // chart-page accounts: logged-in users may run read-only scans
 const R_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const R_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
@@ -600,6 +601,13 @@ function retestSignalAt(side, h, l, c, o, i) {
   return null;
 }
 
+// missed-trade tracker only: the plain SMA20-cross levels a setup WOULD have had (used for setups blocked by the SMA50 or volume rule)
+function wouldLevels(side, h, l, c, i) {
+  const a = atr(h.slice(0, i + 1), l.slice(0, i + 1), c.slice(0, i + 1)), dir = side === 'LONG' ? 1 : -1, entry = c[i];
+  let risk = STOP_ATR * a;
+  if (MIN_STOP_PCT > 0 && risk / entry * 100 < MIN_STOP_PCT) risk = entry * MIN_STOP_PCT / 100;
+  return { side, entry, risk, stop: entry - dir * risk, tp1: entry + dir * risk, tp2: entry + dir * risk * 2, tp3: entry + dir * risk * 3, tp3R: 3 };
+}
 function signalAt(h, l, c, i, useTrend, v, volX) {
   if (i < 50) return null;
   const smaNow = sma(c, 20, i), smaPrev = sma(c, 20, i - 1);
@@ -610,11 +618,11 @@ function signalAt(h, l, c, i, useTrend, v, volX) {
   if (useTrend) {
     const s50 = sma(c, 50, i);
     if ((side === 'LONG' && c[i] < s50) || (side === 'SHORT' && c[i] > s50))
-      return { side: null, filtered: `${side} against SMA50 trend` };
+      return { side: null, would: side, filtered: `${side} against SMA50 trend` }; // would: lets the missed-trade tracker follow it
   }
   if (v && volX > 0) { // volume confirmation: signal candle volume must beat the previous 20-candle average
     const avg = v.slice(i - 20, i).reduce((x, y) => x + y, 0) / 20;
-    if (avg > 0 && v[i] < avg * volX) return { side: null, filtered: `${side} on weak volume (${(v[i] / avg).toFixed(1)}x avg, need ${volX}x)` };
+    if (avg > 0 && v[i] < avg * volX) return { side: null, would: side, filtered: `${side} on weak volume (${(v[i] / avg).toFixed(1)}x avg, need ${volX}x)` };
   }
   if (NR[side].brk && i > BREAKOUT_LOOKBACK) { const g = breakGate(side, h, l, c, i); if (g) return g; } // break rule: a cross in the middle of a range is not a break
   const a = atr(h.slice(0, i + 1), l.slice(0, i + 1), c.slice(0, i + 1));
@@ -1311,7 +1319,7 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
   const dm = adxSeries(h, l, c);
   const n = c.length - 1;
   const trades = [];
-  let entry = null, filtered = null;
+  let entry = null, filtered = null, lastS = null;
   const cdBars = COOLDOWN_H > 0 ? Math.ceil(COOLDOWN_H * 3600000 / barMs) : 0; // cooldown in candles
   const blockedUntil = { LONG: -1, SHORT: -1 };   // last candle index at which a new signal on that side is still blocked
 
@@ -1320,6 +1328,7 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
     if (!s && DI_SIGNAL) s = diSignalAt(h, l, c, i, dm, useTrend);
     if ((!s || !s.side) && (NR.LONG.retest || NR.SHORT.retest)) for (const sd of ['LONG', 'SHORT']) { const rt = retestSignalAt(sd, h, l, c, op, i); if (rt && (rt.side || !s)) { s = rt; if (rt.side) break; } } // break-and-retest long: only fills candles with no other signal // DI cross only fills candles with no SMA20 signal
     if (!s) continue;
+    if (i === n) lastS = s; // missed-trade tracker: levels of a setup that a rule blocks on the newest candle
     if (btcMom && sym !== 'BTCUSDT' && s.side) { // BTC shock guards (skipped for an already-filtered setup, so its real reason is kept): a sudden Bitcoin bounce squeezes shorts, a Bitcoin volatility spike whipsaws both sides
       const m = btcMom.stateAt(ct[i]);
       if (m) {
@@ -1340,7 +1349,7 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
       const hs = htf.dirAt(ct[i]);
       if (hs && hs !== s.side) { if (i === n) filtered = hs === 'FLAT' ? `${s.side} while ${htf.label} trend is flat or mixed` : `${s.side} against ${htf.label} trend`; continue; }
     }
-    if (!s.side) { if (i === n) filtered = s.filtered; continue; }
+    if (!s.side) { if (i === n) { filtered = s.filtered; if (s.would) lastS = wouldLevels(s.would, h, l, c, i); } continue; }
     // RALLY RULE (live from Dec 11, shorts only): no short when price is higher than 12 candles ago (a rally into the short).
     // Paper test on the trade log: 15m shorts it skips -0.04R avg (412 trades) vs +0.18R kept (1053); 30m -0.04R vs +0.22R. &rally=0 or env RALLY_SHORT=0 turns it off.
     if (RALLY_SHORT && s.side === 'SHORT' && i >= 12 && c[i] > c[i - 12]) { if (i === n) filtered = `SHORT after a rally (price up ${((c[i] / c[i - 12] - 1) * 100).toFixed(2)}% over 12 candles)`; continue; }
@@ -1453,7 +1462,8 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
     if (i === n) entry = t;
   }
   let fbs = []; try { fbs = fbsShadow(sym, h, l, c, ct, n, btcMom); } catch (e) {} // SHADOW ONLY
-  return { sym, trades, entry, filtered, ohlc, n, fbs };
+  const filtSetup = !entry && filtered && lastS && lastS.side && Number.isFinite(lastS.stop) ? { sym, side: lastS.side, entry: lastS.entry, stop: lastS.stop, tp1: lastS.tp1, tp2: lastS.tp2, tp3: lastS.tp3, tp3R: lastS.tp3R, closeTime: ct[n] } : null;
+  return { sym, trades, entry, filtered, filtSetup, ohlc, n, fbs };
 }
 
 // ---------------------------------------------------------------- image card (satori + resvg-js)
@@ -1985,6 +1995,14 @@ async function handleScan(req, res) {
     res.setHeader('Cache-Control', 'private, max-age=60');
   }
 
+  // Missed-trade report only (key only, no scan, cheap): /api/scan?only=missed&interval=15m&key=...
+  if (q.only === 'missed') {
+    if (!authed || !HAS_REDIS) return res.status(authed ? 400 : 401).json({ error: authed ? 'needs Redis' : 'unauthorized' });
+    const iv = q.interval || '15m';
+    try { return res.status(200).json({ interval: iv, missedShadow: await missed.report(redis, iv) }); }
+    catch (e) { return res.status(200).json({ error: String(e.message || e) }); }
+  }
+
   // Trade-log cleanup (key only): remove finished trades of one trigger kind on one timeframe, e.g. replayed RETEST trades that were
   // logged while new rules were switched on. &purge=retest&interval=15m shows what would go; add &confirm=1 to delete.
   if (q.purge !== undefined) {
@@ -2294,8 +2312,12 @@ async function handleScan(req, res) {
   let alerts = fresh.filter(x => !useLive || x.drift <= maxDrift);
   const sidesRaw = String(process.env[`SIDES_${interval.toUpperCase()}`] || 'both').trim().toUpperCase();
   const sidesOn = sidesRaw === 'BOTH' || sidesRaw === '' ? ['LONG', 'SHORT'] : sidesRaw === 'NONE' || sidesRaw === 'OFF' ? [] : sidesRaw.split(/[\s,]+/).filter(x => x === 'LONG' || x === 'SHORT');
+  const missRecs = [], missAdd = (layer, reason, x) => { if (!resultsOnly) missRecs.push(missed.rec(layer, reason, x, interval)); };
+  ok.filter(x => x.filtSetup).forEach(x => missAdd('filter', x.filtered, x.filtSetup));
+  alerts.filter(x => !sidesOn.includes(x.side)).forEach(x => missAdd('alert', 'side switched off', x));
   alerts.filter(x => !sidesOn.includes(x.side)).forEach(x => skipped.push(`${x.sym}: ${x.side} switched off on ${interval} (SIDES_${interval.toUpperCase()}=${sidesRaw})`));
   alerts = alerts.filter(x => sidesOn.includes(x.side));
+  fresh.filter(x => !alerts.includes(x) && sidesOn.includes(x.side)).forEach(x => missAdd('alert', 'price moved from entry before the alert', x));
   fresh.filter(x => !alerts.includes(x)).forEach(x => skipped.push(`${x.sym}: price moved ${x.drift.toFixed(2)}% from entry`));
   if (resultsOnly) alerts = []; // result checker: never sends entries
   const regimeAllowed = [];
@@ -2303,8 +2325,8 @@ async function handleScan(req, res) {
     const keep = [];
     for (const x of alerts) {
       if (learning.blockSide[x.side] && BTC_SPLIT && learning.regimeOpen[x.side] && x.feat && x.feat[13] >= BTC_UP_PCT) { regimeAllowed.push(`${x.sym} ${x.side}`); keep.push(x); continue; } // paused side, but BTC is moving with the trade and that slice has a proven record
-      if (learning.blockSide[x.side]) { const s = learning.blockSide[x.side]; skipped.push(`${x.sym}: ${x.side} paused by learning (${s.trades} trades, avg ${s.avgR}R)`); continue; }
-      if (learning.blockCoin[x.sym]) { const c = learning.blockCoin[x.sym]; skipped.push(`${x.sym}: coin paused by learning (${c.trades} trades, avg ${c.avgR}R)`); continue; }
+      if (learning.blockSide[x.side]) { missAdd('alert', 'side paused by learning', x); const s = learning.blockSide[x.side]; skipped.push(`${x.sym}: ${x.side} paused by learning (${s.trades} trades, avg ${s.avgR}R)`); continue; }
+      if (learning.blockCoin[x.sym]) { missAdd('alert', 'coin paused by learning', x); const c = learning.blockCoin[x.sym]; skipped.push(`${x.sym}: coin paused by learning (${c.trades} trades, avg ${c.avgR}R)`); continue; }
       keep.push(x);
     }
     alerts = keep;
@@ -2320,6 +2342,7 @@ async function handleScan(req, res) {
         if (HAS_REDIS && !dry) shadowCmds.push(['HSETNX', 'tlsh', `${x.sym}:${interval}:${x.closeTime}`, JSON.stringify({ p: x.model.p, ev: x.model.ev, t: Date.now() })]); // joined to the outcome when the trade closes
       }
       if (m && gate && m.ev < MIN_EV) {
+        missAdd('alert', 'skipped by model', x);
         skipped.push(`${x.sym}: model expects ${sgn(m.ev)}R (< ${MIN_EV}R), P(win) ${Math.round(m.p * 100)}%`);
         if (skipAlerts) { x.model.skipped = true; modelSkips.push(x); } // not an alert: it never enters the dedupe, exposure cap or outcome flow below
         continue;
@@ -2353,11 +2376,12 @@ async function handleScan(req, res) {
     } catch (e) { redisErr = String(e.message || e); }
     const keep = [], used = { LONG: openBySide.LONG, SHORT: openBySide.SHORT };
     for (const x of alerts) {
-      if (used[x.side] >= MAX_SAME_SIDE) { skipped.push(`${x.sym}: ${x.side} exposure cap (${used[x.side]} already open/sent on that side, max ${MAX_SAME_SIDE})`); continue; }
+      if (used[x.side] >= MAX_SAME_SIDE) { missAdd('alert', 'exposure cap', x); skipped.push(`${x.sym}: ${x.side} exposure cap (${used[x.side]} already open/sent on that side, max ${MAX_SAME_SIDE})`); continue; }
       used[x.side]++; keep.push(x);
     }
     alerts = keep;
   }
+  alerts.slice(maxAlerts).forEach(x => missAdd('alert', 'too many alerts in one scan', x));
   const notSent = alerts.slice(maxAlerts).map(x => `${x.sym} ${x.side}`);
   alerts = alerts.slice(0, maxAlerts);
 
@@ -2464,6 +2488,7 @@ async function handleScan(req, res) {
         const d = await deliver(caption, await renderPng(tree), undefined, terminalLink(x, interval), true);
         try { await redis([d.ok ? ['SET', key, String(d.msgId || '1'), 'EX', TTL] : ['DEL', key]]); } catch (e) {}
         sent.push({ sym: x.sym, type: 'entry', via: d.via });
+        if (d.ok && !resultsOnly) { try { await redis(missed.saveCmds([missed.rec('sent', 'SENT', x, interval)], interval)); } catch (e) {} } // baseline for the missed-trade tracker (written before auto-trade runs, so its skip can overwrite it)
         if (d.ok && interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ sym: x.sym, side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, htf: useHtf }); // automatic entries (lib/autotrade.js)
       } else {
         sent.push({ sym: x.sym, type: 'entry', via: (await deliver(caption, await renderPng(tree), undefined, terminalLink(x, interval), true)).via });
@@ -2471,7 +2496,22 @@ async function handleScan(req, res) {
       await sleep(SEND_GAP_MS);
     }
     // auto-trade starts right after the entry alerts and runs alongside the remaining sends (skipped-by-model cards, TP/stop cards)
-    if (autoQueue.length && HAS_REDIS && q.autotrade !== '0') bgRun('autoTrade', () => runAutoTrade(redis, loadKey, autoQueue));
+    if (autoQueue.length && HAS_REDIS && q.autotrade !== '0') bgRun('autoTrade', async () => {
+      const at = await runAutoTrade(redis, loadKey, autoQueue);
+      try { // missed-trade tracker: alerts auto-trade did not take, or only chased with a pullback limit (first user's log)
+        const recs = [], seen = new Set();
+        for (const a of (at && at.actions) || []) {
+          if (a.user !== 1 || !a.sym || seen.has(a.sym)) continue;
+          const why = a.skip || (a.placed && /^⏳/u.test(a.placed) ? 'late alert, pullback limit placed instead' : null);
+          const qx = autoQueue.find(z => z.sym === a.sym); if (!why || !qx) continue;
+          seen.add(a.sym);
+          const full = alerts.find(z => z.sym === a.sym);
+          recs.push(missed.rec('auto', why, full || qx, interval));
+        }
+        const cmds = missed.saveCmds(recs, interval); if (cmds.length) await redis(cmds);
+      } catch (e) {}
+      return at;
+    });
     // model-skipped setups: post the card labelled "skipped by model" so you can still watch them. Own Redis key (sk:), so they are NOT counted as sent
     // trades: no TP/stop result cards, no exposure-cap slot, not in the daily report. Without Redis they are not posted (no way to stop repeats).
     if (HAS_REDIS && modelSkips.length) {
@@ -2536,6 +2576,16 @@ async function handleScan(req, res) {
       await redis(cmds);
     } catch (e) {}
   }
+  // ---------- missed-trade tracker (shadow only) ----------
+  let missedShadow = null;
+  if (HAS_REDIS && !dry && q.missed !== '0') {
+    try {
+      const cmds = missed.saveCmds(missRecs, interval);
+      if (cmds.length) await redis(cmds);
+      const st = await missed.resolve(redis, interval, byRes, { stopMove: STOP_MOVE, timeStopBars: TIME_STOP_BARS, tradeRs, cost: tradeCost });
+      missedShadow = await missed.report(redis, interval, { savedThisScan: cmds.length, ...st });
+    } catch (e) { missedShadow = { error: String(e.message || e) }; }
+  }
   res.status(200).json({
     interval, windowMin, scanned: ok.length, listed, top: explicit ? 'custom list' : top, tooNew, timedOut,
     signals: alerts.map(x => `${x.sym} ${x.side}`),
@@ -2560,7 +2610,7 @@ async function handleScan(req, res) {
       recentReplay: trendShadow(allTrades.filter(isFinal).map(t => ({ side: t.side, f: t.feat, ms: t.ms, r: tradeR(t) })), 'replay of the loaded candles') },
     excludedFromLearning: excludedKinds,
     rules: { mode: rulesLive ? 'new (live)' : (envOn.LONG.size || envOn.SHORT.size) ? 'per-timeframe env (live)' : 'old (live)', fromEnv: { LONG: [...envOn.LONG], SHORT: [...envOn.SHORT] }, liveRules: NR, shadowPass: shadowOn }, rulesShadow, rulesShadowNow,
-    sent, imageError: lastImageError,
+    sent, imageError: lastImageError, missedShadow,
     errors: errors.slice(0, 20), errorCount: errors.length, badData: badData.slice(0, 20), badDataCount: badData.length,
   });
 }
