@@ -484,7 +484,14 @@ const INTERVAL_MIN = { '5m': 5, '15m': 15, '30m': 30, '1h': 60, '2h': 120, '4h':
 const CONCURRENCY = 20;          // parallel kline requests
 const TIME_BUDGET_MS = 40000;    // stop fetching new pairs after this, so the function never times out
 const SEND_GAP_MS = 1000;        // Telegram allows ~1 msg/sec to one chat
+const AUTO_FIRST_MS = 15000;      // Dec 14: entry alerts wait at most this long for the auto-trade orders to go in first
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+// Dec 14 (on-the-close scans): keep only candles whose close time has really passed. The old code always dropped the LAST row as
+// "still forming", which is wrong when the scan runs at :00/:15/:30/:45 and Binance has not opened the next candle yet: it would
+// drop the candle that just closed and trade one candle late. Rows with closeTime (index 6) in the future are the forming candle.
+const closedOnly = (raw) => { const t = Date.now(); return raw.filter(x => +x[6] < t); };
+const formingOf = (raw) => { const t = Date.now(), f = raw.length ? raw[raw.length - 1] : null; return f && +f[6] >= t ? f : null; };
+const CLOSE_SETTLE_MS = 2500;    // wait at least this long after a candle close before reading it (Binance finishing the last trades)
 async function getJSON(url) {
   const r = await fetch(url);
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -636,7 +643,7 @@ function signalAt(h, l, c, i, useTrend, v, volX) {
 // strict (pair filter): LONG = close above SMA50 and SMA50 not falling, SHORT = close below SMA50 and SMA50 not rising, otherwise 'FLAT' (blocks both sides).
 // Not strict (Bitcoin long filter): plain close vs SMA50, unchanged.
 function buildHtf(raw, label, strict = false) {
-  const k = raw.slice(0, -1);
+  const k = closedOnly(raw);
   if (k.length < 55) return null;
   const c = k.map(x => +x[4]), ct = k.map(x => x[6]);
   const dirs = c.map((_, i) => {
@@ -659,7 +666,7 @@ function buildHtf(raw, label, strict = false) {
 // BTC short-term state on the scan interval: sudden bounce / green candle (hurts shorts) and volatility spike (whipsaw, hurts both sides).
 // All lookups use only candles that CLOSED before the given time, so it is safe for the replay inside analyse().
 function buildBtcMom(raw) {
-  const k = raw.slice(0, -1);
+  const k = closedOnly(raw);
   if (k.length < 70) return null;
   const o = k.map(x => +x[1]), h = k.map(x => +x[2]), l = k.map(x => +x[3]), c = k.map(x => +x[4]), ct = k.map(x => x[6]);
   const P = 14, a = new Array(c.length).fill(null);                       // rolling Wilder ATR series (the shared atr() helper returns one number only)
@@ -1390,11 +1397,11 @@ function patternShadow(trades) {
 }
 
 function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
-  const cl = cleanKlines(Array.isArray(raw) ? raw.slice(0, -1) : raw, barMs); // drop the still-forming candle, then validate
+  const cl = cleanKlines(Array.isArray(raw) ? closedOnly(raw) : raw, barMs); // drop the still-forming candle (by close time), then validate
   if (cl.reason) return { sym, bad: cl.reason };
   const k = cl.rows;
   if (k.length < 60) return null;
-  const fm = Array.isArray(raw) && raw.length ? raw[raw.length - 1] : null; // still-forming candle (dropped above): used ONLY to catch stops
+  const fm = Array.isArray(raw) ? formingOf(raw) : null; // still-forming candle (dropped above), null if Binance has not opened it yet: used ONLY to catch stops
   const fHi = fm ? +fm[2] : NaN, fLo = fm ? +fm[3] : NaN;
   const h = k.map(x => +x[2]), l = k.map(x => +x[3]), c = k.map(x => +x[4]), ct = k.map(x => x[6]);
   const ohlc = k.map(x => [+x[1], +x[2], +x[3], +x[4], x[6]]); // open, high, low, close, closeTime
@@ -2221,6 +2228,16 @@ async function handleScan(req, res) {
     q.pairs = [...syms].slice(0, 100).join(','); q.minvol = '0';
   }
 
+  // Dec 14: closed-candle check. The Scan job now runs right ON the candle close (minute 0/15/30/45). If this run starts less than
+  // CLOSE_SETTLE_MS after a close, or a few seconds BEFORE one (cron fired early), wait until the close + CLOSE_SETTLE_MS so the
+  // candle we trade on is fully closed. Runs started later (e.g. the old minute-1 schedule) do not wait at all. &settle=0 off.
+  let settledMs = 0;
+  if (!resultsOnly && q.settle !== '0' && barMin) {
+    const bar = barMin * 60000, t0 = Date.now(), since = t0 % bar, until = bar - since;
+    const wait = since < CLOSE_SETTLE_MS ? CLOSE_SETTLE_MS - since : until < 5000 ? until + CLOSE_SETTLE_MS : 0;
+    if (wait > 0) { await sleep(wait); settledMs = wait; }
+  }
+
   // ---------- pair list ----------
   const envPairs = (q.pairs || process.env.PAIRS || '').trim().toUpperCase();
   const explicit = !!envPairs && envPairs !== 'ALL';
@@ -2562,25 +2579,32 @@ async function handleScan(req, res) {
   const sent = [], autoQueue = [];
   let autoTrade = null;
   if (!dry) {
+    // Dec 14 (owner: XMRUSDT long alerted at 344.16 but filled ~345.16): ORDER FIRST, ALERT SECOND. Each setup is claimed in Redis
+    // (so it is never sent or traded twice), the auto-trade orders go to Binance, and only then are the Telegram cards drawn and sent
+    // (drawing a card takes seconds per alert, and the old code traded only after ALL cards were out). Auto-trade gets up to
+    // AUTO_FIRST_MS to finish before the cards go out; if Binance is slow the cards go anyway and the trade finishes alongside.
+    const claimed = [];
     for (const x of alerts) {
+      if (!HAS_REDIS) { claimed.push(x); continue; }
+      const key = eKey(x.sym, interval, x.closeTime);
+      let got;
+      try { got = (await redis([['SET', key, 'pending', 'NX', 'EX', TTL]]))[0]; } catch (e) { redisErr = String(e.message || e); continue; }
+      if (got !== 'OK') { skipped.push(`${x.sym}: setup already sent`); continue; }
+      claimed.push(x);
+      if (interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ sym: x.sym, side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, htf: useHtf }); // automatic entries (lib/autotrade.js)
+    }
+    if (autoQueue.length && HAS_REDIS && q.autotrade !== '0') {
+      bgRun('autoTrade', () => runAutoTrade(redis, loadKey, autoQueue));
+      await Promise.race([bg.autoTrade, sleep(AUTO_FIRST_MS)]);
+    }
+    for (const x of claimed) {
       const r = byRes.get(x.sym);
       const { tree, caption } = entryCard(x, r.ohlc, r.n, interval, useTrend);
-      if (HAS_REDIS) { // claim first, so the same setup is never sent twice; mark as sent only if Telegram accepted it
-        const key = eKey(x.sym, interval, x.closeTime);
-        let got;
-        try { got = (await redis([['SET', key, 'pending', 'NX', 'EX', TTL]]))[0]; } catch (e) { redisErr = String(e.message || e); continue; }
-        if (got !== 'OK') { skipped.push(`${x.sym}: setup already sent`); continue; }
-        const d = await deliver(caption, await renderPng(tree), undefined, terminalLink(x, interval), true);
-        try { await redis([d.ok ? ['SET', key, String(d.msgId || '1'), 'EX', TTL] : ['DEL', key]]); } catch (e) {}
-        sent.push({ sym: x.sym, type: 'entry', via: d.via });
-        if (d.ok && interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ sym: x.sym, side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, htf: useHtf }); // automatic entries (lib/autotrade.js)
-      } else {
-        sent.push({ sym: x.sym, type: 'entry', via: (await deliver(caption, await renderPng(tree), undefined, terminalLink(x, interval), true)).via });
-      }
+      const d = await deliver(caption, await renderPng(tree), undefined, terminalLink(x, interval), true);
+      if (HAS_REDIS) { const key = eKey(x.sym, interval, x.closeTime); try { await redis([d.ok ? ['SET', key, String(d.msgId || '1'), 'EX', TTL] : ['DEL', key]]); } catch (e) {} }
+      sent.push({ sym: x.sym, type: 'entry', via: d.via });
       await sleep(SEND_GAP_MS);
     }
-    // auto-trade starts right after the entry alerts and runs alongside the remaining sends (skipped-by-model cards, TP/stop cards)
-    if (autoQueue.length && HAS_REDIS && q.autotrade !== '0') bgRun('autoTrade', () => runAutoTrade(redis, loadKey, autoQueue));
     // model-skipped setups: post the card labelled "skipped by model" so you can still watch them. Own Redis key (sk:), so they are NOT counted as sent
     // trades: no TP/stop result cards, no exposure-cap slot, not in the daily report. Without Redis they are not posted (no way to stop repeats).
     if (HAS_REDIS && modelSkips.length) {
