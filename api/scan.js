@@ -2157,7 +2157,7 @@ async function handleScan(req, res) {
   RALLY_SHORT = q.rally !== undefined ? q.rally !== '0' : process.env.RALLY_SHORT !== '0';
   BTC_BOUNCE_PCT = q.btcbounce !== undefined && +q.btcbounce >= 0 ? +q.btcbounce : DEFAULTS.BTC_BOUNCE_PCT;
   // Dec 14: LONGS too on 15m (btcWarnShadow, 53 15m longs: close +0.26R avg vs hold +0.06R; owner said switch it on). Other timeframes stay SHORT.
-  BTC_WARN_CLOSE = String(q.bwclose !== undefined ? q.bwclose : (process.env.BTC_WARN_CLOSE || (interval === '15m' ? 'BOTH' : 'SHORT'))).toUpperCase();
+  BTC_WARN_CLOSE = String(q.bwclose !== undefined ? q.bwclose : (process.env.BTC_WARN_CLOSE || (interval === '15m' ? 'LONG' : 'NONE'))).toUpperCase(); // Dec 14 (owner): BTC-warning exit OFF for shorts; kept for 15m longs (&bwclose=BOTH|SHORT|LONG|NONE)
   BTC_BOUNCE_BARS = q.btcbars !== undefined && +q.btcbars >= 1 ? Math.round(+q.btcbars) : DEFAULTS.BTC_BOUNCE_BARS;
   BTC_GREEN_ATR = q.btcgreen !== undefined && +q.btcgreen >= 0 ? +q.btcgreen : DEFAULTS.BTC_GREEN_ATR;
   BTC_VOL_X = q.btcvol !== undefined && +q.btcvol >= 0 ? +q.btcvol : DEFAULTS.BTC_VOL_X;
