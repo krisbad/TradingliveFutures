@@ -609,8 +609,8 @@ function retestSignalAt(side, h, l, c, o, i) {
 
 // ---- SWING STOP (live from Dec 14, after MEMEUSDT 30m short: right direction, but the 2x ATR stop sat right on the recent highs and got taken).
 // The stop goes past the highest high (SHORT) / lowest low (LONG) of the last SW_BARS candles plus SW_BUF_ATR x ATR, never tighter than the ATR stop.
-// Same dollar risk: a wider stop just means a smaller position (the card's margin and auto-trade size come from the stop distance),
-// and auto-trade already lowers leverage so liquidation stays past the stop. Still capped by MAX_STOP_PCT (too wide = no trade).
+// Position size stays what the old ATR stop gives (owner, Dec 14: no smaller positions), so a wider stop loses more than $1 if hit
+// (stop % / ATR stop %, e.g. $1.60). Signals carry sizeR = that ATR stop distance; the card and auto-trade size on it. Auto-trade lowers leverage so liquidation stays past the stop. Still capped by MAX_STOP_PCT (too wide = no trade).
 // Same settings as the swing variant in sweepShadow. &swingstop=0 (or env SWING_STOP=0) turns it off.
 let SWING_STOP = process.env.SWING_STOP !== '0';
 function swingRisk(side, h, l, i, a, entry, risk) {
@@ -641,11 +641,12 @@ function signalAt(h, l, c, i, useTrend, v, volX) {
   if ((NR[side].pstop || NR[side].mm) && i > BREAKOUT_LOOKBACK) return levelsFromBreak(side, h, l, c, i, a, null);
   const dir = side === 'LONG' ? 1 : -1, entry = c[i];
   let risk = swingRisk(side, h, l, i, a, entry, STOP_ATR * a);
+  const sizeR = Math.max(STOP_ATR * a, MIN_STOP_PCT > 0 ? entry * MIN_STOP_PCT / 100 : 0); // position size comes from the ATR stop (owner, Dec 14: do not shrink the position)
   if (MIN_STOP_PCT > 0 && risk / entry * 100 < MIN_STOP_PCT) risk = entry * MIN_STOP_PCT / 100; // stop floor: keeps stop and TPs a sane distance apart on dead-quiet coins
   if (MAX_STOP_PCT > 0 && risk / entry * 100 > MAX_STOP_PCT) // stop cap: a stop this far away is too wide for a 15m setup
     return { side: null, filtered: `${side} stop too wide (${(risk / entry * 100).toFixed(1)}% away, max ${MAX_STOP_PCT}%)` };
   return {
-    side, entry, risk, atr: a,
+    side, entry, risk, atr: a, ...(sizeR < risk * 0.999 ? { sizeR } : {}),
     zoneLo: entry * 0.998, zoneHi: entry * 1.002,
     stop: entry - dir * risk,
     tp1: entry + dir * risk, tp2: entry + dir * risk * 2, tp3: entry + dir * risk * 3,
@@ -738,10 +739,11 @@ function diSignalAt(h, l, c, i, dm, useTrend) {
   if ((NR[side].pstop || NR[side].mm) && i > BREAKOUT_LOOKBACK) return levelsFromBreak(side, h, l, c, i, a, 'DI');
   const dir = side === 'LONG' ? 1 : -1, entry = c[i];
   let risk = swingRisk(side, h, l, i, a, entry, STOP_ATR * a);
+  const sizeR = Math.max(STOP_ATR * a, MIN_STOP_PCT > 0 ? entry * MIN_STOP_PCT / 100 : 0);
   if (MIN_STOP_PCT > 0 && risk / entry * 100 < MIN_STOP_PCT) risk = entry * MIN_STOP_PCT / 100;
   if (MAX_STOP_PCT > 0 && risk / entry * 100 > MAX_STOP_PCT) return { side: null, filtered: `${side} DI stop too wide (${(risk / entry * 100).toFixed(1)}% away, max ${MAX_STOP_PCT}%)` };
   return {
-    side, entry, risk, atr: a, kind: 'DI',
+    side, entry, risk, atr: a, kind: 'DI', ...(sizeR < risk * 0.999 ? { sizeR } : {}),
     zoneLo: entry * 0.998, zoneHi: entry * 1.002,
     stop: entry - dir * risk,
     tp1: entry + dir * risk, tp2: entry + dir * risk * 2, tp3: entry + dir * risk * 3,
@@ -1925,11 +1927,12 @@ function entryCard(x, ohlc, n, interval, useTrend, opts = {}) { // opts.htf === 
   const lev = CARD_LEV, liqDist = 100 / lev - MMR_PCT;                       // % move to liquidation (isolated margin, approx.)
   const liq = x.side === 'LONG' ? x.entry * (1 - liqDist / 100) : x.entry * (1 + liqDist / 100);
   const liqFirst = stopPct >= liqDist;
-  const marginUsd = CARD_USD / (stopPct / 100) / lev;                       // margin needed so a stop costs CARD_USD dollars                                       // stop beyond liquidation at this leverage
+  const K = x.sizeR > 0 && x.sizeR < x.risk ? x.risk / x.sizeR : 1, RU = CARD_USD * K; // swing stop wider than the ATR stop: same size, bigger $ at stop and at each TP
+  const marginUsd = CARD_USD / (stopPct / K / 100) / lev;                       // margin needed so a stop costs CARD_USD dollars                                       // stop beyond liquidation at this leverage
   const tree = cardTree({
     sym: x.sym, side: x.side, tag: `${x.side} • ${interval.toUpperCase()} • ${x.kind === 'DI' ? 'DI CROSS + ADX' : x.kind === 'RETEST' ? 'BREAK + RETEST' : 'SMA20 CROSS'}${useTrend ? ' + SMA50' : ''}${opts.htf === false ? '' : ' + HTF'}`,
-    rows: levelRows(x, null, CARD_USD), ohlc, from: Math.max(0, n - 48), to: n, levels: levelLines(x), mark: x.idx, bg: true, classic: true,
-    footer: [`RISK ${usd(CARD_USD)} · ${lev}X`, `MARGIN ~${usd(marginUsd)}`, `LIQ ${fmt(liq)}`, ...(x.model ? [`${x.model.skipped ? 'SKIPPED' : x.model.shadow ? 'SHADOW' : 'MODEL'} ${Math.round(x.model.p * 100)}% ${sgn(x.model.ev)}R`] : [])],
+    rows: levelRows(x, null, RU), ohlc, from: Math.max(0, n - 48), to: n, levels: levelLines(x), mark: x.idx, bg: true, classic: true,
+    footer: [`RISK ${usd(RU)} · ${lev}X`, `MARGIN ~${usd(marginUsd)}`, `LIQ ${fmt(liq)}`, ...(x.model ? [`${x.model.skipped ? 'SKIPPED' : x.model.shadow ? 'SHADOW' : 'MODEL'} ${Math.round(x.model.p * 100)}% ${sgn(x.model.ev)}R`] : [])],
   });
   const dirIcon = x.side === 'LONG' ? '🟢' : '🔴';
   const trigger = x.kind === 'RETEST' ? interval + (x.side === 'LONG' ? ' broke the ' + BREAKOUT_LOOKBACK + '-candle high, retested it and bounced' : ' broke the ' + BREAKOUT_LOOKBACK + '-candle low, retested it and failed') : x.kind === 'DI' ? interval + ' ' + (x.side === 'LONG' ? '+DI crossed above -DI' : '-DI crossed above +DI') + ', ADX trending' : interval + ' close crossed ' + (x.side === 'LONG' ? 'above' : 'below') + ' SMA20';
@@ -1940,20 +1943,20 @@ function entryCard(x, ohlc, n, interval, useTrend, opts = {}) { // opts.htf === 
     `<b>Entry</b>  <code>${fmt(x.zoneLo)} – ${fmt(x.zoneHi)}</code>`,
     `<b>Now</b>  <code>${x.live ? fmt(x.live) : 'n/a'}</code>`,
     '',
-    `<b>TP1</b>  <code>${fmt(x.tp1)}</code>  · 1R · <b>+${usd(CARD_USD / 3)}</b>`,
-    `<b>TP2</b>  <code>${fmt(x.tp2)}</code>  · 2R · <b>+${usd(CARD_USD * 2 / 3)}</b>`,
-    `<b>TP3</b>  <code>${fmt(x.tp3)}</code>  · ${x.tp3R ? +x.tp3R.toFixed(1) : 3}R · <b>+${usd(CARD_USD * (x.tp3R || 3) / 3)}</b>${x.tp3R && x.tp3R !== 3 ? ' (measured move)' : ''}`,
-    `<b>Stop</b>  <code>${fmt(x.stop)}</code>  · ${stopPct.toFixed(1)}% away · <b>−${usd(CARD_USD)}</b>`,
+    `<b>TP1</b>  <code>${fmt(x.tp1)}</code>  · 1R · <b>+${usd(RU / 3)}</b>`,
+    `<b>TP2</b>  <code>${fmt(x.tp2)}</code>  · 2R · <b>+${usd(RU * 2 / 3)}</b>`,
+    `<b>TP3</b>  <code>${fmt(x.tp3)}</code>  · ${x.tp3R ? +x.tp3R.toFixed(1) : 3}R · <b>+${usd(RU * (x.tp3R || 3) / 3)}</b>${x.tp3R && x.tp3R !== 3 ? ' (measured move)' : ''}`,
+    `<b>Stop</b>  <code>${fmt(x.stop)}</code>  · ${stopPct.toFixed(1)}% away · <b>−${usd(RU)}</b>`,
     '',
     `⚙️ <b>${lev}x</b> · Liq ≈ <code>${fmt(liq)}</code> (${liqDist.toFixed(1)}% away) · stop = ${Math.round(stopPct * lev)}% of margin`,
-    `💰 <b>Risk ${usd(CARD_USD)} at ${lev}x</b> → margin ≈ <b>${usd(marginUsd)}</b> · all TPs ≈ <b>+${usd(CARD_USD * (1 + 2 + (x.tp3R || 3)) / 3)}</b>`,
+    `💰 <b>Risk ${usd(RU)} at ${lev}x</b> → margin ≈ <b>${usd(marginUsd)}</b> · all TPs ≈ <b>+${usd(RU * (1 + 2 + (x.tp3R || 3)) / 3)}</b>`,
     `<i>USDT amounts: ⅓ of the position closes at each TP, before fees</i>`,
     ...(liqFirst ? [`⚠️ Stop is past liquidation at ${lev}x: use ${maxLev}x or less`] : []),
     `24H vol $${fmtVol(x.vol || 0)}${modelLine(x.model)}`,
     '',
     `<b>Setup:</b> ${trigger}${useTrend ? ' · SMA50 trend ✓' : ''}`,
     ...(patternLine(x) ? [patternLine(x)] : []),
-    `<b>Stop:</b> ${opts.stopNote ? opts.stopNote : `${x.pstop ? (x.kind === 'RETEST' ? (x.side === 'LONG' ? 'just under' : 'just above') + ' the broken level' : (x.side === 'LONG' ? 'below the ' + PSTOP_BARS + '-candle low' : 'above the ' + PSTOP_BARS + '-candle high')) : STOP_ATR + 'x ATR14'} (min ${MIN_STOP_PCT}%)${STOP_MOVE === 0 ? '' : ' · ' + (STOP_MOVE === 1 ? 'entry after TP1, TP1 after TP2' : 'entry after TP1')}`}`,
+    `<b>Stop:</b> ${opts.stopNote ? opts.stopNote : `${x.pstop ? (x.kind === 'RETEST' ? (x.side === 'LONG' ? 'just under' : 'just above') + ' the broken level' : (x.side === 'LONG' ? 'below the ' + PSTOP_BARS + '-candle low' : 'above the ' + PSTOP_BARS + '-candle high')) : x.sizeR ? (x.side === 'LONG' ? 'below the ' + SW_BARS + '-candle low' : 'above the ' + SW_BARS + '-candle high') + ' (swing stop, same size as a ' + STOP_ATR + 'x ATR stop)' : STOP_ATR + 'x ATR14'} (min ${MIN_STOP_PCT}%)${STOP_MOVE === 0 ? '' : ' · ' + (STOP_MOVE === 1 ? 'entry after TP1, TP1 after TP2' : 'entry after TP1')}`}`,
     '',
     `<i>Candle closed ${new Date(x.closeTime).toISOString().slice(11, 16)} UTC · Not financial advice</i>`,
   ].join('\n'); // the chart link is the "Open on chart" button under the message
@@ -2731,7 +2734,7 @@ async function handleScan(req, res) {
       try { got = (await redis([['SET', key, 'pending', 'NX', 'EX', TTL]]))[0]; } catch (e) { redisErr = String(e.message || e); continue; }
       if (got !== 'OK') { skipped.push(`${x.sym}: setup already sent`); continue; }
       claimed.push(x);
-      if (interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ sym: x.sym, side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, htf: useHtf, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' }); // automatic entries (lib/autotrade.js)
+      if (interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ sym: x.sym, side: x.side, entry: x.entry, stop: x.stop, sizeR: x.sizeR || 0, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, htf: useHtf, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' }); // automatic entries (lib/autotrade.js)
     }
     if (autoQueue.length && HAS_REDIS && q.autotrade !== '0') {
       bgRun('autoTrade', () => runAutoTrade(redis, loadKey, autoQueue));
