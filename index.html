@@ -2882,22 +2882,33 @@
           if (bn) bn.style.display = state.tgAlert && !state.tgAlertHidden ? 'block' : 'none';
           if (A) {
             const isShort = A.side === 'SHORT';
+            // Dec 14: with a real Binance position on this coin shown on the chart, its REAL stop replaces the alert's STOP line (one stop on the chart,
+            // and it follows when you or the bot move it), and an alert TP that has a real TP order on it is not drawn twice.
+            const realP = state.posOnChart ? (state.livePos || []).find(p => p.symbol === state.symbol && (+p.positionAmt < 0) === isShort) : null;
+            const realOrd = realP ? (state.liveOrd || []).filter(o => o.symbol === state.symbol) : [];
+            const oTyp = o => String(o.orderType || o.type || ''), oPx = o => +(o.triggerPrice || o.stopPrice || 0);
+            const realStops = realOrd.filter(o => /STOP/.test(oTyp(o)) && !/TAKE/.test(oTyp(o))).map(oPx).filter(v => v > 0);
+            const realStop = realStops.length ? (isShort ? Math.min(...realStops) : Math.max(...realStops)) : null; // the one that triggers first
+            const realTps = realOrd.filter(o => /TAKE_PROFIT/.test(oTyp(o))).map(oPx);
+            const onReal = v => v && realTps.some(t => Math.abs(t - v) / v < 0.001);
+            const stopShown = realStop || A.stop;
+            const usdReal = v => { if (!realP || !v) return ''; const d = +realP.positionAmt * (v - +realP.entryPrice); return ' · ' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2) + ' USDT'; };
             const far = [A.tp3, A.tp2, A.tp1].find(v => v) || A.px;
-            const yPx = priceToY(A.px), yStop = priceToY(A.stop), yFar = priceToY(far);
+            const yPx = priceToY(A.px), yStop = priceToY(stopShown), yFar = priceToY(far);
             ctx.fillStyle = 'rgba(244,63,94,0.09)'; ctx.fillRect(plotLeft, Math.min(yPx, yStop), plotW, Math.abs(yStop - yPx));
             ctx.fillStyle = 'rgba(16,185,129,0.08)'; ctx.fillRect(plotLeft, Math.min(yPx, yFar), plotW, Math.abs(yFar - yPx));
             if (A.elo && A.ehi) {
               const y1 = priceToY(A.ehi), y2 = priceToY(A.elo);
               ctx.fillStyle = 'rgba(59,130,246,0.22)'; ctx.fillRect(plotLeft, Math.min(y1, y2), plotW, Math.max(3, Math.abs(y2 - y1)));
             }
-            const L = (price, label, col, dash) => {
+            const L = (price, label, col, dash, suffix) => {
               if (!price) return;
               const y = priceToY(price);
               if (y < mainTop || y > mainBottom) return;
               ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.setLineDash(dash || [7, 3]);
               ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.setLineDash([]);
               ctx.font = 'bold 10px monospace';
-              const txt = label + ' ' + formatPrice(price), tw = ctx.measureText(txt).width + 8, ly = freeY(plotLeft + 4, y - 14, tw, 13);
+              const txt = label + ' ' + formatPrice(price) + (suffix || ''), tw = ctx.measureText(txt).width + 8, ly = freeY(plotLeft + 4, y - 14, tw, 13);
               ctx.fillStyle = 'rgba(9,13,22,0.85)'; ctx.fillRect(plotLeft + 4, ly, tw, 13);
               ctx.fillStyle = col; ctx.fillText(txt, plotLeft + 8, ly + 10);
             };
@@ -2924,9 +2935,9 @@
                 ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(bx, by, tw, 20); ctx.fillStyle = col; ctx.fillText(txt, bx + 7, by + 14); }; // drawn after the lines, so no line runs through it
             }
             const hitTag = (n) => out && out.tp >= n ? ' ✓' : '';
-            L(A.tp3, 'TP3' + hitTag(3), '#34d399'); L(A.tp2, 'TP2' + hitTag(2), '#34d399'); L(A.tp1, 'TP1' + hitTag(1), '#10b981');
+            if (!onReal(A.tp3)) L(A.tp3, 'TP3' + hitTag(3), '#34d399', null, usdReal(A.tp3)); if (!onReal(A.tp2)) L(A.tp2, 'TP2' + hitTag(2), '#34d399', null, usdReal(A.tp2)); if (!onReal(A.tp1)) L(A.tp1, 'TP1' + hitTag(1), '#10b981', null, usdReal(A.tp1));
             L(A.px, (isShort ? 'SHORT' : 'LONG') + ' ENTRY', '#60a5fa', [2, 3]);
-            L(A.stop, out && out.res === 'STOPPED' ? 'STOP HIT ✕' : 'STOP', '#f43f5e', [8, 3]);
+            if (!realP) L(A.stop, out && out.res === 'STOPPED' ? 'STOP HIT ✕' : 'STOP', '#f43f5e', [8, 3]); // with a real position, only its real SL is drawn (below)
             if (drawBadge) drawBadge();
 
           }
@@ -2947,11 +2958,17 @@
               ctx.fillStyle = bg || col; ctx.fillText(detail, plotLeft + 9, ly + 11);
             }
           };
-          (state.liveOrd || []).filter(o => o.symbol === state.symbol).forEach(o => {
-            const t = String(o.orderType || o.type || ''), pr = +(o.triggerPrice || o.stopPrice || 0);
-            if (/STOP/.test(t) && !/TAKE/.test(t)) tag(pr, 'SL', '#f23645', [5, 4]);
-            else if (/TAKE_PROFIT/.test(t)) tag(pr, 'TP', '#089981', [5, 4]);
-          });
+          { // one SL line: if several stop orders are open (old + new), only the one that triggers first is drawn
+            const ords = (state.liveOrd || []).filter(o => o.symbol === state.symbol), typ = o => String(o.orderType || o.type || ''), px = o => +(o.triggerPrice || o.stopPrice || 0);
+            const sls = ords.filter(o => /STOP/.test(typ(o)) && !/TAKE/.test(typ(o))).map(px).filter(v => v > 0);
+            const usdAt = v => { const d = amt * (v - ent); return (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2) + ' USDT'; }; // whole position closed at v, before fees
+            if (sls.length) { const sv = amt < 0 ? Math.min(...sls) : Math.max(...sls); tag(sv, 'SL', '#f23645', [5, 4], null, 'STOP ' + formatPrice(sv) + ' · ' + usdAt(sv)); }
+            const A2 = state.tgAlert && state.tgAlert.sym === state.symbol ? state.tgAlert : null;
+            const seen = new Set();
+            ords.filter(o => /TAKE_PROFIT/.test(typ(o))).map(px).forEach(v => { const k = v.toPrecision(6); if (seen.has(k)) return; seen.add(k);
+              const n = A2 ? [A2.tp1, A2.tp2, A2.tp3].findIndex(t => t && Math.abs(t - v) / v < 0.001) : -1;
+              tag(v, n >= 0 ? 'TP' + (n + 1) : 'TP', '#089981', [5, 4], null, (n >= 0 ? 'TP' + (n + 1) : 'TP') + ' ' + formatPrice(v) + ' · ' + usdAt(v)); });
+          }
           if (+P.liquidationPrice > 0) tag(+P.liquidationPrice, 'LIQ', '#f7a600', [2, 4]);
           tag(ent, (pnl >= 0 ? '+' : '−') + Math.abs(pnl).toFixed(2), amt > 0 ? '#22c55e' : '#f23645', [], pnl >= 0 ? '#089981' : '#d32f3e',
             (amt > 0 ? 'Long ' : 'Short ') + Math.abs(amt) + ' · ' + (pnl >= 0 ? '+' : '−') + Math.abs(pnl).toFixed(2) + ' USDT (' + (roi >= 0 ? '+' : '') + roi.toFixed(1) + '%)');
