@@ -2660,6 +2660,24 @@ async function handleScan(req, res) {
     }
     alerts = keep;
   }
+  // Dec 15: keep 'lastsig' (each coin's latest SENT alert levels, read by the hand-trade take-over in lib/stopmove.js) filled for alerts
+  // that were sent before it existed too: every still-open trade whose entry alert really went out is written, newest per coin wins.
+  if (HAS_REDIS) {
+    try {
+      const openS = ok.flatMap(x => x.trades).filter(t => !isFinal(t));
+      if (openS.length) {
+        const vs = await redis(openS.map(t => ['GET', eKey(t.sym, interval, t.closeTime)]));
+        const sentT = openS.filter((t, i) => vs[i] && vs[i] !== 'pending');
+        if (sentT.length) {
+          const cur = (await redis([['HMGET', 'lastsig', ...sentT.map(t => t.sym)]]))[0] || [];
+          const w = [];
+          sentT.forEach((t, i) => { let c = null; try { c = JSON.parse(cur[i] || 'null'); } catch (e) {}
+            if (!c || +c.t < t.closeTime) w.push(t.sym, JSON.stringify({ side: t.side, entry: t.entry, stop: t.stop, tp1: t.tp1, tp2: t.tp2, tp3: t.tp3, iv: interval, t: t.closeTime, plan: '' })); });
+          if (w.length) await redis([['HSET', 'lastsig', ...w]]);
+        }
+      }
+    } catch (e) { redisErr = String(e.message || e); }
+  }
   const notSent = alerts.slice(maxAlerts).map(x => `${x.sym} ${x.side}`);
   alerts = alerts.slice(0, maxAlerts);
 
