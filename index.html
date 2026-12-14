@@ -2856,9 +2856,31 @@
               ctx.fillStyle = 'rgba(9,13,22,0.85)'; ctx.fillRect(plotLeft + 4, y - 14, tw, 13);
               ctx.fillStyle = col; ctx.fillText(txt, plotLeft + 8, y - 4);
             };
-            L(A.tp3, 'TP3', '#34d399'); L(A.tp2, 'TP2', '#34d399'); L(A.tp1, 'TP1', '#10b981');
+            // outcome of the alert itself, from the candles after the alert candle closed (same order as the bot: stop moves to entry after TP1, to TP1 after TP2)
+            const out = (() => {
+              if (!A.t || !candles || !candles.length || A.tf !== state.timeframe) return null;
+              let tp = 0, stop = A.stop, res = null;
+              const tps = [A.tp1, A.tp2, A.tp3];
+              for (const k of candles) {
+                if (k.time < A.t) continue;
+                if (isShort ? k.high >= stop : k.low <= stop) { res = tp === 0 ? 'STOPPED' : tp === 1 ? 'TP1 · then breakeven' : 'TP2 · then stopped at TP1'; break; }
+                for (let m = tp; m < 3; m++) if (tps[m] && (isShort ? k.low <= tps[m] : k.high >= tps[m])) tp = m + 1;
+                if (tp === 3) { res = 'TP3 HIT'; break; }
+                if (tp >= 1) stop = tp >= 2 ? A.tp1 : A.px;
+              }
+              return { tp, res: res || (tp ? 'TP' + tp + ' HIT · open' : 'OPEN') };
+            })();
+            const hitTag = (n) => out && out.tp >= n ? ' ✓' : '';
+            L(A.tp3, 'TP3' + hitTag(3), '#34d399'); L(A.tp2, 'TP2' + hitTag(2), '#34d399'); L(A.tp1, 'TP1' + hitTag(1), '#10b981');
             L(A.px, (isShort ? 'SHORT' : 'LONG') + ' ENTRY', '#60a5fa', [2, 3]);
-            L(A.stop, 'STOP', '#f43f5e', [8, 3]);
+            L(A.stop, out && out.res === 'STOPPED' ? 'STOP HIT ✕' : 'STOP', '#f43f5e', [8, 3]);
+            if (out) {
+              ctx.font = 'bold 11px monospace';
+              const txt = 'ALERT RESULT: ' + out.res, tw = ctx.measureText(txt).width + 14, col = out.res === 'STOPPED' ? '#f43f5e' : out.tp ? '#10b981' : '#94a3b8';
+              ctx.fillStyle = 'rgba(9,13,22,0.9)'; ctx.fillRect(plotLeft + 8, mainTop + 8, tw, 20);
+              ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(plotLeft + 8, mainTop + 8, tw, 20);
+              ctx.fillStyle = col; ctx.fillText(txt, plotLeft + 15, mainTop + 22);
+            }
           }
         }
         // live Binance position on this coin (like Binance): entry line with running PnL, liquidation, stop and TP orders
@@ -4304,7 +4326,7 @@
       const qNum = (k) => { const v = parseFloat(qp.get(k)); return isFinite(v) && v > 0 ? v : null; };
       if (/^[A-Z0-9]{4,20}$/.test(qSym)) {
         const side = (qp.get('side') || '').toUpperCase() === 'LONG' ? 'LONG' : 'SHORT';
-        const A = { sym: qSym, tf: TF_LIST.includes(qTf) ? qTf : null, side, elo: qNum('elo'), ehi: qNum('ehi'), px: qNum('px'), stop: qNum('stop'), tp1: qNum('tp1'), tp2: qNum('tp2'), tp3: qNum('tp3'), needFit: true };
+        const A = { sym: qSym, tf: TF_LIST.includes(qTf) ? qTf : null, side, elo: qNum('elo'), ehi: qNum('ehi'), px: qNum('px'), stop: qNum('stop'), tp1: qNum('tp1'), tp2: qNum('tp2'), tp3: qNum('tp3'), t: qNum('t'), needFit: true };
         if (!A.px && A.elo && A.ehi) A.px = (A.elo + A.ehi) / 2;
         if (!A.elo && A.px) A.elo = A.px;
         if (!A.ehi && A.px) A.ehi = A.px;
@@ -4791,7 +4813,7 @@
           let tot = 0; P.forEach(p => { tot += calc(p).pnl; });
           chip.hidden = !P.length || !state.posOnChart;
           $('ppShow').checked = !!state.posOnChart;
-          if (P.length) { chip.innerHTML = '📊 ' + P.length + ' open · <span class="' + (tot >= 0 ? 'pos' : 'neg') + '">' + usd(tot) + ' USDT</span>'; }
+          if (P.length) { chip.innerHTML = '📊 ' + P.length + ' Binance position' + (P.length === 1 ? '' : 's') + ' (' + P.map(p => p.symbol.replace(/USDT$/, '')).slice(0, 3).join(', ') + ') · <span class="' + (tot >= 0 ? 'pos' : 'neg') + '">' + usd(tot) + ' USDT</span>'; }
           if (panel.hidden) return;
           $('ppNet').textContent = TR.key ? ($('trNet').value === 'live' ? 'LIVE' : 'TESTNET') : '';
           $('ppTotal').textContent = P.length ? usd(tot) + ' USDT' : '0.00'; $('ppTotal').className = tot >= 0 ? 'pos' : 'neg';
