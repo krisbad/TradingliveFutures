@@ -722,6 +722,33 @@
     .hv2-actions .btn{height:30px!important;min-width:34px;padding:0 9px;border-radius:9px;background:#151c2a;border:1px solid #232c3d}
     .hv2-actions .btn.btn-primary{background:linear-gradient(135deg,#2563eb,#7c3aed);border:0}
     @media (min-width:641px){.hv2-sub{font-size:11px}.hv2 .price-readout{font-size:24px}.hv2-nav{gap:14px}.hv2 .pill-group{flex:0 1 auto;justify-content:flex-start}.hv2 .pill-group .btn{padding:0 14px}.hv2-actions{margin-left:auto}}
+
+    /* ---- Header v3 (Dec 15): two rows only; ☰ removed (chart tools live in the S menu → Chart settings); cooler position chip ---- */
+    .header-shell.hv2{padding:6px 10px 0;gap:4px}
+    .hv2 #appMenuBtn,.hv2-coin{width:30px!important;height:30px!important}
+    .hv2-coin{font-size:13px}
+    .hv2 .h24{gap:8px!important;font-size:10px!important;margin-top:2px}
+    .hv2 .h24 b{color:#94a3b8!important;font-weight:600!important}
+    .hv2-chgrow{display:flex;align-items:center;gap:6px;margin-top:3px}
+    .hv2 .chg-badge{margin-top:0!important}
+    .hv2 #connPill{height:auto!important;padding:0!important;margin:0!important;background:none!important;border:0!important;font-size:0!important;gap:0}
+    .hv2 #connPill .dot{width:7px;height:7px;margin:0}
+    .hv2 #connPill.live .dot{box-shadow:0 0 0 3px rgba(16,185,129,.18)}
+    .hv2 .price-readout{font-size:19px!important}
+    .hv2-nav{border-top:0!important}
+    .hv2 .pill-group .btn{height:32px!important}
+    .hv2 #toolsBtn{display:none!important}
+    .hv2 #appMenuBtn{display:grid;place-items:center;color:#fff}
+    .hv2-coin{display:none!important} /* Dec 15: coin letter badge removed (owner) */
+    /* OHLC line and candle timer share one row (saves a row on phones) */
+    #chartStrip .ohlc-hud{flex:1 1 0!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    @media (max-width:640px){#chartStrip .ohlc-hud{font-size:10px!important}#chartStrip #candleTimer{font-size:11px!important;padding:2px 6px!important;height:auto!important}}
+    #posChip{padding:4px 6px 4px 10px!important;gap:8px!important;border-radius:999px!important;background:linear-gradient(135deg,rgba(30,41,72,.92),rgba(17,22,34,.92))!important;border:1px solid rgba(99,102,241,.45)!important;box-shadow:0 4px 16px rgba(0,0,0,.45),0 0 12px rgba(99,102,241,.25)!important;backdrop-filter:blur(6px);font:600 11.5px var(--font-sans)!important;color:#e2e8f0!important}
+    #posChip .pc-dot{width:7px;height:7px;border-radius:50%;background:#22d3ee;box-shadow:0 0 8px #22d3ee;animation:pcPulse 1.6s ease-in-out infinite}
+    @keyframes pcPulse{50%{opacity:.35}}
+    #posChip .pc-n{font:800 11px var(--font-mono);color:#c7d2fe}
+    #posChip .pc-pnl{padding:3px 8px;border-radius:999px;font:700 11.5px var(--font-mono)}
+    #posChip .pc-pnl.pos{background:rgba(16,185,129,.18);color:#34d399}#posChip .pc-pnl.neg{background:rgba(244,63,94,.18);color:#fb7185}
     /* ---- main menu (S button) ---- */
     button.brand-badge{border:0;cursor:pointer;padding:0;touch-action:manipulation}
     @media (max-width:640px){#appMenuBtn{width:30px;height:30px;font-size:13px}}
@@ -915,16 +942,12 @@
   <header class="header-shell hv2">
     <!-- Dec 14 header redesign: coin + price card on top, 24h stats line, then timeframes and actions. All element ids unchanged. -->
     <div class="hv2-top">
-      <button id="appMenuBtn" class="brand-badge" aria-label="Menu" aria-expanded="false" aria-controls="appMenu">S</button>
-      <button id="pairSelectorBtn" class="hv2-pair" aria-label="Change coin"><span id="hv2Coin" class="hv2-coin" aria-hidden="true">B</span><span class="hv2-name"><span id="activeSymbolText">BTCUSDT</span><span class="hv2-sub">Tap to change coin <i>▾</i></span></span></button>
+      <button id="appMenuBtn" class="brand-badge" aria-label="Menu" aria-expanded="false" aria-controls="appMenu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="2.5" y1="4" x2="13.5" y2="4"/><line x1="2.5" y1="8" x2="13.5" y2="8"/><line x1="2.5" y1="12" x2="13.5" y2="12"/></svg></button>
+      <button id="pairSelectorBtn" class="hv2-pair" aria-label="Change coin"><span id="hv2Coin" class="hv2-coin" aria-hidden="true">B</span><span class="hv2-name"><span id="activeSymbolText">BTCUSDT</span><span id="live24" class="h24" title="24h high / low and volume"><span>H <b id="h24Hi">--</b></span><span>L <b id="h24Lo">--</b></span><span class="h24v">Vol <b id="h24Vol">--</b></span></span></span></button>
       <div class="hv2-quote">
         <span id="livePriceText" class="price-readout">--.--</span>
-        <span id="liveChangeText" class="chg-badge">+0.00%</span>
+        <span class="hv2-chgrow"><div id="connPill" class="status-pill" title="Binance stream"><span class="dot"></span><span id="connStatusLabel">CONNECTING</span><span id="fpsLabel" class="hide-sm"></span></div><span id="liveChangeText" class="chg-badge">+0.00%</span></span>
       </div>
-    </div>
-    <div class="hv2-stats">
-      <span id="live24" class="h24" title="24h high / low and volume"><span>24h H <b id="h24Hi">--</b></span><span>L <b id="h24Lo">--</b></span><span class="h24v">Vol <b id="h24Vol">--</b></span></span>
-      <div id="connPill" class="status-pill" title="Binance stream"><span class="dot"></span><span id="connStatusLabel">CONNECTING</span><span id="fpsLabel" class="hide-sm"></span></div>
     </div>
     <div class="hv2-nav">
       <div class="pill-group" role="group" aria-label="Timeframe"><button data-tf="1m" class="btn tf-btn">1m</button><button data-tf="5m" class="btn tf-btn">5m</button><button data-tf="15m" class="btn tf-btn btn-active">15m</button><button data-tf="30m" class="btn tf-btn">30m</button><button data-tf="1h" class="btn tf-btn">1h</button><button data-tf="4h" class="btn tf-btn">4h</button><button data-tf="1d" class="btn tf-btn">1d</button></div>
@@ -4948,7 +4971,7 @@
           let tot = 0; P.forEach(p => { tot += calc(p).pnl; });
           chip.hidden = !P.length || !state.posOnChart;
           $('ppShow').checked = !!state.posOnChart;
-          if (P.length) { chip.title = P.length + ' open Binance position' + (P.length === 1 ? '' : 's') + ': ' + P.map(p => p.symbol).join(', '); chip.innerHTML = '📊 ' + (P.length === 1 ? P[0].symbol.replace(/USDT$/, '') : P.length + ' open') + ' · <span class="' + (tot >= 0 ? 'pos' : 'neg') + '">' + usd(tot) + ' USDT</span>'; }
+          if (P.length) { chip.title = P.length + ' open Binance position' + (P.length === 1 ? '' : 's') + ': ' + P.map(p => p.symbol).join(', '); chip.innerHTML = '<span class="pc-dot"></span><span class="pc-n">' + (P.length === 1 ? P[0].symbol.replace(/USDT$/, '') : P.length + ' POSITIONS') + '</span><span class="pc-pnl ' + (tot >= 0 ? 'pos' : 'neg') + '">' + usd(tot) + ' USDT</span>'; }
           if (panel.hidden) return;
           $('ppNet').textContent = TR.key ? ($('trNet').value === 'live' ? 'LIVE' : 'TESTNET') : '';
           $('ppTotal').textContent = P.length ? usd(tot) + ' USDT' : '0.00'; $('ppTotal').className = tot >= 0 ? 'pos' : 'neg';
