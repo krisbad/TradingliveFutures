@@ -693,6 +693,35 @@
       .chart-section{margin:0!important;border:0!important;border-top:1px solid var(--border-line)!important;border-radius:0!important}
       #chartStrip{padding:3px 6px 2px}
     }
+
+    /* ---- Header v2 (Dec 14): price card + stats line + timeframe tabs ---- */
+    .header-shell.hv2{background:linear-gradient(180deg,#111827 0%,#0b0f17 100%);border-bottom:1px solid #1c2433;padding:8px 10px 0;gap:6px}
+    .hv2-top{display:flex;align-items:center;gap:10px;min-width:0}
+    .hv2 #appMenuBtn{width:34px;height:34px;border-radius:10px;font-size:14px;flex:0 0 auto;box-shadow:0 0 0 1px rgba(99,102,241,.35),0 4px 14px rgba(37,99,235,.25)}
+    .hv2-pair{display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 auto;background:none;border:0;padding:0;color:#f1f5f9;cursor:pointer;text-align:left}
+    .hv2-coin{width:34px;height:34px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font:800 15px var(--font-sans,system-ui);color:#fff;background:var(--coin,#334155);box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
+    .hv2-name{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+    .hv2-name #activeSymbolText{font:800 16px var(--font-sans,system-ui);letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .hv2-sub{font:500 10.5px var(--font-sans,system-ui);color:#7b879c;white-space:nowrap}.hv2-sub i{font-style:normal;font-size:9px}
+    .hv2 #pairSelectorBtn{max-width:none;overflow:visible}
+    .hv2-quote{display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto;line-height:1.1}
+    .hv2 .price-readout{font:800 21px var(--font-mono,monospace);letter-spacing:-.4px;padding:0;background:none;border:0}
+    .hv2 .chg-badge{margin-top:3px;padding:2px 7px;border-radius:6px;font:700 11px var(--font-mono,monospace);background:rgba(16,185,129,.14);border:0}
+    .hv2 .chg-badge.neg{background:rgba(244,63,94,.15)}
+    .hv2-stats{display:flex;align-items:center;gap:8px;min-width:0;padding:6px 0 0;border-top:1px solid rgba(148,163,184,.08)}
+    .hv2 .h24{display:flex!important;flex-direction:row!important;gap:12px;font:500 10.5px var(--font-mono,monospace);color:#64748b;min-width:0;overflow:hidden;white-space:nowrap}
+    .hv2 .h24 .h24v{display:inline!important}.hv2 .h24 b{color:#cbd5e1;font-weight:700}
+    .hv2 #connPill{margin-left:auto;flex:0 0 auto;height:20px;padding:0 8px;font-size:9.5px;border-radius:999px}
+    .hv2-nav{display:flex;align-items:center;gap:8px;min-width:0;margin:0 -10px;padding:0 10px;border-top:1px solid rgba(148,163,184,.08)}
+    .hv2 .pill-group{flex:1 1 auto;min-width:0;display:flex;gap:0;background:none;border:0;padding:0;border-radius:0;overflow-x:auto;scrollbar-width:none;justify-content:space-between}
+    .hv2 .pill-group::-webkit-scrollbar{display:none}
+    .hv2 .pill-group .btn{height:36px!important;flex:1 0 auto;padding:0 6px;background:none!important;border:0;border-radius:0;color:#7b879c;font:700 12px var(--font-sans,system-ui);position:relative;box-shadow:none}
+    .hv2 .pill-group .btn.btn-active{color:#f8fafc;background:none!important}
+    .hv2 .pill-group .btn.btn-active::after{content:"";position:absolute;left:22%;right:22%;bottom:0;height:3px;border-radius:3px 3px 0 0;background:linear-gradient(90deg,#3b82f6,#8b5cf6)}
+    .hv2-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+    .hv2-actions .btn{height:30px!important;min-width:34px;padding:0 9px;border-radius:9px;background:#151c2a;border:1px solid #232c3d}
+    .hv2-actions .btn.btn-primary{background:linear-gradient(135deg,#2563eb,#7c3aed);border:0}
+    @media (min-width:641px){.hv2-sub{font-size:11px}.hv2 .price-readout{font-size:24px}.hv2-nav{gap:14px}.hv2 .pill-group{flex:0 1 auto;justify-content:flex-start}.hv2 .pill-group .btn{padding:0 14px}.hv2-actions{margin-left:auto}}
     /* ---- main menu (S button) ---- */
     button.brand-badge{border:0;cursor:pointer;padding:0;touch-action:manipulation}
     @media (max-width:640px){#appMenuBtn{width:30px;height:30px;font-size:13px}}
@@ -834,18 +863,23 @@
   </div>
 
   <!-- CLEAN TWO-TIER NAVIGATION & ANALYSIS HEADER -->
-  <header class="header-shell">
-    <div class="topbar-row">
-      <div class="tb-cluster">
-        <button id="appMenuBtn" class="brand-badge" aria-label="Menu" aria-expanded="false" aria-controls="appMenu">S</button>
-        <button id="pairSelectorBtn" class="btn" style="color:#fff;font-weight:700;"><span id="activeSymbolText">BTCUSDT</span><span style="color:var(--text-dim);font-size:9px;">▼</span></button>
+  <header class="header-shell hv2">
+    <!-- Dec 14 header redesign: coin + price card on top, 24h stats line, then timeframes and actions. All element ids unchanged. -->
+    <div class="hv2-top">
+      <button id="appMenuBtn" class="brand-badge" aria-label="Menu" aria-expanded="false" aria-controls="appMenu">S</button>
+      <button id="pairSelectorBtn" class="hv2-pair" aria-label="Change coin"><span id="hv2Coin" class="hv2-coin" aria-hidden="true">B</span><span class="hv2-name"><span id="activeSymbolText">BTCUSDT</span><span class="hv2-sub">Tap to change coin <i>▾</i></span></span></button>
+      <div class="hv2-quote">
         <span id="livePriceText" class="price-readout">--.--</span>
         <span id="liveChangeText" class="chg-badge">+0.00%</span>
-        <span id="live24" class="h24" title="24h high / low and volume"><span>H <b id="h24Hi">--</b></span><span>L <b id="h24Lo">--</b></span><span class="h24v">V <b id="h24Vol">--</b></span></span>
-        <div id="connPill" class="status-pill" title="Binance stream"><span class="dot"></span><span id="connStatusLabel">CONNECTING</span><span id="fpsLabel" class="hide-sm"></span></div>
       </div>
+    </div>
+    <div class="hv2-stats">
+      <span id="live24" class="h24" title="24h high / low and volume"><span>24h H <b id="h24Hi">--</b></span><span>L <b id="h24Lo">--</b></span><span class="h24v">Vol <b id="h24Vol">--</b></span></span>
+      <div id="connPill" class="status-pill" title="Binance stream"><span class="dot"></span><span id="connStatusLabel">CONNECTING</span><span id="fpsLabel" class="hide-sm"></span></div>
+    </div>
+    <div class="hv2-nav">
       <div class="pill-group" role="group" aria-label="Timeframe"><button data-tf="1m" class="btn tf-btn">1m</button><button data-tf="5m" class="btn tf-btn">5m</button><button data-tf="15m" class="btn tf-btn btn-active">15m</button><button data-tf="30m" class="btn tf-btn">30m</button><button data-tf="1h" class="btn tf-btn">1h</button><button data-tf="4h" class="btn tf-btn">4h</button><button data-tf="1d" class="btn tf-btn">1d</button></div>
-      <div class="tb-cluster tb-actions">
+      <div class="hv2-actions tb-actions">
         <button id="scanBtn" class="btn" title="Live scanner signals">📡<span class="tb-lbl"> Scan</span><span id="scanBadge"></span></button>
         <button id="alertBtn" class="btn" title="Price alerts">🔔<span class="tb-lbl"> Alerts</span> <span id="alertCount">0</span></button>
         <button id="toolsBtn" class="btn btn-primary" aria-expanded="false" aria-controls="toolDrawer">☰<span class="tb-lbl"> Tools</span></button>
@@ -3222,6 +3256,7 @@
         pEl.style.color = spot >= state.candles[state.candles.length - 1].open ? '#10b981' : '#f43f5e';
         cEl.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`;
         cEl.style.color = pct >= 0 ? '#34d399' : '#fda4af';
+        cEl.classList.toggle('neg', pct < 0);
 
         // Card 1: Best Entry & Comparison
         const biasEl = document.getElementById('setupBiasBadge');
@@ -5707,6 +5742,16 @@
   window.addEventListener('resize', function () { setTimeout(redraw, 60); });
   paintBar();
 })();
+</script>
+<script>
+  // header v2: coin avatar (first letter, colour from the symbol) follows the selected pair
+  (function () {
+    var sym = document.getElementById('activeSymbolText'), av = document.getElementById('hv2Coin');
+    if (!sym || !av) return;
+    function upd() { var t = (sym.textContent || '').replace(/^1000+/, '').replace(/USDT$|USDC$|BUSD$/, ''); av.textContent = (t[0] || '?').toUpperCase();
+      var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 360; av.style.setProperty('--coin', 'linear-gradient(135deg,hsl(' + h + ',70%,48%),hsl(' + ((h + 40) % 360) + ',65%,36%))'); }
+    new MutationObserver(upd).observe(sym, { childList: true, characterData: true, subtree: true }); upd();
+  })();
 </script>
 </body>
 </html>
