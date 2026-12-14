@@ -2592,7 +2592,7 @@ async function handleScan(req, res) {
       try { got = (await redis([['SET', key, 'pending', 'NX', 'EX', TTL]]))[0]; } catch (e) { redisErr = String(e.message || e); continue; }
       if (got !== 'OK') { skipped.push(`${x.sym}: setup already sent`); continue; }
       claimed.push(x);
-      if (interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ sym: x.sym, side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, htf: useHtf }); // automatic entries (lib/autotrade.js)
+      if (interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ sym: x.sym, side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, htf: useHtf, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' }); // automatic entries (lib/autotrade.js)
     }
     if (autoQueue.length && HAS_REDIS && q.autotrade !== '0') {
       bgRun('autoTrade', () => runAutoTrade(redis, loadKey, autoQueue));
