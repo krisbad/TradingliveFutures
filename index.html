@@ -785,7 +785,7 @@
     .pp-hrow .v{font:700 13.5px var(--font-mono);text-align:right}
     .pp-hrow .pos,.pp-htot .pos{color:#0ecb81}.pp-hrow .neg,.pp-htot .neg{color:#f6465d}
     .pp-sec{font-size:11px;color:#9ba7bd;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
-    #posChip{position:absolute;right:calc(var(--axisw, 56px) + 8px);top:8px;z-index:29;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(19,23,34,.94);border:1px solid #2a2e39;color:#e8ecf4;font:600 12px var(--font-mono);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+    #posChip{position:absolute;right:calc(var(--axisw, 56px) + 8px);top:8px;z-index:29;display:flex;align-items:center;gap:6px;padding:5px 9px;white-space:nowrap;max-width:calc(100% - var(--axisw, 56px) - 72px);overflow:hidden;text-overflow:ellipsis;border-radius:999px;background:rgba(19,23,34,.94);border:1px solid #2a2e39;color:#e8ecf4;font:600 12px var(--font-mono);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
     .ts-adj{display:flex;align-items:center;gap:6px;width:100%;margin:8px 0 4px;padding:8px 0;background:none;border:0;color:#9ba7bd;font:500 13px var(--font-sans);cursor:pointer;text-align:left}
     .ts-adj span{color:#cbd5e1;font-family:var(--font-mono)}.ts-adj i{margin-left:auto;font-style:normal;transition:transform .15s}
     .ts-adj.on i{transform:rotate(180deg)}
@@ -2434,6 +2434,17 @@
         const mainTop = padTop;
         const mainBottom = Math.max(mainTop + 60, H - xAxisH - oscHeight);
         const mainH = mainBottom - mainTop;
+        // Label layout (Dec 14): every text tag drawn on the chart books its box here, and the next tag that would overlap moves below it.
+        // The top-left (drawing-tools button) and top-right (Binance position chip) corners are booked first so nothing hides under them.
+        const occ = [];
+        occ.push({ x: 0, y: 0, w: plotLeft + 52, h: mainTop + 50 });
+        { const pc = document.getElementById('posChip'); if (pc && !pc.hidden && pc.offsetWidth) occ.push({ x: plotRight - pc.offsetWidth - 16, y: 0, w: pc.offsetWidth + 16, h: mainTop + 44 }); }
+        const freeY = (x, y, w, h) => { // first free y at or below y for a w x h box starting at x
+          let yy = y;
+          for (let k = 0; k < 20; k++) { const b = occ.find(o => x < o.x + o.w && x + w > o.x && yy < o.y + o.h && yy + h > o.y); if (!b) break; yy = b.y + b.h + 2; }
+          occ.push({ x, y: yy, w, h }); return yy;
+        };
+        const axisPills = []; // short tags (SL, TP, LIQ, position PnL) drawn ON the price axis after it is painted, so they never cover candles
 
         const candles = state.candles;
         const stepX = candleStep();
@@ -2817,7 +2828,7 @@
           {
             const stg = s.stage || { label: 'WAIT FOR ZONE', color: '#fbbf24' };
             ctx.font = 'bold 11px monospace';
-            const tw = ctx.measureText(stg.label).width + 14, ty = mainTop + 46;
+            const tw = ctx.measureText(stg.label).width + 14, ty = freeY(plotLeft + 8, mainTop + 46, tw, 34);
             ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(plotLeft + 8, ty, tw, 20);
             ctx.strokeStyle = stg.color; ctx.lineWidth = 1; ctx.strokeRect(plotLeft + 8, ty, tw, 20);
             ctx.fillStyle = stg.color; ctx.fillText(stg.label, plotLeft + 15, ty + 14);
@@ -2852,9 +2863,9 @@
               ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.setLineDash(dash || [7, 3]);
               ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.setLineDash([]);
               ctx.font = 'bold 10px monospace';
-              const txt = label + ' ' + formatPrice(price), tw = ctx.measureText(txt).width + 8;
-              ctx.fillStyle = 'rgba(9,13,22,0.85)'; ctx.fillRect(plotLeft + 4, y - 14, tw, 13);
-              ctx.fillStyle = col; ctx.fillText(txt, plotLeft + 8, y - 4);
+              const txt = label + ' ' + formatPrice(price), tw = ctx.measureText(txt).width + 8, ly = freeY(plotLeft + 4, y - 14, tw, 13);
+              ctx.fillStyle = 'rgba(9,13,22,0.85)'; ctx.fillRect(plotLeft + 4, ly, tw, 13);
+              ctx.fillStyle = col; ctx.fillText(txt, plotLeft + 8, ly + 10);
             };
             // outcome of the alert itself, from the candles after the alert candle closed (same order as the bot: stop moves to entry after TP1, to TP1 after TP2)
             const out = (() => {
@@ -2870,38 +2881,46 @@
               }
               return { tp, res: res || (tp ? 'TP' + tp + ' HIT · open' : 'OPEN') };
             })();
+            let drawBadge = null;
+            if (out) { // result badge: first free spot right of the drawing-tools button, below the position chip if they would touch
+              ctx.font = 'bold 11px monospace';
+              const txt = 'ALERT ' + out.res, tw = ctx.measureText(txt).width + 14, col = out.res === 'STOPPED' ? '#f43f5e' : out.tp ? '#10b981' : '#94a3b8';
+              const bx = plotLeft + 56, by = freeY(bx, mainTop + 8, tw, 20);
+              drawBadge = () => { ctx.font = 'bold 11px monospace'; ctx.fillStyle = 'rgba(9,13,22,0.95)'; ctx.fillRect(bx, by, tw, 20);
+                ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(bx, by, tw, 20); ctx.fillStyle = col; ctx.fillText(txt, bx + 7, by + 14); }; // drawn after the lines, so no line runs through it
+            }
             const hitTag = (n) => out && out.tp >= n ? ' ✓' : '';
             L(A.tp3, 'TP3' + hitTag(3), '#34d399'); L(A.tp2, 'TP2' + hitTag(2), '#34d399'); L(A.tp1, 'TP1' + hitTag(1), '#10b981');
             L(A.px, (isShort ? 'SHORT' : 'LONG') + ' ENTRY', '#60a5fa', [2, 3]);
             L(A.stop, out && out.res === 'STOPPED' ? 'STOP HIT ✕' : 'STOP', '#f43f5e', [8, 3]);
-            if (out) {
-              ctx.font = 'bold 11px monospace';
-              const txt = 'ALERT RESULT: ' + out.res, tw = ctx.measureText(txt).width + 14, col = out.res === 'STOPPED' ? '#f43f5e' : out.tp ? '#10b981' : '#94a3b8';
-              ctx.fillStyle = 'rgba(9,13,22,0.9)'; ctx.fillRect(plotLeft + 8, mainTop + 8, tw, 20);
-              ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(plotLeft + 8, mainTop + 8, tw, 20);
-              ctx.fillStyle = col; ctx.fillText(txt, plotLeft + 15, mainTop + 22);
-            }
+            if (drawBadge) drawBadge();
+
           }
         }
         // live Binance position on this coin (like Binance): entry line with running PnL, liquidation, stop and TP orders
         (state.posOnChart ? state.livePos || [] : []).filter(p => p.symbol === state.symbol).forEach(P => {
           const amt = +P.positionAmt, ent = +P.entryPrice, mk = candles[candles.length - 1].close, pnl = amt * (mk - ent);
           const lev = +P.leverage || 1, im = Math.abs(amt) * ent / lev, roi = im > 0 ? pnl / im * 100 : 0;
-          const tag = (price, txt, col, dash, bg) => {
+          // Dec 14 layout: the line runs across the chart, but its tag sits ON the price axis (like the live price), so candles stay visible.
+          // Only the position itself also gets a small detail label at the left edge, placed where no other label is.
+          const tag = (price, txt, col, dash, bg, detail) => {
             const y = priceToY(price); if (!(price > 0) || y < mainTop || y > mainBottom) return;
-            ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.setLineDash([]);
-            ctx.font = 'bold 11px system-ui,sans-serif'; const tw = ctx.measureText(txt).width + 12, x = plotRight - tw - 6;
-            ctx.fillStyle = bg || col; if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y - 9, tw, 18, 3); ctx.fill(); } else ctx.fillRect(x, y - 9, tw, 18);
-            ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x + 6, y + .5); ctx.textBaseline = 'alphabetic';
+            ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.8; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+            axisPills.push({ y, txt, bg: bg || col });
+            if (detail) {
+              ctx.font = 'bold 10px system-ui,sans-serif'; const tw = ctx.measureText(detail).width + 10, ly = freeY(plotLeft + 4, y + 3, tw, 15);
+              ctx.fillStyle = 'rgba(9,13,22,0.85)'; ctx.fillRect(plotLeft + 4, ly, tw, 15);
+              ctx.fillStyle = bg || col; ctx.fillText(detail, plotLeft + 9, ly + 11);
+            }
           };
           (state.liveOrd || []).filter(o => o.symbol === state.symbol).forEach(o => {
             const t = String(o.orderType || o.type || ''), pr = +(o.triggerPrice || o.stopPrice || 0);
             if (/STOP/.test(t) && !/TAKE/.test(t)) tag(pr, 'SL', '#f23645', [5, 4]);
             else if (/TAKE_PROFIT/.test(t)) tag(pr, 'TP', '#089981', [5, 4]);
           });
-          if (+P.liquidationPrice > 0) tag(+P.liquidationPrice, 'LIQ ' + formatPrice(+P.liquidationPrice), '#f7a600', [2, 4]);
-          tag(ent, (amt > 0 ? 'Long ' : 'Short ') + Math.abs(amt) + '  ' + (pnl >= 0 ? '+' : '−') + Math.abs(pnl).toFixed(2) + ' USDT (' + (roi >= 0 ? '+' : '') + roi.toFixed(1) + '%)',
-            amt > 0 ? '#22c55e' : '#f23645', [], pnl >= 0 ? '#089981' : '#d32f3e');
+          if (+P.liquidationPrice > 0) tag(+P.liquidationPrice, 'LIQ', '#f7a600', [2, 4]);
+          tag(ent, (pnl >= 0 ? '+' : '−') + Math.abs(pnl).toFixed(2), amt > 0 ? '#22c55e' : '#f23645', [], pnl >= 0 ? '#089981' : '#d32f3e',
+            (amt > 0 ? 'Long ' : 'Short ') + Math.abs(amt) + ' · ' + (pnl >= 0 ? '+' : '−') + Math.abs(pnl).toFixed(2) + ' USDT (' + (roi >= 0 ? '+' : '') + roi.toFixed(1) + '%)');
         });
 
         // 12. Highlight All Pinned / Active Selected Point Halos
@@ -3018,6 +3037,12 @@
           ctx.fillText(formatPrice(pt.price), plotRight + 4, sy + 3);
         });
 
+        // position / order tags on the axis (stacked so two never overlap; the live price tag is drawn on top of them)
+        { let lastY = -1e9; axisPills.sort((a, b) => a.y - b.y).forEach(pl => {
+            const y = Math.max(pl.y, lastY + 17); lastY = y; if (y < mainTop + 7 || y > mainBottom - 7) return;
+            ctx.fillStyle = pl.bg; ctx.fillRect(plotRight + 1, y - 8, yAxisW - 2, 16);
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 10px system-ui,sans-serif'; ctx.fillText(pl.txt, plotRight + 4, y + 4);
+          }); }
         // Live Current Price Tag on Right Axis
         const clampedLiveY = Math.max(mainTop + 8, Math.min(mainBottom - 8, liveY));
         const pillH = state.yAxisExpanded ? 28 : 18;
@@ -4813,7 +4838,7 @@
           let tot = 0; P.forEach(p => { tot += calc(p).pnl; });
           chip.hidden = !P.length || !state.posOnChart;
           $('ppShow').checked = !!state.posOnChart;
-          if (P.length) { chip.innerHTML = '📊 ' + P.length + ' Binance position' + (P.length === 1 ? '' : 's') + ' (' + P.map(p => p.symbol.replace(/USDT$/, '')).slice(0, 3).join(', ') + ') · <span class="' + (tot >= 0 ? 'pos' : 'neg') + '">' + usd(tot) + ' USDT</span>'; }
+          if (P.length) { chip.title = P.length + ' open Binance position' + (P.length === 1 ? '' : 's') + ': ' + P.map(p => p.symbol).join(', '); chip.innerHTML = '📊 ' + (P.length === 1 ? P[0].symbol.replace(/USDT$/, '') : P.length + ' open') + ' · <span class="' + (tot >= 0 ? 'pos' : 'neg') + '">' + usd(tot) + ' USDT</span>'; }
           if (panel.hidden) return;
           $('ppNet').textContent = TR.key ? ($('trNet').value === 'live' ? 'LIVE' : 'TESTNET') : '';
           $('ppTotal').textContent = P.length ? usd(tot) + ' USDT' : '0.00'; $('ppTotal').className = tot >= 0 ? 'pos' : 'neg';
