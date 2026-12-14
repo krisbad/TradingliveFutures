@@ -3004,12 +3004,15 @@
           // Only the position itself also gets a small detail label at the left edge, placed where no other label is.
           const tag = (price, txt, col, dash, bg, detail) => {
             const y = priceToY(price); if (!(price > 0) || y < mainTop || y > mainBottom) return;
-            ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.8; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+            const main = !dash.length; // Dec 15: the position's own entry line is bright, thicker and glowing so it stands out from TP/SL/indicator lines
+            if (main) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.shadowColor = col; ctx.shadowBlur = 8; ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.restore(); }
+            else { ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.8; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
             axisPills.push({ y, txt, bg: bg || col });
             if (detail) {
               ctx.font = 'bold 10px system-ui,sans-serif'; const tw = ctx.measureText(detail).width + 10, ly = freeY(plotLeft + 4, y + 3, tw, 15);
               ctx.fillStyle = 'rgba(9,13,22,0.85)'; ctx.fillRect(plotLeft + 4, ly, tw, 15);
               ctx.fillStyle = bg || col; ctx.fillText(detail, plotLeft + 9, ly + 11);
+              if (!dash.length) { ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(plotLeft + 4.5, ly + .5, tw - 1, 14); } // position label framed in the line colour
             }
           };
           { // one SL line: if several stop orders are open (old + new), only the one that triggers first is drawn
@@ -3025,7 +3028,7 @@
               tag(v, n >= 0 ? 'TP' + (n + 1) : 'TP', '#089981', [5, 4], null, (n >= 0 ? 'TP' + (n + 1) : 'TP') + ' ' + formatPrice(v) + ' · ' + usdAt(v)); });
           }
           if (+P.liquidationPrice > 0) tag(+P.liquidationPrice, 'LIQ', '#f7a600', [2, 4]);
-          tag(ent, (pnl >= 0 ? '+' : '−') + Math.abs(pnl).toFixed(2), amt > 0 ? '#22c55e' : '#f23645', [], pnl >= 0 ? '#089981' : '#d32f3e',
+          tag(ent, (pnl >= 0 ? '+' : '−') + Math.abs(pnl).toFixed(2), amt > 0 ? '#2bff9a' : '#ff3b6b', [], pnl >= 0 ? '#089981' : '#d32f3e',
             (amt > 0 ? 'Long ' : 'Short ') + Math.abs(amt) + ' · ' + (pnl >= 0 ? '+' : '−') + Math.abs(pnl).toFixed(2) + ' USDT (' + (roi >= 0 ? '+' : '') + roi.toFixed(1) + '%)');
         });
 
