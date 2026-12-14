@@ -740,6 +740,14 @@
     .hv2 #toolsBtn{display:none!important}
     .hv2 #appMenuBtn{display:grid;place-items:center;color:#fff}
     .hv2-coin{display:none!important} /* Dec 15: coin letter badge removed (owner) */
+    .hv2-layers{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:2px 10px 6px}
+    .hv2-layers::-webkit-scrollbar{display:none}
+    .hv2-layers .btn{flex:0 0 auto;height:24px!important;padding:0 9px!important;border-radius:999px!important;font:700 10.5px var(--font-sans)!important;letter-spacing:.3px;background:#121826!important;border:1px solid #232c3d!important;color:#6b778c!important;display:inline-flex;align-items:center;gap:5px}
+    .hv2-layers .btn .swatch{width:7px;height:7px;border-radius:50%;opacity:.45}
+    .hv2-layers .btn.on{color:#e2e8f0!important;border-color:#3b4a66!important;background:#18223a!important}
+    .hv2-layers .btn.on .swatch{opacity:1}
+    .hv2-layers .hv2-more{color:#93c5fd!important;border-style:dashed!important}
+
     /* OHLC line and candle timer share one row (saves a row on phones) */
     #chartStrip .ohlc-hud{flex:1 1 0!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     @media (max-width:640px){#chartStrip .ohlc-hud{font-size:10px!important}#chartStrip #candleTimer{font-size:11px!important;padding:2px 6px!important;height:auto!important}}
@@ -956,6 +964,21 @@
         <button id="alertBtn" class="btn" title="Price alerts">🔔<span class="tb-lbl"> Alerts</span> <span id="alertCount">0</span></button>
         <button id="toolsBtn" class="btn btn-primary" aria-expanded="false" aria-controls="toolDrawer">☰<span class="tb-lbl"> Tools</span></button>
       </div>
+    </div>
+    <!-- Dec 15 (owner: "BOS, CRT should go back where they were"): the quick layer switches are back in the top bar, as in v113 (same data-quick-layer buttons) -->
+    <div class="hv2-layers" role="group" aria-label="Chart layers">
+      <button class="btn layer-pill on" data-quick-layer="sr"><span class="swatch" style="background:#f43f5e"></span>S/R</button>
+      <button class="btn layer-pill on" data-quick-layer="bos"><span class="swatch" style="background:#10b981"></span>BOS</button>
+      <button class="btn layer-pill on" data-quick-layer="fvg">FVG</button>
+      <button class="btn layer-pill on" data-quick-layer="ob">OB</button>
+      <button class="btn layer-pill on" data-quick-layer="crt"><span class="swatch" style="background:#a78bfa"></span>CRT</button>
+      <button class="btn layer-pill on" data-quick-layer="sb">SB</button>
+      <button class="btn layer-pill on" data-quick-layer="asia">ASIA</button>
+      <button class="btn layer-pill on" data-quick-layer="pdh">PDH/L</button>
+      <button class="btn layer-pill on" data-quick-layer="entry"><span class="swatch" style="background:#3b82f6"></span>ENTRY</button>
+      <button class="btn layer-pill on" data-quick-layer="ema"><span class="swatch" style="background:#f59e0b"></span>EMA</button>
+      <button class="btn layer-pill on" data-quick-layer="vwap"><span class="swatch" style="background:#ec4899"></span>VWAP</button>
+      <button class="btn hv2-more" type="button" onclick="document.getElementById('toolsBtn').click()">All ▸</button>
     </div>
   </header>
 
