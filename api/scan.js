@@ -2767,6 +2767,8 @@ async function handleScan(req, res) {
       try { got = (await redis([['SET', key, 'pending', 'NX', 'EX', TTL]]))[0]; } catch (e) { redisErr = String(e.message || e); continue; }
       if (got !== 'OK') { skipped.push(`${x.sym}: setup already sent`); continue; }
       claimed.push(x);
+      // Dec 14: the alert's own levels, kept per coin, so a trade you open BY HAND on this coin is taken over with these exact TP1/TP2/TP3 and stop (lib/stopmove.js adoptManual)
+      try { await redis([['HSET', 'lastsig', x.sym, JSON.stringify({ side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, iv: interval, t: x.closeTime, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' })]]); } catch (e) {}
       if (interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ sym: x.sym, side: x.side, entry: x.entry, stop: x.stop, sizeR: x.sizeR || 0, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, htf: useHtf, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' }); // automatic entries (lib/autotrade.js)
     }
     if (autoQueue.length && HAS_REDIS && q.autotrade !== '0') {
