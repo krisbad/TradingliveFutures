@@ -2935,7 +2935,8 @@
                 ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(bx, by, tw, 20); ctx.fillStyle = col; ctx.fillText(txt, bx + 7, by + 14); }; // drawn after the lines, so no line runs through it
             }
             const hitTag = (n) => out && out.tp >= n ? ' ✓' : '';
-            if (!onReal(A.tp3)) L(A.tp3, 'TP3' + hitTag(3), '#34d399', null, usdReal(A.tp3)); if (!onReal(A.tp2)) L(A.tp2, 'TP2' + hitTag(2), '#34d399', null, usdReal(A.tp2)); if (!onReal(A.tp1)) L(A.tp1, 'TP1' + hitTag(1), '#10b981', null, usdReal(A.tp1));
+            // Dec 15: once your real position has take-profit orders, ONLY those are drawn (one set of targets on the chart, whatever their prices)
+            if (!realTps.length) { L(A.tp3, 'TP3' + hitTag(3), '#34d399', null, usdReal(A.tp3)); L(A.tp2, 'TP2' + hitTag(2), '#34d399', null, usdReal(A.tp2)); L(A.tp1, 'TP1' + hitTag(1), '#10b981', null, usdReal(A.tp1)); }
             L(A.px, (isShort ? 'SHORT' : 'LONG') + ' ENTRY', '#60a5fa', [2, 3]);
             if (!realP) L(A.stop, out && out.res === 'STOPPED' ? 'STOP HIT ✕' : 'STOP', '#f43f5e', [8, 3]); // with a real position, only its real SL is drawn (below)
             if (drawBadge) drawBadge();
@@ -2966,7 +2967,8 @@
             const A2 = state.tgAlert && state.tgAlert.sym === state.symbol ? state.tgAlert : null;
             const seen = new Set();
             ords.filter(o => /TAKE_PROFIT/.test(typ(o))).map(px).forEach(v => { const k = v.toPrecision(6); if (seen.has(k)) return; seen.add(k);
-              const n = A2 ? [A2.tp1, A2.tp2, A2.tp3].findIndex(t => t && Math.abs(t - v) / v < 0.001) : -1;
+              let n = A2 ? [A2.tp1, A2.tp2, A2.tp3].findIndex(t => t && Math.abs(t - v) / v < 0.001) : -1;
+              if (n < 0) { const all = [...new Set(ords.filter(o => /TAKE_PROFIT/.test(typ(o))).map(px))].sort((a, b) => Math.abs(a - ent) - Math.abs(b - ent)); n = all.indexOf(v); if (n > 2) n = -1; } // nearest = TP1
               tag(v, n >= 0 ? 'TP' + (n + 1) : 'TP', '#089981', [5, 4], null, (n >= 0 ? 'TP' + (n + 1) : 'TP') + ' ' + formatPrice(v) + ' · ' + usdAt(v)); });
           }
           if (+P.liquidationPrice > 0) tag(+P.liquidationPrice, 'LIQ', '#f7a600', [2, 4]);
