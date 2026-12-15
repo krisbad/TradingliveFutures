@@ -1641,7 +1641,22 @@
       // =========================================================================
       // 2. FORMATTING & TOAST HELPERS
       // =========================================================================
-      function formatPrice(p) {
+      function tlfRescue(k, long, ent, mk, liq, qty) { // Dec 15: copy of computeRescue in lib/rescue.js (keep in step). Suggestion only.
+  if (!k || k.length < 20 || !(mk > 0) || !(ent > 0)) return null;
+  const n = k.length; let tr = 0; for (let i = n - 14; i < n; i++) tr += Math.max(k[i].h - k[i].l, Math.abs(k[i].h - k[i - 1].c), Math.abs(k[i].l - k[i - 1].c));
+  const atr = tr / 14, W = 3, piv = [], opp = [];
+  for (let i = W; i < n - W; i++) { let ok = true; for (let j = i - W; j <= i + W && ok; j++) if (j !== i && (long ? k[j].l < k[i].l : k[j].h > k[i].h)) ok = false;
+    if (!ok) continue; const v = long ? k[i].l : k[i].h; piv.push(v); if (long ? v > mk && v < ent : v < mk && v > ent) opp.push(v); }
+  const recent = k.slice(-20), ext = long ? Math.min(...recent.map(x => x.l)) : Math.max(...recent.map(x => x.h));
+  const cands = [...piv, ext].filter(v => long ? v < mk * 0.998 : v > mk * 1.002).sort((a, b) => long ? b - a : a - b);
+  let level = cands[0], src = 'next swing';
+  if (level == null || Math.abs(level - mk) > 4 * atr) { level = long ? mk - 2.5 * atr : mk + 2.5 * atr; src = '2.5 ATR'; }
+  const stop = long ? level - 0.5 * atr : level + 0.5 * atr, exit = opp.length ? (long ? Math.min(...opp) : Math.max(...opp)) : ent;
+  const liqFirst = liq > 0 && (long ? stop <= liq * 1.005 : stop >= liq * 0.995), pctFromEntry = Math.abs(stop - ent) / ent * 100;
+  const lossAt = v => qty * (long ? v - ent : ent - v);
+  return { stop, level, src, atr, exit, liqFirst, pctFromEntry, lossStop: lossAt(stop), lossNow: lossAt(mk), lossExit: lossAt(exit), verdict: liqFirst ? 'liq' : pctFromEntry > 5 ? 'cut' : 'last' };
+}
+function formatPrice(p) {
         if (p === null || p === undefined || isNaN(p)) return '--';
         const a = Math.abs(p);
         if (a >= 1000) return p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -3111,6 +3126,26 @@
               let n = A2 ? [A2.tp1, A2.tp2, A2.tp3].findIndex(t => t && Math.abs(t - v) / v < 0.001) : -1;
               if (n < 0) { const all = [...new Set(ords.filter(o => /TAKE_PROFIT/.test(typ(o))).map(px))].sort((a, b) => Math.abs(a - ent) - Math.abs(b - ent)); n = all.indexOf(v); if (n > 2) n = -1; } // nearest = TP1
               tag(v, n >= 0 ? 'TP' + (n + 1) : 'TP', '#089981', [5, 4], null, (n >= 0 ? 'TP' + (n + 1) : 'TP') + ' ' + formatPrice(v) + ' · ' + usdAt(v)); });
+          }
+          { // Dec 15 RESCUE LEVEL (suggestion only; same rule as lib/rescue.js): price already past the planned stop -> next key level for a stop
+            const long = amt > 0, ords = (state.liveOrd || []).filter(o => o.symbol === state.symbol), typ = o => String(o.orderType || o.type || ''), px = o => +(o.triggerPrice || o.stopPrice || 0);
+            const sls = ords.filter(o => /STOP/.test(typ(o)) && !/TAKE/.test(typ(o))).map(px).filter(v => v > 0);
+            const A3 = state.tgAlert && state.tgAlert.sym === state.symbol && (state.tgAlert.side === 'LONG') === long ? state.tgAlert : null;
+            const planned = sls.length ? (long ? Math.max(...sls) : Math.min(...sls)) : A3 && A3.stop > 0 ? A3.stop : (long ? ent * 0.97 : ent * 1.03);
+            if (long ? mk < planned : mk > planned) {
+              const RC = state.rescueK || (state.rescueK = {}), c0 = RC[state.symbol];
+              if ((!c0 || Date.now() - c0.t > 60000) && !(c0 && c0.busy)) { RC[state.symbol] = Object.assign({}, c0, { busy: 1, t: c0 ? c0.t : 0 }); const sy = state.symbol;
+                fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${sy}&interval=30m&limit=100`).then(r => r.json()).then(k => { RC[sy] = { t: Date.now(), k: k.map(x => ({ h: +x[2], l: +x[3], c: +x[4] })) }; }).catch(() => { RC[sy] = { t: Date.now(), k: c0 && c0.k }; }); }
+              const rs = c0 && c0.k ? tlfRescue(c0.k, long, ent, mk, +P.liquidationPrice || 0, Math.abs(amt)) : null;
+              if (rs) {
+                const u = v => (v >= 0 ? '+' : '−') + '$' + Math.abs(v).toFixed(2);
+                tag(rs.stop, 'RESCUE', '#a855f7', [3, 3], null, '🛟 RESCUE STOP ' + formatPrice(rs.stop) + ' · ' + u(rs.lossStop) + (rs.liqFirst ? ' · LIQ FIRST' : ''));
+                if (Math.abs(rs.exit - mk) / mk > 0.001) tag(rs.exit, 'EXIT', '#38bdf8', [3, 3], null, '↩ PULLBACK EXIT ' + formatPrice(rs.exit) + ' · ' + u(rs.lossExit));
+                const vt = { liq: '🛟 LIQUIDATION FIRST: cut or reduce', cut: '🛟 Setup failed (>5% from entry): cut', last: '🛟 Last-chance stop at ' + formatPrice(rs.stop) }[rs.verdict];
+                const pc = document.getElementById('posChip'), below = (pc && !pc.hidden && pc.offsetWidth ? 44 : 8) + 34;
+                lateDraw.push(() => chip(-(plotRight - 8), mainTop + below, vt + ' · suggestion only', rs.verdict === 'last' ? '#a855f7' : '#f43f5e', true));
+              }
+            }
           }
           if (+P.liquidationPrice > 0) tag(+P.liquidationPrice, 'LIQ', '#f7a600', [2, 4]);
           tag(ent, (pnl >= 0 ? '+' : '−') + Math.abs(pnl).toFixed(2), amt > 0 ? '#2bff9a' : '#ff3b6b', [], pnl >= 0 ? '#00c46a' : '#ff2e5b',
