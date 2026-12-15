@@ -1003,6 +1003,87 @@
     #tlfWelcome .wl-tap{margin-top:22px;font:500 11px var(--font-sans,system-ui);color:#3f4654;animation:wlUp .6s ease .7s both}
     @keyframes wlIn{from{opacity:0}to{opacity:1}}@keyframes wlOut{to{opacity:0;transform:scale(1.04)}}
     @keyframes wlPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}@keyframes wlUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    /* ================= Dec 15 v3: premium dark theme + phone-app tab bar =================
+       Layered last so it wins; the Positions & PnL panel (#posPanel) is deliberately left untouched. */
+    :root{
+      --bg-obsidian:#0b0e11;--bg-panel:#111418;--bg-card:#161a1f;--bg-input:#0d1014;--border-line:#232830;
+      --text-main:#eaecef;--text-muted:#a1a9b4;--text-dim:#6b7480;
+      --bull:#0ecb81;--bear:#f6465d;--accent:#f0b90b;--gold:#f0b90b;--cyan:#22d3ee;
+      --v3-glass:rgba(17,20,24,.86);--v3-line:rgba(255,255,255,.06);--v3-hi:rgba(240,185,11,.14);--tabbar-h:58px;
+      --font-sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    }
+    html,body{background:var(--bg-obsidian);font-feature-settings:"tnum" 1,"cv11" 1}
+
+    /* header */
+    .header-shell.hv2{background:var(--bg-obsidian);border-bottom:1px solid var(--v3-line);padding:8px 12px 0}
+    .hv2 #appMenuBtn{background:linear-gradient(135deg,#f0b90b,#d19a00);color:#0b0e11;box-shadow:0 4px 14px rgba(240,185,11,.25);border:0}
+    .hv2 .price-readout{font-size:22px;color:#fff}
+    .hv2 .chg-badge{background:rgba(14,203,129,.14);color:var(--bull)}.hv2 .chg-badge.neg{background:rgba(246,70,93,.14);color:var(--bear)}
+    .hv2 .pill-group .btn{background:none!important;border:0!important;color:var(--text-dim);font-weight:700;border-radius:6px}
+    .hv2 .pill-group .btn.btn-active{color:#fff!important;background:var(--bg-card)!important;box-shadow:inset 0 -2px 0 var(--gold)}
+    #scanBtn{display:none!important} /* lives in the tab bar now */
+    .hv2-layers{scrollbar-width:none}.hv2-layers::-webkit-scrollbar{display:none}
+    .layer-pill{background:var(--bg-card)!important;border:1px solid var(--v3-line)!important;border-radius:999px!important;color:var(--text-dim)!important}
+    .layer-pill.on{color:var(--text-main)!important;border-color:rgba(240,185,11,.35)!important;background:var(--v3-hi)!important}
+
+    /* buttons */
+    .btn{background:var(--bg-card);border:1px solid var(--v3-line);color:var(--text-muted);border-radius:10px;font-weight:600}
+    .btn:hover{border-color:rgba(240,185,11,.4);color:#fff}
+    .btn-primary{background:var(--gold)!important;border-color:var(--gold)!important;color:#0b0e11!important;font-weight:800}
+    .btn-active{background:var(--v3-hi)!important;border-color:rgba(240,185,11,.55)!important;color:#fff!important}
+    input,select,textarea{background:var(--bg-input)!important;border:1px solid var(--border-line)!important;border-radius:8px!important;color:#fff!important}
+    input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)!important}
+
+    /* chart HUD */
+    .ohlc-hud{background:rgba(11,14,17,.72)!important;border:1px solid var(--v3-line)!important;border-radius:10px!important;backdrop-filter:blur(8px)}
+
+    /* signals sheet (scanner) */
+    .sidebar-section{background:var(--bg-panel)!important;border-color:var(--v3-line)!important}
+    @media (max-width:959px){.sidebar-section{bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom))!important;height:min(72dvh,calc(100dvh - 120px))!important;border-radius:18px 18px 0 0!important}
+      .sidebar-section::before{content:"";display:block;width:38px;height:4px;border-radius:4px;background:#2b313a;margin:8px auto 0}}
+    @media (min-width:960px){.sidebar-section{bottom:var(--tabbar-h)!important}}
+    #analysisSidebar .sidebar-header{background:none;border-bottom:1px solid var(--v3-line);padding:10px 14px;display:flex;align-items:center;justify-content:space-between}
+    #analysisSidebar .sb-title{font:800 17px var(--font-sans);letter-spacing:-.2px;color:#fff;text-transform:none}
+    #sbClose{width:32px;height:32px;padding:0;border-radius:50%}
+    #analysisSidebar .sidebar-body{padding:12px;gap:10px}
+    #analysisSidebar .sd-card,#analysisSidebar .card{background:var(--bg-card)!important;border:1px solid var(--v3-line)!important;border-radius:16px!important;box-shadow:none!important;padding:12px 14px}
+    #analysisSidebar .sd-card h3{font:700 11px var(--font-sans);text-transform:uppercase;letter-spacing:1.2px;color:var(--text-dim);margin:0 0 8px}
+    #analysisSidebar .bp-card{background:linear-gradient(160deg,rgba(240,185,11,.08),var(--bg-card) 55%)!important;border-color:rgba(240,185,11,.18)!important}
+    #analysisSidebar .bp-head h3{color:var(--gold)}
+    .bp-tf{background:rgba(0,0,0,.25)!important;border-color:var(--v3-line)!important;border-radius:12px!important}
+    .bp-ring span{background:var(--bg-card)!important}
+    .bp-sub{font:700 10px var(--font-sans);text-transform:uppercase;letter-spacing:1.2px;color:var(--text-dim);margin:12px 0 4px}
+    .bp-tbl{width:100%;border-collapse:collapse;font:600 11px var(--font-mono)}
+    .bp-tbl th{color:var(--text-dim);font-weight:600;text-align:right;padding:4px 2px}.bp-tbl th:first-child{text-align:left}
+    .bp-tbl td{padding:5px 2px;border-top:1px solid var(--v3-line);text-align:right}.bp-tbl td:first-child{text-align:left}
+    .sd-more summary{cursor:pointer;list-style:none;font:700 13px var(--font-sans);color:var(--text-main);display:flex;flex-direction:column;gap:2px}
+    .sd-more summary::-webkit-details-marker{display:none}
+    .sd-more summary::after{content:"▾";position:absolute;right:14px;top:12px;color:var(--text-dim);transition:transform .2s}
+    .sd-more[open] summary::after{transform:rotate(180deg)}
+    .sd-more summary small{font:500 11px var(--font-sans);color:var(--text-dim)}
+    .sd-more[open] summary{margin-bottom:10px}.sd-more h3{margin-top:12px!important}
+    .sc-i{min-width:44px}
+
+    /* menu, tools drawer, popovers */
+    #appMenu,#toolDrawer,.popover,#candlePop,#noteDock{background:var(--bg-panel)!important;border-color:var(--v3-line)!important}
+    #appMenu .am-list>button{border-radius:14px}
+    #appMenu .am-list>button i{background:var(--bg-card);border:1px solid var(--v3-line);border-radius:12px}
+    #appMenu .am-grp{color:var(--text-dim);letter-spacing:1.2px}
+    #appMenu .am-page .card{background:var(--bg-card)!important;border:1px solid var(--v3-line)!important;border-radius:16px!important;padding:12px 14px;margin-top:12px}
+    #appMenu .am-page .card-title{font-weight:800;color:#fff}
+    .toast{background:#1e2329!important;border:1px solid var(--v3-line)!important;border-radius:12px!important}
+
+    /* bottom tab bar */
+    #tabBar{flex:none;display:grid;grid-template-columns:repeat(5,1fr);height:calc(var(--tabbar-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--v3-glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--v3-line);position:relative;z-index:60}
+    #tabBar button{position:relative;background:none;border:0;color:var(--text-dim);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 10.5px var(--font-sans);cursor:pointer;padding:0}
+    #tabBar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    #tabBar svg circle{fill:currentColor;stroke:none}
+    #tabBar button.on{color:var(--gold)}
+    #tabBar button.on::before{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;border-radius:0 0 3px 3px;background:var(--gold)}
+    #tabBar b{position:absolute;top:6px;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--bear);color:#fff;font:800 9.5px/16px var(--font-sans);text-align:center}
+    #tabBar b[hidden]{display:none}
+    body.focus #tabBar{display:none}
+    @media (min-width:960px){#tabBar{grid-template-columns:repeat(5,110px);justify-content:center}}
 </style>
 </head>
 <body>
@@ -1248,9 +1329,7 @@
     <div class="am-list" data-page="home">
       <div class="am-profile"><span class="am-ava" id="amAva">E</span><span><b>Empire Maina</b><small id="amProfileMail">Binance USD-M futures</small></span></div>
       <div class="am-grp">Trading</div>
-      <button data-am="account"><i>👤</i><span>Account &amp; Binance login<small>Connect your API key to trade from the chart</small></span></button>
-      <button data-am-act="positions"><i>📊</i><span>Positions &amp; PnL<small>Your open Binance trades, live</small></span></button>
-      <button data-am-act="scan"><i>📡</i><span>Signals scanner<small>Live setups from the bot</small></span></button>
+      <button data-am="account"><i>💼</i><span>Trade &amp; Binance account<small>API key, place or close trades, position size</small></span></button>
       <div class="am-grp">Tools</div>
       <button data-am="journal"><i>📓</i><span>Trade journal<small>Log and review your trades</small></span></button>
       <button data-am-act="alerts"><i>🔔</i><span>Price alerts<small>Get a sound when price hits a level</small></span></button>
@@ -1387,17 +1466,12 @@
     <!-- ANALYSIS SIDEBAR -->
     <aside class="sidebar-section" id="analysisSidebar">
       <div class="sidebar-header">
-        <span>SCANNER &amp; TRADE TOOLS <span id="anaAge" style="font-weight:400;color:var(--text-dim);margin-left:6px;"></span></span>
-        <div style="display:flex;gap:4px;">
-          <button id="yMinusBtn2" class="btn" style="height:20px;padding:0 5px;font-size:9px;">Y-</button>
-          <button id="yAutoBtn2" class="btn" style="height:20px;padding:0 5px;font-size:9px;color:var(--bull);">AUTO</button>
-          <button id="yFitBtn2" class="btn" style="height:20px;padding:0 5px;font-size:9px;color:#60a5fa;">FIT</button>
-          <button id="yPlusBtn2" class="btn" style="height:20px;padding:0 5px;font-size:9px;">Y+</button>
-        </div>
+        <span class="sb-title">Signals <span id="anaAge" style="font-weight:400;color:var(--text-dim);margin-left:6px;"></span></span>
+        <button id="sbClose" class="btn" aria-label="Close signals" type="button">✕</button>
       </div>
 
       <div class="sidebar-body">
-        <div class="sd-card bp-card" id="bpCard"><div class="bp-head"><h3>📈 Bot performance</h3><span id="bpAge" class="mute"></span></div><div id="bpBody" class="bp-grid"><div class="mute">Loading the latest real scans…</div></div></div>
+        <div class="sd-card bp-card" id="bpCard"><div class="bp-head"><h3>📈 Bot performance</h3><span id="bpAge" class="mute"></span></div><div id="bpBody" class="bp-grid"><div class="mute">Loading the latest real scans…</div></div><div class="bp-sub">This scan, by side</div><table class="bp-tbl"><thead><tr><th></th><th>Closed</th><th>Win</th><th>Total R</th><th>Avg R</th></tr></thead><tbody id="scRes"></tbody></table></div>
         <div class="sd-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
           <div><b>Live scanner</b><div id="scanStatus" class="mute" style="font-size:11px">Not scanned yet</div></div>
           <div style="display:flex;gap:5px"><button class="btn sc-i" data-i="15m">15m</button><button class="btn sc-i btn-active" data-i="30m">30m</button><button class="btn sc-i" data-i="1h">1h</button><button class="btn" id="scanRefresh">↻</button></div>
@@ -1406,152 +1480,14 @@
       <div class="sd-card"><h3>Market mood</h3><div id="scMood"></div></div>
       <div class="sd-card"><h3>Paused (why it is quiet)</h3><div id="scPaused"></div></div>
       <div class="sd-card"><h3>Bitcoin guard</h3><div id="scBtc"></div></div>
-      <div class="sd-card"><h3>Results</h3><table><thead><tr><th></th><th>Closed</th><th>Win</th><th>Total R</th><th>Avg R</th></tr></thead><tbody id="scRes"></tbody></table></div>
-      <div class="sd-card"><h3>Learning model</h3><div id="scModel"></div></div>
-      <div class="sd-card"><h3>Runner test (shadow)</h3><div id="scShadow"></div></div>
-      <div class="sd-card"><h3>Why coins were skipped</h3><div id="scSkips"></div></div>
+      <details class="sd-card sd-more"><summary>Bot internals <small>learning model · runner test · skipped coins</small></summary>
+        <h3>Learning model</h3><div id="scModel"></div>
+        <h3>Runner test (shadow)</h3><div id="scShadow"></div>
+        <h3>Why coins were skipped</h3><div id="scSkips"></div>
+      </details>
 
-        <div class="card smc-retired" id="planCard">
-          <div class="card-title"><span style="color:#60a5fa;">What to do now <span style="color:#34d399;font-size:9px;">v113</span></span><span id="planStrength" style="font-size:9.5px;"></span></div>
-          <div id="planHeadline" style="font-size:13px;font-weight:700;line-height:1.4;color:#fff;margin-bottom:7px;"></div>
-          <div id="planSteps" style="font-size:11.5px;line-height:1.5;color:#cbd5e1;display:flex;flex-direction:column;gap:3px;"></div>
-          <div style="margin:9px 0 4px;font-family:var(--font-mono);font-size:9px;color:var(--text-dim);">WHY THIS PRICE (TAP FOR THE MEANING)</div>
-          <div id="planWhy" style="display:flex;flex-direction:column;gap:4px;"></div>
-          <p style="margin:8px 0 0;font-size:9.5px;line-height:1.4;color:var(--text-dim);">A rule-based idea, not advice. Only risk money you can afford to lose.</p>
-        </div>
-        <div class="card smc-retired">
-          <div class="card-title"><span style="color:#fb923c;">Session &amp; Liquidity Signals</span><span style="font-size:9px;color:var(--text-dim);">Tap level to pin</span></div>
-          <div id="sigList" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;"></div>
-          <div id="sigRows" style="display:flex;flex-direction:column;gap:4px;"></div>
-        </div>
-        <!-- 1. BEST ENTRY & PRECISION SETUP + ALTERNATIVE S/R COMPARISON -->
-        <div class="card smc-retired">
-          <div class="card-title">
-            <span style="color:#60a5fa;">Trade Plan Details</span>
-            <span id="setupBiasBadge" style="padding:1px 6px;border-radius:4px;background:rgba(16,185,129,0.18);color:var(--bull);">BULLISH 82%</span>
-          </div>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;font-family:var(--font-mono);font-size:10.5px;margin-bottom:6px;">
-            <div id="boxBestEntry" class="level-item" style="flex-direction:column;align-items:flex-start;">
-              <span style="font-size:8.5px;color:#60a5fa;">ENTER AT</span>
-              <b id="valBestEntry" style="color:#fff;">--</b>
-              <span id="valEntryMeta" style="font-size:8.5px;color:var(--text-muted);">--</span>
-            </div>
-            <div id="boxStopLoss" class="level-item" style="flex-direction:column;align-items:flex-start;">
-              <span style="font-size:8.5px;color:var(--bear);">EXIT IF WRONG</span>
-              <b id="valStopLoss" style="color:#fda4af;">--</b>
-              <span id="valRR" style="font-size:8.5px;color:var(--gold);">R:R 1:--</span>
-            </div>
-            <div id="boxTp1" class="level-item" style="flex-direction:column;align-items:flex-start;">
-              <span style="font-size:8.5px;color:var(--bull);">TARGET 1</span>
-              <b id="valTp1" style="color:#6ee7b7;">--</b>
-            </div>
-            <div id="boxTp2" class="level-item" style="flex-direction:column;align-items:flex-start;">
-              <span style="font-size:8.5px;color:#34d399;">TARGET 2</span>
-              <b id="valTp2" style="color:#a7f3d0;">--</b>
-            </div>
-          </div>
-
-          <!-- Side-by-Side Comparison: Primary SMC/TA Entry vs Alternative Raw S/R Level -->
-          <div style="background:var(--bg-input);border:1px solid var(--border-line);border-radius:6px;padding:7px;display:flex;flex-direction:column;gap:5px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;font-family:var(--font-mono);font-size:9px;">
-              <span style="color:var(--cyan);font-weight:700;">WHY NOT JUST THE NEAREST LEVEL?</span>
-              <button id="inspectAltSrBtn" class="btn" style="height:19px;padding:0 6px;font-size:9px;color:var(--gold);border-color:rgba(245,158,11,0.45);">Show on chart</button>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-family:var(--font-mono);font-size:9.5px;">
-              <div style="padding:4px 6px;border-radius:5px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.4);">
-                <div style="font-size:8px;color:#60a5fa;font-weight:700;">✓ THIS PLAN</div>
-                <div id="cmpPrimPrice" style="font-weight:700;color:#fff;">--</div>
-                <div id="cmpPrimInfo" style="font-size:8.5px;color:var(--text-muted);">Backed by several signals</div>
-              </div>
-              <div style="padding:4px 6px;border-radius:5px;background:rgba(245,158,11,0.09);border:1px solid rgba(245,158,11,0.35);">
-                <div style="font-size:8px;color:var(--gold);font-weight:700;">NEAREST LEVEL</div>
-                <div id="cmpAltPrice" style="font-weight:700;color:#fde68a;">--</div>
-                <div id="cmpAltInfo" style="font-size:8.5px;color:var(--text-muted);">Easier to be stop-hunted</div>
-              </div>
-            </div>
-            <p id="cmpReasonText" style="margin:0;font-size:10.5px;line-height:1.4;color:#cbd5e1;">
-              Comparing institutional liquidity zone against deeper horizontal S/R...
-            </p>
-          </div>
-        </div>
-
-        <!-- 2. SETUP RESULT & OUTCOME TRACKER -->
-        <div class="card smc-retired">
-          <div class="card-title">
-            <span style="color:var(--bull);">How is this idea doing?</span>
-            <span id="liveOutcomeBadge" style="padding:1px 6px;border-radius:4px;background:rgba(59,130,246,0.18);color:#60a5fa;">ACTIVE SETUP</span>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-family:var(--font-mono);font-size:10px;text-align:center;margin-bottom:6px;">
-            <div style="background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;padding:5px 3px;">
-              <div style="font-size:8px;color:var(--text-dim);">WIN RATE</div>
-              <b id="btWinRate" style="color:var(--bull);">--%</b>
-            </div>
-            <div style="background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;padding:5px 3px;">
-              <div style="font-size:8px;color:var(--text-dim);">NET RETURN</div>
-              <b id="btNetR" style="color:var(--cyan);">+0.0R</b>
-            </div>
-            <div style="background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;padding:5px 3px;">
-              <div style="font-size:8px;color:var(--text-dim);">PROFIT FACTOR</div>
-              <b id="btProfitFactor" style="color:var(--gold);">--</b>
-            </div>
-          </div>
-          <div style="font-family:var(--font-mono);font-size:9px;color:var(--text-dim);margin-bottom:5px;">Baseline test: EMA7/25 cross, fixed 2.1R target, 14-bar horizon, <b id="btN">0</b> trades on loaded history. It is not a forecast of the setup above.</div>
-          <div id="liveOutcomeSummary" style="font-family:var(--font-mono);font-size:10px;color:#cbd5e1;background:var(--bg-input);padding:5px 7px;border-radius:5px;border:1px solid var(--border-line);margin-bottom:5px;">
-            Monitoring live ticks against Entry, TP1, TP2 &amp; SL...
-          </div>
-          <div id="btRecentTrades" style="display:flex;flex-direction:column;gap:3px;"></div>
-        </div>
-
-        <!-- 3. SELECTABLE SUPPORT & RESISTANCE LIQUIDITY ZONES -->
-        <div class="card smc-retired">
-          <div class="card-title">
-            <span>Auto S/R Liquidity Zones</span>
-            <span style="font-size:9px;color:var(--text-dim);">Tap to Pin 📌</span>
-          </div>
-          <div id="srLevelsContainer" style="display:flex;flex-direction:column;gap:4px;"></div>
-        </div>
-
-        <!-- 4. MARKET STRUCTURE (BOS/CHoCH), FVG/OB & TECHNICAL MATRIX -->
-        <div class="card smc-retired">
-          <div class="card-title">
-            <span>Structure, Imbalances &amp; TA Matrix</span>
-            <span id="pocQuickTag" style="color:#2dd4bf;cursor:pointer;">POC --</span>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-family:var(--font-mono);font-size:9.5px;margin-bottom:6px;">
-            <div style="background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;padding:4px 6px;">
-              <span style="color:var(--text-dim);display:block;font-size:8px;">RSI (14)</span>
-              <b id="matRsi" style="color:var(--purple);">--</b>
-            </div>
-            <div style="background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;padding:4px 6px;">
-              <span style="color:var(--text-dim);display:block;font-size:8px;">MACD</span>
-              <b id="matMacd" style="color:var(--cyan);">--</b>
-            </div>
-            <div style="background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;padding:4px 6px;">
-              <span style="color:var(--text-dim);display:block;font-size:8px;">STOCH RSI</span>
-              <b id="matStoch" style="color:var(--gold);">--</b>
-            </div>
-            <div style="background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;padding:4px 6px;">
-              <span style="color:var(--text-dim);display:block;font-size:8px;">ADX (14)</span>
-              <b id="matAdx" style="color:var(--bull);">--</b>
-            </div>
-            <div style="background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;padding:4px 6px;">
-              <span style="color:var(--text-dim);display:block;font-size:8px;">ATR (14)</span>
-              <b id="matAtr" style="color:#e2e8f0;">--</b>
-            </div>
-            <div style="background:var(--bg-input);border:1px solid var(--border-line);border-radius:5px;padding:4px 6px;">
-              <span style="color:var(--text-dim);display:block;font-size:8px;">VWAP</span>
-              <b id="matVwap" style="color:#ec4899;">--</b>
-            </div>
-          </div>
-          <div id="structureAndZonesContainer" style="display:flex;flex-direction:column;gap:4px;"></div>
-        </div>
-
-        <div class="card smc-retired">
-          <div class="card-title"><span>What is driving the bias</span><span id="confScore" style="color:var(--gold);">--</span></div>
-          <div id="confList"></div>
-        </div>
-
+        <!-- Dec 15 clean-up: the 7 retired analysis cards were removed; empty hooks keep the old chart code from erroring -->
+        <div id="retiredHooks" hidden><span id="boxBestEntry"></span><span id="boxStopLoss"></span><span id="boxTp1"></span><span id="boxTp2"></span><span id="btN"></span><span id="btNetR"></span><span id="btProfitFactor"></span><span id="btRecentTrades"></span><span id="btWinRate"></span><span id="cmpAltInfo"></span><span id="cmpAltPrice"></span><span id="cmpPrimInfo"></span><span id="cmpPrimPrice"></span><span id="cmpReasonText"></span><span id="confList"></span><span id="confScore"></span><span id="inspectAltSrBtn"></span><span id="liveOutcomeBadge"></span><span id="liveOutcomeSummary"></span><span id="matAdx"></span><span id="matAtr"></span><span id="matMacd"></span><span id="matRsi"></span><span id="matStoch"></span><span id="matVwap"></span><span id="planCard"></span><span id="planHeadline"></span><span id="planSteps"></span><span id="planStrength"></span><span id="planWhy"></span><span id="pocQuickTag"></span><span id="setupBiasBadge"></span><span id="sigList"></span><span id="sigRows"></span><span id="srLevelsContainer"></span><span id="structureAndZonesContainer"></span><span id="valBestEntry"></span><span id="valEntryMeta"></span><span id="valRR"></span><span id="valStopLoss"></span><span id="valTp1"></span><span id="valTp2"></span></div>
         <div class="card">
           <div class="card-title"><span>Position Size</span><span style="font-size:9px;color:var(--text-dim);">from entry &amp; stop</span></div>
           <div class="calc-grid">
@@ -1596,6 +1532,15 @@
       </div>
     </aside>
   </main>
+
+  <!-- Dec 15 v3: phone-app bottom tab bar. Chart · Signals · Trade · Positions · More -->
+  <nav id="tabBar" aria-label="App sections">
+    <button data-tab="chart" class="on" type="button"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-7"/></svg><span>Chart</span></button>
+    <button data-tab="signals" type="button"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0"/><circle cx="12" cy="12" r="1.4"/><path d="M12 13.5V20"/></svg><span>Signals</span><b id="tabSigBadge" hidden></b></button>
+    <button data-tab="trade" type="button"><svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg><span>Trade</span></button>
+    <button data-tab="positions" type="button"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 15v-3M12 15V9M16 15v-5"/></svg><span>Positions</span></button>
+    <button data-tab="more" type="button"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/></svg><span>More</span></button>
+  </nav>
 
   <div id="toastMsg" class="toast"></div>
 
@@ -4616,8 +4561,6 @@ function formatPrice(p) {
       document.getElementById('yPlusBtn').addEventListener('click', () => { state.yScaleMult = Math.min(6.0, state.yScaleMult * 1.18); });
       document.getElementById('yAutoBtn').addEventListener('click', () => { state.yScaleMult = 1.0; state.yPanOffset = 0; });
       document.getElementById('yFitBtn').addEventListener('click', () => { state.fitReq = true; });
-      document.getElementById('yFitBtn2').addEventListener('click', () => { state.fitReq = true; });
-      [['yMinusBtn2', 'yMinusBtn'], ['yAutoBtn2', 'yAutoBtn'], ['yPlusBtn2', 'yPlusBtn']].forEach(([a, b]) => document.getElementById(a).addEventListener('click', () => document.getElementById(b).click()));
 
       // Hide / Show Analysis Sidebar
       document.getElementById('togglePanelBtn').addEventListener('click', () => {
@@ -5421,6 +5364,7 @@ function formatPrice(p) {
         const trCard = $('trConnect') && $('trConnect').closest('.card'), jCard = $('jLogBtn') && $('jLogBtn').closest('.card');
         if (trCard) $('amAccountSlot').appendChild(trCard);
         if (jCard) $('amJournalSlot').appendChild(jCard);
+        const cCard = $('calcBal') && $('calcBal').closest('.card'); if (cCard) $('amAccountSlot').appendChild(cCard); // Dec 15: position size moves to the Trade page
         const page = p => menu.querySelectorAll('[data-page]').forEach(el => { el.hidden = el.dataset.page !== p; });
         const open = on => { menu.hidden = !on; back.hidden = !on; btn.setAttribute('aria-expanded', on); if (on) { page('home'); menu.scrollTop = 0; } };
         btn.addEventListener('click', () => open(menu.hidden));
@@ -6104,6 +6048,45 @@ function formatPrice(p) {
     function upd() { var t = (sym.textContent || '').replace(/^1000+/, '').replace(/USDT$|USDC$|BUSD$/, ''); av.textContent = (t[0] || '?').toUpperCase();
       var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 360; av.style.setProperty('--coin', 'linear-gradient(135deg,hsl(' + h + ',70%,48%),hsl(' + ((h + 40) % 360) + ',65%,36%))'); }
     new MutationObserver(upd).observe(sym, { childList: true, characterData: true, subtree: true }); upd();
+  })();
+</script>
+<script>
+  // Dec 15 v3: bottom tab bar. It only drives the existing buttons and panels (same ids, same handlers), so nothing else changes behaviour.
+  (function () {
+    const $ = id => document.getElementById(id), bar = $('tabBar');
+    if (!bar) return;
+    const root = $('workspaceRoot'), menu = $('appMenu'), pos = $('posPanel');
+    const sigOpen = () => root && !root.classList.contains('sidebar-hidden');
+    const menuOpen = () => menu && !menu.hidden;
+    const posOpen = () => pos && !pos.hidden;
+    const closeMenu = () => { if (menuOpen()) $('appMenuClose').click(); };
+    const closePos = () => { if (posOpen() && $('ppClose')) $('ppClose').click(); };
+    const closeSig = () => { if (sigOpen()) $('togglePanelBtn').click(); };
+    const go = {
+      chart: () => { closeMenu(); closePos(); closeSig(); },
+      signals: () => { closeMenu(); closePos(); if (!sigOpen()) $('togglePanelBtn').click(); else closeSig(); },
+      trade: () => { closePos(); closeSig(); if (!menuOpen()) $('appMenuBtn').click(); const b = menu.querySelector('[data-am="account"]'); if (b) b.click(); },
+      positions: () => { closeMenu(); closeSig(); if (window.tlfOpenPositions) window.tlfOpenPositions(); },
+      more: () => { closePos(); closeSig(); if (!menuOpen()) $('appMenuBtn').click(); else closeMenu(); },
+    };
+    bar.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { go[b.dataset.tab](); setTimeout(sync, 0); }));
+    function current() {
+      if (menuOpen()) { const acc = menu.querySelector('[data-page="account"]'); return acc && !acc.hidden ? 'trade' : 'more'; }
+      if (posOpen()) return 'positions';
+      if (sigOpen()) return 'signals';
+      return 'chart';
+    }
+    function sync() { const c = current(); bar.querySelectorAll('[data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === c); b.setAttribute('aria-current', b.dataset.tab === c ? 'page' : 'false'); }); }
+    const mo = new MutationObserver(sync);
+    [root, menu, pos].forEach(el => el && mo.observe(el, { attributes: true, attributeFilter: ['class', 'hidden'] }));
+    if (menu) menu.querySelectorAll('[data-page]').forEach(el => mo.observe(el, { attributes: true, attributeFilter: ['hidden'] }));
+    // signal count badge mirrors the old header Scan badge
+    const src = $('scanBadge'), dst = $('tabSigBadge');
+    const badge = () => { const n = +((src && src.textContent) || 0); dst.hidden = !(n > 0) || (src.style.display === 'none'); dst.textContent = n > 9 ? '9+' : String(n); };
+    if (src) { new MutationObserver(badge).observe(src, { childList: true, characterData: true, subtree: true, attributes: true }); badge(); }
+    const sb = $('sbClose'); if (sb) sb.onclick = () => closeSig();
+    sync();
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 60); // the chart re-measures now the tab bar takes its space
   })();
 </script>
 </body>
