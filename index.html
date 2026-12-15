@@ -2572,12 +2572,28 @@
         const occ = [];
         occ.push({ x: 0, y: 0, w: plotLeft + 52, h: mainTop + 50 });
         { const pc = document.getElementById('posChip'); if (pc && !pc.hidden && pc.offsetWidth) occ.push({ x: plotRight - pc.offsetWidth - 16, y: 0, w: pc.offsetWidth + 16, h: mainTop + 44 }); }
+        occ.push({ x: plotRight - 230, y: mainTop + 40, w: 230, h: 24 }); // room for the trade/alert badge under the positions chip
         const freeY = (x, y, w, h) => { // first free y at or below y for a w x h box starting at x
           let yy = y;
           for (let k = 0; k < 20; k++) { const b = occ.find(o => x < o.x + o.w && x + w > o.x && yy < o.y + o.h && yy + h > o.y); if (!b) break; yy = b.y + b.h + 2; }
           occ.push({ x, y: yy, w, h }); return yy;
         };
-        const axisPills = []; // short tags (SL, TP, LIQ, position PnL) drawn ON the price axis after it is painted, so they never cover candles
+        const axisPills = [], lateDraw = []; // lateDraw: badges painted after every line
+        // Dec 15 label style: rounded chip, tinted in the line colour, name in colour, price light, USDT green/red. text = 'NAME price · ±x USDT ...'
+        const rgba = (hex, a) => { const h = String(hex).replace('#', ''); if (h.length < 6) return hex; return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`; };
+        const chip = (x, yWant, text, col, strong) => {
+          const segs = String(text).split(' · '), first = segs[0], sp = first.indexOf(' ');
+          const parts = [[sp > 0 ? first.slice(0, sp) : first, col, '700'], ...(sp > 0 ? [[' ' + first.slice(sp + 1), '#e5e7eb', '600']] : [])];
+          segs.slice(1).forEach(t => parts.push(['  ' + t, /^[+]/.test(t) ? '#34d399' : /^[−-]/.test(t) ? '#fb7185' : '#cbd5e1', '700']));
+          let w = 14; parts.forEach(pt => { ctx.font = pt[2] + ' 10.5px system-ui,-apple-system,sans-serif'; w += ctx.measureText(pt[0]).width; });
+          if (x < 0) x = -x - w; // negative x = right-align the chip's right edge at |x|
+          const h = 17, y = freeY(x, yWant, w, h);
+          ctx.save(); ctx.fillStyle = 'rgba(10,14,22,0.92)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, 5); else ctx.rect(x, y, w, h); ctx.fill();
+          ctx.fillStyle = rgba(col, strong ? 0.22 : 0.13); ctx.fill(); ctx.strokeStyle = rgba(col, strong ? 0.95 : 0.55); ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = col; ctx.fillRect(x, y + 3, 2.5, h - 6); // colour tab
+          let cx = x + 8; parts.forEach(pt => { ctx.font = pt[2] + ' 10.5px system-ui,-apple-system,sans-serif'; ctx.fillStyle = pt[1]; ctx.fillText(pt[0], cx, y + 12); cx += ctx.measureText(pt[0]).width; });
+          ctx.restore(); return y;
+        }; // short tags (SL, TP, LIQ, position PnL) drawn ON the price axis after it is painted, so they never cover candles
 
         const candles = state.candles;
         const stepX = candleStep();
@@ -3006,10 +3022,7 @@
               if (y < mainTop || y > mainBottom) return;
               ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.setLineDash(dash || [7, 3]);
               ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.setLineDash([]);
-              ctx.font = 'bold 10px monospace';
-              const txt = label + ' ' + formatPrice(price) + (suffix || ''), tw = ctx.measureText(txt).width + 8, ly = freeY(plotLeft + 4, y - 14, tw, 13);
-              ctx.fillStyle = 'rgba(9,13,22,0.85)'; ctx.fillRect(plotLeft + 4, ly, tw, 13);
-              ctx.fillStyle = col; ctx.fillText(txt, plotLeft + 8, ly + 10);
+              chip(plotLeft + 4, y - 19, label.replace(/ /g, '\u00a0') + ' ' + formatPrice(price) + (suffix || ''), col);
             };
             // outcome of the alert itself, from the candles after the alert candle closed (same order as the bot: stop moves to entry after TP1, to TP1 after TP2)
             const out = (() => {
@@ -3018,27 +3031,26 @@
               const tps = [A.tp1, A.tp2, A.tp3];
               for (const k of candles) {
                 if (k.time < A.t) continue;
-                if (isShort ? k.high >= stop : k.low <= stop) { res = tp === 0 ? 'STOPPED' : tp === 1 ? 'TP1 · then breakeven' : 'TP2 · then stopped at TP1'; break; }
+                // Dec 15: with your real position open, the alert's own stop path does not apply (your stop is the real one), so targets are
+                // simply ticked when price reached them and the badge shows your trade, not the alert's paper result
+                if (!realP && (isShort ? k.high >= stop : k.low <= stop)) { res = tp === 0 ? 'STOPPED' : tp === 1 ? 'TP1 · then breakeven' : 'TP2 · then stopped at TP1'; break; }
                 for (let m = tp; m < 3; m++) if (tps[m] && (isShort ? k.low <= tps[m] : k.high >= tps[m])) tp = m + 1;
-                if (tp === 3) { res = 'TP3 HIT'; break; }
+                if (tp === 3) { res = realP ? 'TP3 reached' : 'TP3 HIT'; break; }
                 if (tp >= 1) stop = tp >= 2 ? A.tp1 : A.px;
               }
-              return { tp, res: res || (tp ? 'TP' + tp + ' HIT · open' : 'OPEN') };
+              return { tp, res: res || (tp ? 'TP' + tp + (realP ? ' reached · trade open' : ' HIT · open') : 'OPEN') };
             })();
-            let drawBadge = null;
-            if (out) { // result badge: first free spot right of the drawing-tools button, below the position chip if they would touch
-              ctx.font = 'bold 11px monospace';
-              const txt = 'ALERT ' + out.res, tw = ctx.measureText(txt).width + 14, col = out.res === 'STOPPED' ? '#f43f5e' : out.tp ? '#10b981' : '#94a3b8';
-              const bx = plotLeft + 56, by = freeY(bx, mainTop + 8, tw, 20);
-              drawBadge = () => { ctx.font = 'bold 11px monospace'; ctx.fillStyle = 'rgba(9,13,22,0.95)'; ctx.fillRect(bx, by, tw, 20);
-                ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(bx, by, tw, 20); ctx.fillStyle = col; ctx.fillText(txt, bx + 7, by + 14); }; // drawn after the lines, so no line runs through it
+            if (out) { // result badge: a chip right of the drawing-tools button, drawn LAST in the frame so no line runs through it
+              const col = /STOPPED/.test(out.res) ? '#f43f5e' : out.tp ? '#10b981' : '#94a3b8';
+              const name = realP ? 'YOUR\u00a0TRADE' : 'ALERT', parts = out.res.split(' · ');
+              const pc = document.getElementById('posChip'), below = pc && !pc.hidden && pc.offsetWidth ? 44 : 8; // under the positions badge, right side
+              lateDraw.push(() => chip(-(plotRight - 8), mainTop + below, name + ' ' + parts.join(' · '), col, true));
             }
             const hitTag = (n) => out && out.tp >= n ? ' ✓' : '';
             // Dec 15: once your real position has take-profit orders, ONLY those are drawn (one set of targets on the chart, whatever their prices)
             if (!realTps.length) { L(A.tp3, 'TP3' + hitTag(3), '#34d399', null, usdReal(A.tp3)); L(A.tp2, 'TP2' + hitTag(2), '#34d399', null, usdReal(A.tp2)); L(A.tp1, 'TP1' + hitTag(1), '#10b981', null, usdReal(A.tp1)); }
             L(A.px, (isShort ? 'SHORT' : 'LONG') + ' ENTRY', '#60a5fa', [2, 3]);
             if (!realP) L(A.stop, out && out.res === 'STOPPED' ? 'STOP HIT ✕' : 'STOP', '#f43f5e', [8, 3]); // with a real position, only its real SL is drawn (below)
-            if (drawBadge) drawBadge();
 
           }
         }
@@ -3053,12 +3065,9 @@
             const main = !dash.length; // Dec 15: the position's own entry line is bright, thicker and glowing so it stands out from TP/SL/indicator lines
             if (main) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.shadowColor = col; ctx.shadowBlur = 8; ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.restore(); }
             else { ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.8; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
-            axisPills.push({ y, txt, bg: bg || col });
+            axisPills.push({ y, txt, bg: bg || col, main: !dash.length });
             if (detail) {
-              ctx.font = 'bold 10px system-ui,sans-serif'; const tw = ctx.measureText(detail).width + 10, ly = freeY(plotLeft + 4, y + 3, tw, 15);
-              ctx.fillStyle = 'rgba(9,13,22,0.85)'; ctx.fillRect(plotLeft + 4, ly, tw, 15);
-              ctx.fillStyle = bg || col; ctx.fillText(detail, plotLeft + 9, ly + 11);
-              if (!dash.length) { ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(plotLeft + 4.5, ly + .5, tw - 1, 14); } // position label framed in the line colour
+              chip(plotLeft + 4, y + 3, detail, col, !dash.length);
             }
           };
           { // one SL line: if several stop orders are open (old + new), only the one that triggers first is drawn
@@ -3074,7 +3083,7 @@
               tag(v, n >= 0 ? 'TP' + (n + 1) : 'TP', '#089981', [5, 4], null, (n >= 0 ? 'TP' + (n + 1) : 'TP') + ' ' + formatPrice(v) + ' · ' + usdAt(v)); });
           }
           if (+P.liquidationPrice > 0) tag(+P.liquidationPrice, 'LIQ', '#f7a600', [2, 4]);
-          tag(ent, (pnl >= 0 ? '+' : '−') + Math.abs(pnl).toFixed(2), amt > 0 ? '#2bff9a' : '#ff3b6b', [], pnl >= 0 ? '#089981' : '#d32f3e',
+          tag(ent, (pnl >= 0 ? '+' : '−') + Math.abs(pnl).toFixed(2), amt > 0 ? '#2bff9a' : '#ff3b6b', [], pnl >= 0 ? '#00c46a' : '#ff2e5b',
             (amt > 0 ? 'Long ' : 'Short ') + Math.abs(amt) + ' · ' + (pnl >= 0 ? '+' : '−') + Math.abs(pnl).toFixed(2) + ' USDT (' + (roi >= 0 ? '+' : '') + roi.toFixed(1) + '%)');
         });
 
@@ -3192,11 +3201,13 @@
           ctx.fillText(formatPrice(pt.price), plotRight + 4, sy + 3);
         });
 
+        lateDraw.forEach(f => { try { f(); } catch (e) {} });
         // position / order tags on the axis (stacked so two never overlap; the live price tag is drawn on top of them)
         { let lastY = -1e9; axisPills.sort((a, b) => a.y - b.y).forEach(pl => {
             const y = Math.max(pl.y, lastY + 17); lastY = y; if (y < mainTop + 7 || y > mainBottom - 7) return;
             ctx.fillStyle = pl.bg; ctx.fillRect(plotRight + 1, y - 8, yAxisW - 2, 16);
-            ctx.fillStyle = '#fff'; ctx.font = 'bold 10px system-ui,sans-serif'; ctx.fillText(pl.txt, plotRight + 4, y + 4);
+            ctx.fillStyle = '#fff'; ctx.font = (pl.main ? '800 11px' : 'bold 10px') + ' system-ui,sans-serif'; ctx.fillText(pl.txt, plotRight + 4, y + 4);
+            if (pl.main) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(plotRight + 1.5, y - 8.5, yAxisW - 3, 17); }
           }); }
         // Live Current Price Tag on Right Axis
         const clampedLiveY = Math.max(mainTop + 8, Math.min(mainBottom - 8, liveY));
