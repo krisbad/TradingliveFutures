@@ -2253,6 +2253,23 @@ async function handleScan(req, res) {
     if (q.pairs !== undefined) q.pairs = String(q.pairs).split(',').slice(0, 100).join(',');
     res.setHeader('Cache-Control', 'private, max-age=60');
   }
+  // Dec 15: the app's Live Scanner (dry) uses the SAME filter settings as the scheduled job for that timeframe, so the signals it shows
+  // are the ones the bot would send (it showed WLFIUSDT with default settings that the stricter live job never sends).
+  // Every keyed, non-dry run saves its settings; a dry app scan with &like=live fills in any setting it did not pass (coin cap stays 100).
+  if (HAS_REDIS) {
+    const SKIP = new Set(['key', 'dry', 'test', 'only', 'purge', 'confirm', 'like', 'perCoin', 'mintrades', '_']);
+    const iv0 = q.interval || '15m';
+    try {
+      if (authed && q.dry !== '1' && q.test !== '1' && !q.only && q.purge === undefined) {
+        const keep = {}; Object.keys(q).forEach(k => { if (!SKIP.has(k)) keep[k] = String(q[k]); });
+        await redis([['SET', 'liveq:' + iv0, JSON.stringify(keep)]]);
+      } else if (q.dry === '1' && q.like === 'live') {
+        const saved = JSON.parse((await redis([['GET', 'liveq:' + iv0]]))[0] || '{}');
+        Object.keys(saved).forEach(k => { if (q[k] === undefined && !SKIP.has(k)) q[k] = saved[k]; });
+        if (publicDry && !(+q.top > 0 && +q.top <= 100)) q.top = '100';
+      }
+    } catch (e) { redisErr = String(e.message || e); }
+  }
 
   // Trade-log cleanup (key only): remove finished trades of one trigger kind on one timeframe, e.g. replayed RETEST trades that were
   // logged while new rules were switched on. &purge=retest&interval=15m shows what would go; add &confirm=1 to delete.
@@ -2868,6 +2885,8 @@ async function handleScan(req, res) {
   res.status(200).json({
     interval, windowMin, scanned: ok.length, listed, top: explicit ? 'custom list' : top, tooNew, timedOut,
     signals: alerts.map(x => `${x.sym} ${x.side}`),
+    signalDetail: alerts.map(x => ({ sym: x.sym, side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, t: x.closeTime, ev: x.model ? x.model.ev : null })),
+    settingsFrom: q.like === 'live' ? 'live job' : 'this link',
     outcomes: sent.filter(x => x.type !== 'entry').map(x => `${x.sym} ${x.type}`),
     dedupe: HAS_REDIS ? 'redis' : 'OFF - add Upstash Redis; results disabled', redisErr,
     btcFilter: useBtc ? (btcTrend ? 'on' : 'on but BTC data failed to load') : 'off', rallyRule: { shorts: RALLY_SHORT, candles: 12 }, btcGuard: { bounce: BTC_BOUNCE_PCT, bars: BTC_BOUNCE_BARS, green: BTC_GREEN_ATR, vol: BTC_VOL_X, loaded: !!btcMom, maxSameSide: MAX_SAME_SIDE }, skipped, skipSummary: skipped.reduce((o, m) => { const k = m.replace(/^[^:]+: /, '').replace(/[0-9.]+/g, '#'); o[k] = (o[k] || 0) + 1; return o; }, {}), notSent, stats, perCoin,

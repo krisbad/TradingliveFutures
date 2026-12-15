@@ -2584,7 +2584,7 @@
         const chip = (x, yWant, text, col, strong) => {
           const segs = String(text).split(' · '), first = segs[0], sp = first.indexOf(' ');
           // Dec 15 (owner: easy to spot but not taking over the chart): smaller, see-through chips; colour carried by the name and a thin tab
-          const parts = [[sp > 0 ? first.slice(0, sp) : first, col, '700'], ...(sp > 0 ? [[' ' + first.slice(sp + 1), '#cbd5e1', '500']] : [])];
+          const parts = [[sp > 0 ? first.slice(0, sp) : first, col, '700'], ...(sp > 0 ? [[' ' + first.slice(sp + 1), col, '600']] : [])]; // Dec 15: price in the label's own colour again (no white), as before
           segs.slice(1).forEach(t => parts.push(['  ' + t, /^[+]/.test(t) ? '#34d399' : /^[−-]/.test(t) ? '#fb7185' : '#94a3b8', '600']));
           const FS = strong ? 10 : 9.5;
           let w = 18; parts.forEach(pt => { ctx.font = pt[2] + ' ' + FS + 'px system-ui,-apple-system,sans-serif'; w += ctx.measureText(pt[0]).width; });
@@ -3213,7 +3213,7 @@
             const y = Math.max(pl.y, lastY + 17); lastY = y; if (y < mainTop + 7 || y > mainBottom - 7) return;
             ctx.fillStyle = pl.bg; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(plotRight + 1, y - 8, yAxisW - 2, 16, 4); else ctx.rect(plotRight + 1, y - 8, yAxisW - 2, 16); ctx.fill();
             ctx.fillStyle = '#fff'; ctx.font = (pl.main ? '800 11px' : 'bold 10px') + ' system-ui,sans-serif'; ctx.fillText(pl.txt, plotRight + 4, y + 4);
-            if (pl.main) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(plotRight + 1.5, y - 8.5, yAxisW - 3, 17, 4); else ctx.rect(plotRight + 1.5, y - 8.5, yAxisW - 3, 17); ctx.stroke(); }
+            if (false && pl.main) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(plotRight + 1.5, y - 8.5, yAxisW - 3, 17, 4); else ctx.rect(plotRight + 1.5, y - 8.5, yAxisW - 3, 17); ctx.stroke(); }
           }); }
         // Live Current Price Tag on Right Axis
         const clampedLiveY = Math.max(mainTop + 8, Math.min(mainBottom - 8, liveY));
@@ -5280,8 +5280,12 @@
           const sg = $('scSignals'); sg.replaceChildren();
           const list = j.signals || [];
           if (!list.length) sg.append(mk('span', 'mute', 'Nothing new this scan.'));
+          else sg.append(mk('div', 'mute', 'Tap a coin to open it with entry, stop and targets. ' + (j.settingsFrom === 'live job' ? 'Same filters as the Telegram bot; it sends these on its next scheduled run if they still qualify.' : 'Preview only: not sent to Telegram.')));
           list.forEach(x => { const [sy, side] = String(x).split(' '); const c = mk('button', 'chip ' + side, sy + ' ' + String(side).toLowerCase());
-            c.onclick = () => { $('workspaceRoot').classList.add('sidebar-hidden'); $('togglePanelLabel').textContent = 'Show Panel'; document.querySelectorAll('.tf-btn').forEach(b => b.classList.toggle('btn-active', b.getAttribute('data-tf') === scanTf)); loadMarketSymbol(sy, scanTf); };
+            const d = (j.signalDetail || []).find(z => z.sym === sy && z.side === String(side).toUpperCase());
+            c.title = 'Open ' + sy + ' with its entry, stop and targets on the chart';
+            c.onclick = () => { if (d && d.entry && d.stop) state.tgAlert = { sym: sy, tf: scanTf, side: d.side, px: d.entry, elo: d.entry * 0.998, ehi: d.entry * 1.002, stop: d.stop, tp1: d.tp1, tp2: d.tp2, tp3: d.tp3, t: d.t, needFit: true }; // levels drawn like a Telegram alert
+              $('workspaceRoot').classList.add('sidebar-hidden'); $('togglePanelLabel').textContent = 'Show Panel'; document.querySelectorAll('.tf-btn').forEach(b => b.classList.toggle('btn-active', b.getAttribute('data-tf') === scanTf)); loadMarketSymbol(sy, scanTf); };
             sg.append(c); });
           const badge = $('scanBadge'); badge.textContent = list.length; badge.style.display = list.length ? 'inline' : 'none';
           const g = j.btcGuard || {}, b = $('scBtc'); b.replaceChildren();
@@ -5371,7 +5375,7 @@
           loadBotStats();
           $('scanStatus').textContent = 'Scanning ' + scanTf + ' candles…';
           try {
-            const r = await fetch('/api/scan?interval=' + scanTf + '&dry=1', { credentials: 'same-origin' }); // the login cookie goes along
+            const r = await fetch('/api/scan?interval=' + scanTf + '&dry=1&like=live', { credentials: 'same-origin' }); // the login cookie goes along
             let j = null; try { j = await r.json(); } catch (e) {}
             if (!r.ok || !j || j.error) { $('scanStatus').textContent = 'Scan failed: ' + ((j && j.error) || ('HTTP ' + r.status)) + '. Tap ↻ to retry.'; return; }
             $('scanStatus').textContent = 'Scanned ' + j.scanned + ' of ' + j.listed + ' coins on ' + j.interval + ', ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
