@@ -2581,19 +2581,30 @@
         const axisPills = [], lateDraw = []; // lateDraw: badges painted after every line
         // Dec 15 label style: rounded chip, tinted in the line colour, name in colour, price light, USDT green/red. text = 'NAME price · ±x USDT ...'
         const rgba = (hex, a) => { const h = String(hex).replace('#', ''); if (h.length < 6) return hex; return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`; };
-        const chip = (x, yWant, text, col, strong) => {
+        // strong: false = TP/SL/indicator chip, true = alert badge, 'big' = your open position (Dec 15: larger than TP/SL, glows)
+        const chipParts = (text, col) => {
           const segs = String(text).split(' · '), first = segs[0], sp = first.indexOf(' ');
           // Dec 15 (owner: easy to spot but not taking over the chart): smaller, see-through chips; colour carried by the name and a thin tab
           const parts = [[sp > 0 ? first.slice(0, sp) : first, col, '700'], ...(sp > 0 ? [[' ' + first.slice(sp + 1), col, '600']] : [])]; // Dec 15: price in the label's own colour again (no white), as before
           segs.slice(1).forEach(t => parts.push(['  ' + t, /^[+]/.test(t) ? '#34d399' : /^[−-]/.test(t) ? '#fb7185' : '#94a3b8', '600']));
-          const FS = strong ? 10 : 9.5;
-          let w = 18; parts.forEach(pt => { ctx.font = pt[2] + ' ' + FS + 'px system-ui,-apple-system,sans-serif'; w += ctx.measureText(pt[0]).width; });
+          return parts;
+        };
+        const chipDims = (text, col, strong) => {
+          const big = strong === 'big', FS = big ? 12.5 : strong ? 10 : 9.5, parts = chipParts(text, col);
+          let w = big ? 24 : 18; parts.forEach(pt => { ctx.font = (big ? '800' : pt[2]) + ' ' + FS + 'px system-ui,-apple-system,sans-serif'; w += ctx.measureText(pt[0]).width; });
+          return { w: w + 4, h: big ? 22 : strong ? 16 : 14, FS, parts, big };
+        };
+        const chip = (x, yWant, text, col, strong) => {
+          const D = chipDims(text, col, strong), { FS, parts, big } = D, w = D.w - 4, h = D.h;
           if (x < 0) x = -x - w; // negative x = right-align the chip's right edge at |x|
-          const h = strong ? 16 : 14, y = freeY(x, yWant, w, h);
-          ctx.save(); ctx.globalAlpha = strong ? 1 : 0.9; ctx.fillStyle = 'rgba(10,14,22,0.66)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w + 4, h, h / 2); else ctx.rect(x, y, w + 4, h); ctx.fill();
-          if (strong) { ctx.fillStyle = rgba(col, 0.12); ctx.fill(); ctx.strokeStyle = rgba(col, 0.5); ctx.lineWidth = 1; ctx.stroke(); }
-          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + 7, y + h / 2, 2.5, 0, Math.PI * 2); ctx.fill(); // colour dot, like the app's layer chips
-          let cx = x + 13; parts.forEach(pt => { ctx.font = pt[2] + ' ' + FS + 'px system-ui,-apple-system,sans-serif'; ctx.fillStyle = pt[1]; ctx.fillText(pt[0], cx, y + h - 4); cx += ctx.measureText(pt[0]).width; });
+          const y = freeY(x, yWant, w, h);
+          ctx.save(); ctx.globalAlpha = strong ? 1 : 0.9;
+          if (big) { ctx.shadowColor = rgba(col, 0.55); ctx.shadowBlur = 8; }
+          ctx.fillStyle = big ? 'rgba(10,14,22,0.78)' : 'rgba(10,14,22,0.66)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w + 4, h, h / 2); else ctx.rect(x, y, w + 4, h); ctx.fill();
+          ctx.shadowBlur = 0;
+          if (strong) { ctx.fillStyle = rgba(col, big ? 0.16 : 0.12); ctx.fill(); ctx.strokeStyle = rgba(col, big ? 0.9 : 0.5); ctx.lineWidth = big ? 1.5 : 1; ctx.stroke(); }
+          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + (big ? 10 : 7), y + h / 2, big ? 3.5 : 2.5, 0, Math.PI * 2); ctx.fill(); // colour dot, like the app's layer chips
+          let cx = x + (big ? 18 : 13); parts.forEach(pt => { ctx.font = (big ? '800' : pt[2]) + ' ' + FS + 'px system-ui,-apple-system,sans-serif'; ctx.fillStyle = pt[1]; ctx.fillText(pt[0], cx, y + h - (big ? 6.5 : 4)); cx += ctx.measureText(pt[0]).width; });
           ctx.restore(); return y;
         }; // short tags (SL, TP, LIQ, position PnL) drawn ON the price axis after it is painted, so they never cover candles
 
@@ -3072,8 +3083,21 @@
             if (main) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.shadowColor = col; ctx.shadowBlur = 4; ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.restore(); }
             else { ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.8; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
             if (!detail) axisPills.push({ y, txt, bg: bg || col, main: !dash.length }); // Dec 15: one label per level: a level with a chart label gets no second tag on the price scale
-            if (detail) {
-              chip(plotLeft + 4, y + 3, detail, col, !dash.length);
+            if (detail && !main) chip(plotLeft + 4, y + 3, detail, col, false);
+            if (detail && main) { // Dec 15: big position label, placed in the emptiest spot next to its line (fewest candles under it, no other label)
+              const D = chipDims(detail, col, 'big'), lastX = idxToX(candles.length - 1);
+              const xs = [plotLeft + 6, lastX + stepX + 10, plotLeft + plotW * 0.3, plotLeft + plotW * 0.55].filter(x => x >= plotLeft + 4 && x + D.w <= plotRight - 4);
+              let best = null;
+              xs.forEach((bx, xi) => [y - D.h - 5, y + 5].forEach((by, si) => {
+                if (by < mainTop + 2 || by + D.h > mainBottom - 2) return;
+                let sc = xi * 0.5 + si * 0.2; // ties: left edge first, then above the line
+                if (occ.some(o => bx < o.x + o.w && bx + D.w > o.x && by < o.y + o.h && by + D.h > o.y)) sc += 1000;
+                const i0 = Math.max(firstIdx, Math.floor(candles.length - 1 - (rightCandleX - bx) / stepX) - 1), i1 = Math.min(lastIdx, Math.ceil(candles.length - 1 - (rightCandleX - bx - D.w) / stepX) + 1);
+                for (let i = i0; i <= i1; i++) { const k = candles[i]; if (priceToY(k.high) < by + D.h + 2 && priceToY(k.low) > by - 2) sc += 3; }
+                if (!best || sc < best.sc) best = { bx, by, sc };
+              }));
+              if (best) { const r = { x: best.bx, y: best.by, w: D.w, h: D.h }; occ.push(r); // reserve now so later labels keep clear of it
+                lateDraw.push(() => { const j = occ.indexOf(r); if (j >= 0) occ.splice(j, 1); chip(best.bx, best.by, detail, col, 'big'); }); }
             }
           };
           { // one SL line: if several stop orders are open (old + new), only the one that triggers first is drawn
