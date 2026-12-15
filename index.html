@@ -2583,15 +2583,17 @@
         const rgba = (hex, a) => { const h = String(hex).replace('#', ''); if (h.length < 6) return hex; return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`; };
         const chip = (x, yWant, text, col, strong) => {
           const segs = String(text).split(' · '), first = segs[0], sp = first.indexOf(' ');
-          const parts = [[sp > 0 ? first.slice(0, sp) : first, col, '700'], ...(sp > 0 ? [[' ' + first.slice(sp + 1), '#e5e7eb', '600']] : [])];
-          segs.slice(1).forEach(t => parts.push(['  ' + t, /^[+]/.test(t) ? '#34d399' : /^[−-]/.test(t) ? '#fb7185' : '#cbd5e1', '700']));
-          let w = 14; parts.forEach(pt => { ctx.font = pt[2] + ' 10.5px system-ui,-apple-system,sans-serif'; w += ctx.measureText(pt[0]).width; });
+          // Dec 15 (owner: easy to spot but not taking over the chart): smaller, see-through chips; colour carried by the name and a thin tab
+          const parts = [[sp > 0 ? first.slice(0, sp) : first, col, '700'], ...(sp > 0 ? [[' ' + first.slice(sp + 1), '#cbd5e1', '500']] : [])];
+          segs.slice(1).forEach(t => parts.push(['  ' + t, /^[+]/.test(t) ? '#34d399' : /^[−-]/.test(t) ? '#fb7185' : '#94a3b8', '600']));
+          const FS = strong ? 10 : 9.5;
+          let w = 18; parts.forEach(pt => { ctx.font = pt[2] + ' ' + FS + 'px system-ui,-apple-system,sans-serif'; w += ctx.measureText(pt[0]).width; });
           if (x < 0) x = -x - w; // negative x = right-align the chip's right edge at |x|
-          const h = 17, y = freeY(x, yWant, w, h);
-          ctx.save(); ctx.fillStyle = 'rgba(10,14,22,0.92)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, 5); else ctx.rect(x, y, w, h); ctx.fill();
-          ctx.fillStyle = rgba(col, strong ? 0.22 : 0.13); ctx.fill(); ctx.strokeStyle = rgba(col, strong ? 0.95 : 0.55); ctx.lineWidth = 1; ctx.stroke();
-          ctx.fillStyle = col; ctx.fillRect(x, y + 3, 2.5, h - 6); // colour tab
-          let cx = x + 8; parts.forEach(pt => { ctx.font = pt[2] + ' 10.5px system-ui,-apple-system,sans-serif'; ctx.fillStyle = pt[1]; ctx.fillText(pt[0], cx, y + 12); cx += ctx.measureText(pt[0]).width; });
+          const h = strong ? 16 : 14, y = freeY(x, yWant, w, h);
+          ctx.save(); ctx.globalAlpha = strong ? 1 : 0.9; ctx.fillStyle = 'rgba(10,14,22,0.66)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w + 4, h, h / 2); else ctx.rect(x, y, w + 4, h); ctx.fill();
+          if (strong) { ctx.fillStyle = rgba(col, 0.12); ctx.fill(); ctx.strokeStyle = rgba(col, 0.5); ctx.lineWidth = 1; ctx.stroke(); }
+          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + 7, y + h / 2, 2.5, 0, Math.PI * 2); ctx.fill(); // colour dot, like the app's layer chips
+          let cx = x + 13; parts.forEach(pt => { ctx.font = pt[2] + ' ' + FS + 'px system-ui,-apple-system,sans-serif'; ctx.fillStyle = pt[1]; ctx.fillText(pt[0], cx, y + h - 4); cx += ctx.measureText(pt[0]).width; });
           ctx.restore(); return y;
         }; // short tags (SL, TP, LIQ, position PnL) drawn ON the price axis after it is painted, so they never cover candles
 
@@ -3020,9 +3022,9 @@
               if (!price) return;
               const y = priceToY(price);
               if (y < mainTop || y > mainBottom) return;
-              ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.setLineDash(dash || [7, 3]);
-              ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.setLineDash([]);
-              chip(plotLeft + 4, y - 19, label.replace(/ /g, '\u00a0') + ' ' + formatPrice(price) + (suffix || ''), col);
+              ctx.save(); ctx.globalAlpha = 0.7; ctx.strokeStyle = col; ctx.lineWidth = 1.1; ctx.setLineDash(dash || [6, 4]);
+              ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+              chip(plotLeft + 4, y - 16, label.replace(/ /g, '\u00a0') + ' ' + formatPrice(price) + (suffix || ''), col);
             };
             // outcome of the alert itself, from the candles after the alert candle closed (same order as the bot: stop moves to entry after TP1, to TP1 after TP2)
             const out = (() => {
@@ -3067,7 +3069,7 @@
           const tag = (price, txt, col, dash, bg, detail) => {
             const y = priceToY(price); if (!(price > 0) || y < mainTop || y > mainBottom) return;
             const main = !dash.length; // Dec 15: the position's own entry line is bright, thicker and glowing so it stands out from TP/SL/indicator lines
-            if (main) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.shadowColor = col; ctx.shadowBlur = 8; ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.restore(); }
+            if (main) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.shadowColor = col; ctx.shadowBlur = 4; ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.restore(); }
             else { ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.8; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
             axisPills.push({ y, txt, bg: bg || col, main: !dash.length });
             if (detail) {
@@ -3209,9 +3211,9 @@
         // position / order tags on the axis (stacked so two never overlap; the live price tag is drawn on top of them)
         { let lastY = -1e9; axisPills.sort((a, b) => a.y - b.y).forEach(pl => {
             const y = Math.max(pl.y, lastY + 17); lastY = y; if (y < mainTop + 7 || y > mainBottom - 7) return;
-            ctx.fillStyle = pl.bg; ctx.fillRect(plotRight + 1, y - 8, yAxisW - 2, 16);
+            ctx.fillStyle = pl.bg; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(plotRight + 1, y - 8, yAxisW - 2, 16, 4); else ctx.rect(plotRight + 1, y - 8, yAxisW - 2, 16); ctx.fill();
             ctx.fillStyle = '#fff'; ctx.font = (pl.main ? '800 11px' : 'bold 10px') + ' system-ui,sans-serif'; ctx.fillText(pl.txt, plotRight + 4, y + 4);
-            if (pl.main) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(plotRight + 1.5, y - 8.5, yAxisW - 3, 17); }
+            if (pl.main) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(plotRight + 1.5, y - 8.5, yAxisW - 3, 17, 4); else ctx.rect(plotRight + 1.5, y - 8.5, yAxisW - 3, 17); ctx.stroke(); }
           }); }
         // Live Current Price Tag on Right Axis
         const clampedLiveY = Math.max(mainTop + 8, Math.min(mainBottom - 8, liveY));
