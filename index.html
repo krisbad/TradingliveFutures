@@ -3038,7 +3038,11 @@
                 if (tp === 3) { res = realP ? 'TP3 reached' : 'TP3 HIT'; break; }
                 if (tp >= 1) stop = tp >= 2 ? A.tp1 : A.px;
               }
-              return { tp, res: res || (tp ? 'TP' + tp + (realP ? ' reached · trade open' : ' HIT · open') : 'OPEN') };
+              // Dec 15: after the alert's own trade ended (stopped / breakeven), keep looking: targets price still reached later get a tick too
+              let later = tp;
+              if (res && tp < 3) { for (const k of candles) { if (k.time < A.t) continue; for (let m = later; m < 3; m++) if (tps[m] && (isShort ? k.low <= tps[m] : k.high >= tps[m])) later = m + 1; } }
+              const tail = later > tp ? ' · price later reached TP' + later : '';
+              return { tp: later, res: (res || (tp ? 'TP' + tp + (realP ? ' reached · trade open' : ' HIT · open') : 'OPEN')) + tail };
             })();
             if (out) { // result badge: a chip right of the drawing-tools button, drawn LAST in the frame so no line runs through it
               const col = /STOPPED/.test(out.res) ? '#f43f5e' : out.tp ? '#10b981' : '#94a3b8';
@@ -3050,7 +3054,7 @@
             // Dec 15: once your real position has take-profit orders, ONLY those are drawn (one set of targets on the chart, whatever their prices)
             if (!realTps.length) { L(A.tp3, 'TP3' + hitTag(3), '#34d399', null, usdReal(A.tp3)); L(A.tp2, 'TP2' + hitTag(2), '#34d399', null, usdReal(A.tp2)); L(A.tp1, 'TP1' + hitTag(1), '#10b981', null, usdReal(A.tp1)); }
             L(A.px, (isShort ? 'SHORT' : 'LONG') + ' ENTRY', '#60a5fa', [2, 3]);
-            if (!realP) L(A.stop, out && out.res === 'STOPPED' ? 'STOP HIT ✕' : 'STOP', '#f43f5e', [8, 3]); // with a real position, only its real SL is drawn (below)
+            if (!realP) L(A.stop, out && /^STOPPED/.test(out.res) ? 'STOP HIT ✕' : 'STOP', '#f43f5e', [8, 3]); // with a real position, only its real SL is drawn (below)
 
           }
         }
