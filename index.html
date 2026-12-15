@@ -2590,21 +2590,21 @@
           return parts;
         };
         const chipDims = (text, col, strong) => {
-          const big = strong === 'big', FS = big ? 12.5 : strong ? 10 : 9.5, parts = chipParts(text, col);
-          let w = big ? 24 : 18; parts.forEach(pt => { ctx.font = (big ? '800' : pt[2]) + ' ' + FS + 'px system-ui,-apple-system,sans-serif'; w += ctx.measureText(pt[0]).width; });
-          return { w: w + 4, h: big ? 22 : strong ? 16 : 14, FS, parts, big };
+          const big = strong === 'big', FS = big ? 11 : 10, parts = chipParts(text, col); // Dec 15 (owner: position label was too big next to TP/SL): position 11px, TP/SL/alert 10px
+          let w = big ? 20 : 18; parts.forEach(pt => { ctx.font = (big ? '700' : pt[2]) + ' ' + FS + 'px system-ui,-apple-system,sans-serif'; w += ctx.measureText(pt[0]).width; });
+          return { w: w + 4, h: big ? 18 : 16, FS, parts, big };
         };
         const chip = (x, yWant, text, col, strong) => {
           const D = chipDims(text, col, strong), { FS, parts, big } = D, w = D.w - 4, h = D.h;
           if (x < 0) x = -x - w; // negative x = right-align the chip's right edge at |x|
           const y = freeY(x, yWant, w, h);
           ctx.save(); ctx.globalAlpha = strong ? 1 : 0.9;
-          if (big) { ctx.shadowColor = rgba(col, 0.55); ctx.shadowBlur = 8; }
+          if (big) { ctx.shadowColor = rgba(col, 0.4); ctx.shadowBlur = 4; }
           ctx.fillStyle = big ? 'rgba(10,14,22,0.78)' : 'rgba(10,14,22,0.66)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w + 4, h, h / 2); else ctx.rect(x, y, w + 4, h); ctx.fill();
           ctx.shadowBlur = 0;
-          if (strong) { ctx.fillStyle = rgba(col, big ? 0.16 : 0.12); ctx.fill(); ctx.strokeStyle = rgba(col, big ? 0.9 : 0.5); ctx.lineWidth = big ? 1.5 : 1; ctx.stroke(); }
-          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + (big ? 10 : 7), y + h / 2, big ? 3.5 : 2.5, 0, Math.PI * 2); ctx.fill(); // colour dot, like the app's layer chips
-          let cx = x + (big ? 18 : 13); parts.forEach(pt => { ctx.font = (big ? '800' : pt[2]) + ' ' + FS + 'px system-ui,-apple-system,sans-serif'; ctx.fillStyle = pt[1]; ctx.fillText(pt[0], cx, y + h - (big ? 6.5 : 4)); cx += ctx.measureText(pt[0]).width; });
+          if (strong) { ctx.fillStyle = rgba(col, big ? 0.16 : 0.12); ctx.fill(); ctx.strokeStyle = rgba(col, big ? 0.9 : 0.5); ctx.lineWidth = big ? 1.2 : 1; ctx.stroke(); }
+          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + (big ? 8 : 7), y + h / 2, big ? 3 : 2.5, 0, Math.PI * 2); ctx.fill(); // colour dot, like the app's layer chips
+          let cx = x + (big ? 15 : 13); parts.forEach(pt => { ctx.font = (big ? '700' : pt[2]) + ' ' + FS + 'px system-ui,-apple-system,sans-serif'; ctx.fillStyle = pt[1]; ctx.fillText(pt[0], cx, y + h - (big ? 5 : 4.5)); cx += ctx.measureText(pt[0]).width; });
           ctx.restore(); return y;
         }; // short tags (SL, TP, LIQ, position PnL) drawn ON the price axis after it is painted, so they never cover candles
 
@@ -3035,7 +3035,7 @@
               if (y < mainTop || y > mainBottom) return;
               ctx.save(); ctx.globalAlpha = 0.7; ctx.strokeStyle = col; ctx.lineWidth = 1.1; ctx.setLineDash(dash || [6, 4]);
               ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
-              chip(plotLeft + 4, y - 16, label.replace(/ /g, '\u00a0') + ' ' + formatPrice(price) + (suffix || ''), col);
+              chip(plotLeft + 4, y - 18, label.replace(/ /g, '\u00a0') + ' ' + formatPrice(price) + (suffix || ''), col);
             };
             // outcome of the alert itself, from the candles after the alert candle closed (same order as the bot: stop moves to entry after TP1, to TP1 after TP2)
             const out = (() => {
@@ -3083,7 +3083,7 @@
             if (main) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.shadowColor = col; ctx.shadowBlur = 4; ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.restore(); }
             else { ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.8; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
             if (!detail) axisPills.push({ y, txt, bg: bg || col, main: !dash.length }); // Dec 15: one label per level: a level with a chart label gets no second tag on the price scale
-            if (detail && !main) chip(plotLeft + 4, y + 3, detail, col, false);
+            if (detail && !main) chip(plotLeft + 4, y - 18, detail, col, false); // Dec 15: TP/SL labels sit just above their own line (same as alert levels)
             if (detail && main) { // Dec 15: big position label, placed in the emptiest spot next to its line (fewest candles under it, no other label)
               const D = chipDims(detail, col, 'big'), lastX = idxToX(candles.length - 1);
               const xs = [plotLeft + 6, lastX + stepX + 10, plotLeft + plotW * 0.3, plotLeft + plotW * 0.55].filter(x => x >= plotLeft + 4 && x + D.w <= plotRight - 4);
