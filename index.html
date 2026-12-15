@@ -898,6 +898,80 @@
     .pp-hrow .v{font:700 13.5px var(--font-mono);text-align:right}
     .pp-hrow .pos,.pp-htot .pos{color:#0ecb81}.pp-hrow .neg,.pp-htot .neg{color:#f6465d}
     .pp-sec{font-size:11px;color:#9ba7bd;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
+    /* ---- Dec 15: cleaner Positions sheet (summary, 3 tabs, compact cards) ---- */
+    #posPanel{background:#0f131b;padding-top:10px}
+    #posPanel [hidden]{display:none!important}
+    #posPanel .pp-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+    #posPanel .pp-head b{flex:0 1 auto;font:800 18px var(--font-sans);color:#f1f5f9}
+    #posPanel .pp-head .btn{margin-left:auto;width:34px;height:34px;border-radius:50%;padding:0}
+    .pp-net{font:700 10px var(--font-sans);letter-spacing:.06em;padding:3px 8px;border-radius:999px}
+    .pp-net.live{background:rgba(34,197,94,.14);color:#4ade80;border:1px solid rgba(34,197,94,.35)}
+    .pp-net.test{background:rgba(240,185,11,.12);color:#f0b90b;border:1px solid rgba(240,185,11,.35)}
+    .pp-hero{padding:14px 16px;border-radius:16px;background:radial-gradient(120% 140% at 0% 0%,#1d2a48 0%,#131a29 55%,#10151f 100%);border:1px solid #26314a}
+    .pp-hero-top{display:flex;justify-content:space-between;font-size:12px;color:#94a3b8}
+    .pp-count{font-weight:600;color:#cbd5e1}
+    .pp-hero>b{display:block;font:700 30px/1.15 var(--font-mono);margin:4px 0 2px;color:#e2e8f0}
+    .pp-hero>small{display:block;font-size:11.5px;color:#7d8aa3}
+    .pp-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.pp-pills:empty{display:none}
+    .pp-pill{font:600 11px var(--font-sans);padding:4px 9px;border-radius:999px;background:#0c1018;border:1px solid #273247;color:#9ba7bd;cursor:pointer}
+    .pp-pill.on{color:#e2e8f0;border-color:#3b4b6b}.pp-pill.on::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#22c55e;margin-right:6px;vertical-align:1px}
+    .pp-tabs{display:flex;gap:4px;margin:12px 0 10px;padding:4px;border-radius:12px;background:#0b0e14;border:1px solid #1c2331}
+    .pp-tabs button{flex:1;height:34px;border:0;border-radius:9px;background:none;color:#8b97ab;font:600 13px var(--font-sans);cursor:pointer}
+    .pp-tabs button.on{background:#1e2738;color:#f1f5f9;box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
+    .pp-tabs button i{font-style:normal;font-size:11px;margin-left:5px;padding:1px 6px;border-radius:999px;background:#2563eb;color:#fff}
+    #posPanel .pp-card{padding:12px 14px;border-radius:14px;background:#141a26;border:1px solid #222b3b;box-shadow:none;margin-bottom:10px}
+    .pp-c1{display:flex;align-items:center;gap:8px}
+    .pp-sym{font:800 15px var(--font-sans);color:#f1f5f9}
+    .pp-side{font:700 10.5px var(--font-sans);padding:2px 7px;border-radius:999px;letter-spacing:.02em}
+    .pp-side.l{background:rgba(34,197,94,.14);color:#4ade80}.pp-side.s{background:rgba(244,63,94,.14);color:#fb7185}
+    .pp-c1 .pp-v{margin-left:auto;font:700 17px var(--font-mono)}
+    .pp-c2{display:flex;justify-content:space-between;margin-top:3px;font-size:11.5px;color:#7d8aa3}
+    .pp-c2 b{font:600 11.5px var(--font-mono);color:#cbd5e1}.pp-c2 .r{font:600 12px var(--font-mono)}
+    .pp-bar{position:relative;height:6px;margin:16px 4px 6px;border-radius:999px;background:linear-gradient(90deg,rgba(244,63,94,.55) 0%,rgba(244,63,94,.18) var(--e),rgba(34,197,94,.18) var(--e),rgba(34,197,94,.55) 100%)}
+    .pp-bar .mk{position:absolute;top:50%;width:2px;height:12px;margin-left:-1px;transform:translateY(-50%);background:#475569;border-radius:2px}
+    .pp-bar .mk.en{background:#cbd5e1;height:14px}
+    .pp-bar .dot{position:absolute;top:50%;width:14px;height:14px;margin-left:-7px;transform:translateY(-50%);border-radius:50%;background:#f8fafc;border:3px solid #2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.25)}
+    .pp-bar .dot.neg{border-color:#f43f5e;box-shadow:0 0 0 3px rgba(244,63,94,.25)}.pp-bar .dot.pos{border-color:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25)}
+    .pp-lv{display:flex;justify-content:space-between;gap:4px;margin:0 0 2px;font-size:10.5px;color:#64748b}
+    .pp-lv span{display:flex;flex-direction:column;align-items:center;min-width:0}.pp-lv span:first-child{align-items:flex-start}.pp-lv span:last-child{align-items:flex-end}
+    .pp-lv b{font:600 11px var(--font-mono);color:#cbd5e1;white-space:nowrap}
+    .pp-lv .sl b{color:#fb7185}.pp-lv .tp b{color:#4ade80}
+    .pp-warn{margin-top:10px;padding:7px 10px;border-radius:10px;background:rgba(244,63,94,.1);border:1px solid rgba(244,63,94,.3);color:#fda4af;font-size:12px}
+    .pp-note{margin-top:8px;font-size:11.5px;color:#8b97ab}
+    #posPanel .pp-btns{display:flex;gap:6px;margin-top:12px}
+    #posPanel .pp-btns .btn{flex:1;height:34px;font:600 12.5px var(--font-sans);border-radius:10px;background:#1b2231;border:1px solid #2a3344;color:#cbd5e1}
+    #posPanel .pp-btns .more{flex:0 0 auto;padding:0 12px}
+    #posPanel .pp-btns .close{background:rgba(244,63,94,.1);border-color:rgba(244,63,94,.35);color:#fb7185}
+    #posPanel .pp-grid{margin-top:10px;background:#0d1119;border:1px solid #1c2331;border-radius:10px;padding:8px 10px}
+    .pp-tg{border-radius:14px;background:#141a26;border:1px solid #222b3b;overflow:hidden}
+    .pp-tg-row{display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer}
+    .pp-tg-row+.pp-tg-row{border-top:1px solid #1e2636}
+    .pp-tg-ico{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:9px;background:#0d1119;font-size:15px}
+    .pp-tg-txt{flex:1;min-width:0;display:flex;flex-direction:column}
+    .pp-tg-txt b{font:600 13.5px var(--font-sans);color:#e8ecf4}.pp-tg-txt small{font-size:11px;color:#7d8aa3;margin-top:1px}
+    .pp-tg-txt .pp-live{color:#fbbf24}
+    .pp-tg-row input{appearance:none;-webkit-appearance:none;width:42px;height:24px;flex:none;border-radius:999px;background:#2a3344;position:relative;cursor:pointer;transition:background .15s;margin:0}
+    .pp-tg-row input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#cbd5e1;transition:left .15s}
+    .pp-tg-row input:checked{background:linear-gradient(135deg,#2563eb,#7c3aed)}.pp-tg-row input:checked::after{left:21px;background:#fff}
+    .pp-risk{display:flex;align-items:center;justify-content:space-between;padding:8px 12px 12px 52px;font-size:12.5px;color:#9ba7bd}
+    .pp-step{display:flex;align-items:center;gap:4px;background:#0d1119;border:1px solid #273247;border-radius:10px;padding:3px}
+    .pp-step button{width:28px;height:28px;border:0;border-radius:7px;background:#1b2231;color:#e2e8f0;font-size:16px;cursor:pointer}
+    .pp-usd{color:#7d8aa3;font:600 13px var(--font-mono);margin-left:4px}
+    .pp-step input{width:46px;height:28px;border:0;background:none;color:#f1f5f9;font:700 14px var(--font-mono);text-align:left;padding:0;-moz-appearance:textfield}
+    .pp-step input::-webkit-outer-spin-button,.pp-step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+    .pp-log{border-radius:14px;background:#141a26;border:1px solid #222b3b;padding:2px 12px}
+    .pp-log .pp-empty{padding:12px 0;font-size:12px}
+    .pp-lrow{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:12.5px}
+    .pp-lrow+.pp-lrow{border-top:1px solid #1e2636}
+    .pp-lrow i{font-style:normal;width:22px;text-align:center}
+    .pp-lrow b{color:#e2e8f0;font-weight:700}.pp-lrow .t{flex:1;min-width:0;color:#9ba7bd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .pp-lrow small{color:#64748b;font-size:10.5px;white-space:nowrap}
+    .pp-rules{margin-top:10px;font-size:12px;color:#8b97ab}
+    .pp-rules summary{cursor:pointer;color:#9ba7bd;padding:6px 0}
+    .pp-rules p{margin:4px 0 0;line-height:1.5}
+    .pp-wait{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#121722;border:1px dashed #2a3344;margin-bottom:8px;font-size:12.5px;color:#9ba7bd}
+    .pp-wait b{color:#e2e8f0}.pp-wait .btn{margin-left:auto;height:30px;padding:0 10px;border-radius:9px;font:600 12px var(--font-sans)}.pp-wait .btn+.btn{margin-left:0}
+    .pp-wait .x{background:rgba(244,63,94,.1);border-color:rgba(244,63,94,.35);color:#fb7185}
     #posChip{position:absolute;right:calc(var(--axisw, 56px) + 8px);top:8px;z-index:29;display:flex;align-items:center;gap:6px;padding:5px 9px;white-space:nowrap;max-width:calc(100% - var(--axisw, 56px) - 72px);overflow:hidden;text-overflow:ellipsis;border-radius:999px;background:rgba(19,23,34,.94);border:1px solid #2a2e39;color:#e8ecf4;font:600 12px var(--font-mono);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
     .ts-adj{display:flex;align-items:center;gap:6px;width:100%;margin:8px 0 4px;padding:8px 0;background:none;border:0;color:#9ba7bd;font:500 13px var(--font-sans);cursor:pointer;text-align:left}
     .ts-adj span{color:#cbd5e1;font-family:var(--font-mono)}.ts-adj i{margin-left:auto;font-style:normal;transition:transform .15s}
@@ -1127,18 +1201,45 @@
 
   <div id="posBack" hidden></div>
   <section id="posPanel" hidden role="dialog" aria-modal="true" aria-label="Positions and PnL">
-    <div class="pp-head"><b>📊 Positions &amp; PnL</b><span id="ppNet" style="font-size:11px;color:#9ba7bd"></span><button id="ppClose" class="btn" aria-label="Close">✕</button></div>
-    <label class="pp-show"><input type="checkbox" id="ppShow"> Show my positions on the chart <small>(entry line with PnL, SL, TP, LIQ and the 📊 chip)</small></label>
-    <label class="pp-show"><input type="checkbox" id="ppAmv"> 🛡️ Auto-move my stops <small>(server, about every minute: stop to entry after TP1 fills, to TP1 after TP2. Only for trades placed with "Take this trade". Uses your saved key and only ever moves stops.)</small></label>
-    <label class="pp-show"><input type="checkbox" id="ppAut"> 🤖 Auto-trade the 15m alerts <small>(LIVE, real money. The server places each posted 15m alert for you: market entry and its stop, then TP1-3 in thirds with stops moved (entry after TP1, TP1 after TP2). No limit on open trades, each coin once per day, stops for the day after a 20% loss.)</small></label>
-    <div id="ppAutRow" class="pp-ord" hidden>Risk per trade $<input id="ppAutRisk" type="number" min="0.1" max="100" step="0.1" value="1" style="width:64px;margin:0 6px"> <span id="ppAutLog" style="display:block;margin-top:4px;color:#9ba7bd"></span></div>
-    <div class="pp-tot"><span>Unrealized PnL<br><small id="ppBal"></small></span><b id="ppTotal">--</b></div>
-    <div id="ppList"></div>
+    <div class="pp-head"><b>Positions</b><span id="ppNet" class="pp-net"></span><button id="ppClose" class="btn" aria-label="Close">✕</button></div>
+    <div class="pp-hero">
+      <div class="pp-hero-top"><span>Unrealized PnL</span><span id="ppCount" class="pp-count"></span></div>
+      <b id="ppTotal">--</b>
+      <small id="ppBal"></small>
+      <div id="ppPills" class="pp-pills"></div>
+    </div>
+    <div class="pp-tabs" role="tablist">
+      <button type="button" role="tab" data-pt="pos" class="on">Open</button>
+      <button type="button" role="tab" data-pt="bot">Bot</button>
+      <button type="button" role="tab" data-pt="hist">History</button>
+    </div>
     <div id="ppMsg" class="ts-msg" hidden></div>
-    <details id="ppHist" class="pp-hist"><summary>📜 Trade history <small id="ppHistSum"></small></summary>
-      <div class="pp-hrange"><button type="button" data-hd="1">Today</button><button type="button" data-hd="7" class="on">7 days</button><button type="button" data-hd="30">30 days</button></div>
-      <div id="ppHistList" class="pp-empty">Open to load your closed trades from Binance.</div>
-    </details>
+    <div class="pp-pane" data-pane="pos">
+      <div id="ppList"></div>
+    </div>
+    <div class="pp-pane" data-pane="bot" hidden>
+      <div class="pp-tg">
+        <label class="pp-tg-row"><span class="pp-tg-ico">📈</span><span class="pp-tg-txt"><b>Show on chart</b><small>Entry, stop, TP and liquidation lines</small></span><input type="checkbox" id="ppShow"></label>
+        <label class="pp-tg-row"><span class="pp-tg-ico">🛡️</span><span class="pp-tg-txt"><b>Auto-move stops</b><small>To entry after TP1, to TP1 after TP2</small></span><input type="checkbox" id="ppAmv"></label>
+        <label class="pp-tg-row"><span class="pp-tg-ico">🤖</span><span class="pp-tg-txt"><b>Auto-trade 15m alerts</b><small class="pp-live">Live account · real money</small></span><input type="checkbox" id="ppAut"></label>
+        <div id="ppAutRow" class="pp-risk" hidden>
+          <span>Risk per trade</span>
+          <span class="pp-step"><button type="button" data-risk="-0.1" aria-label="Less risk">−</button><span class="pp-usd">$</span><input id="ppAutRisk" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" value="1"><button type="button" data-risk="0.1" aria-label="More risk">+</button></span>
+        </div>
+      </div>
+      <div class="pp-sec">Bot activity</div>
+      <div id="ppAutLog" class="pp-log"><div class="pp-empty">Turn on auto-trade to see what the bot does.</div></div>
+      <details class="pp-rules"><summary>How auto-trade works</summary>
+        <p>The server places each posted 15m alert with your saved Binance key: market entry with the alert's stop, then TP1–3 in thirds. Each coin once a day, no new trades for the day after a 20% loss. Auto-move only touches trades placed from an alert and only ever moves stops.</p>
+      </details>
+    </div>
+    <div class="pp-pane" data-pane="hist" hidden>
+      <div id="ppHist">
+        <div class="pp-hrange"><button type="button" data-hd="1">Today</button><button type="button" data-hd="7" class="on">7 days</button><button type="button" data-hd="30">30 days</button></div>
+        <div id="ppHistSum" hidden></div>
+        <div id="ppHistList" class="pp-empty">Loading…</div>
+      </div>
+    </div>
   </section>
   <!-- MAIN MENU (the S button) -->
   <div id="appMenuBack" hidden></div>
@@ -5017,13 +5118,20 @@ function formatPrice(p) {
         const $ = trEl, panel = $('posPanel'), back = $('posBack');
         const chip = document.createElement('button'); chip.id = 'posChip'; chip.hidden = true; chip.type = 'button';
         const host = document.getElementById('chartContainer'); if (host) host.appendChild(chip);
-        let ords = [], algos = [], bal = null, busyPoll = false, amv = { on: false, plans: {} };
+        let ords = [], algos = [], bal = null, busyPoll = false, amv = { on: false, plans: {} }, autOn = false;
+        const ppMore = new Set(); // trade cards with Details opened (kept across the 1-second repaint)
         async function autLoad() {
           if (!window.tlfApi || !window.tlfAuth) return;
           try {
             const j = await window.tlfApi({ action: 'autget' }); if (!j.ok) return;
-            $('ppAut').checked = !!j.on; $('ppAutRow').hidden = !j.on; $('ppAutRisk').value = j.riskUsd || 1;
-            $('ppAutLog').innerHTML = (j.log || []).slice(0, 5).map(a => `${a.at || ''} · ${a.sym || ''} ${a.placed ? '✅ ' + a.placed : a.skip ? '⏭️ ' + a.skip : a.error ? '⚠️ ' + a.error : ''}`.replace(/</g, '&lt;')).join('<br>') || 'No auto trades yet. It acts on the next posted 15m alert.';
+            autOn = !!j.on; $('ppAut').checked = autOn; $('ppAutRow').hidden = !autOn; $('ppAutRisk').value = j.riskUsd || 1;
+            const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+            const rows = (j.log || []).slice(0, 6).map(a => {
+              const ico = a.placed ? '✅' : a.skip ? '⏭️' : a.error ? '⚠️' : '•', txt = a.placed || a.skip || a.error || '';
+              return `<div class="pp-lrow"><i>${ico}</i><b>${esc(String(a.sym || '').replace(/USDT$/, ''))}</b><span class="t" title="${esc(txt)}">${esc(txt)}</span><small>${esc(a.at || '')}</small></div>`;
+            }).join('');
+            $('ppAutLog').innerHTML = rows || `<div class="pp-empty">${autOn ? 'No auto trades yet. It acts on the next posted 15m alert.' : 'Turn on auto-trade to see what the bot does.'}</div>`;
+            paint();
           } catch (e) {}
         }
         $('ppAut').addEventListener('change', async () => {
@@ -5072,34 +5180,73 @@ function formatPrice(p) {
           $('ppShow').checked = !!state.posOnChart;
           if (P.length) { chip.title = P.length + ' open Binance position' + (P.length === 1 ? '' : 's') + ': ' + P.map(p => p.symbol).join(', '); chip.innerHTML = '<span class="pc-dot"></span><span class="pc-n">' + (P.length === 1 ? P[0].symbol.replace(/USDT$/, '') : P.length + ' POSITIONS') + '</span><span class="pc-pnl ' + (tot >= 0 ? 'pos' : 'neg') + '">' + usd(tot) + ' USDT</span>'; }
           if (panel.hidden) return;
-          $('ppNet').textContent = TR.key ? ($('trNet').value === 'live' ? 'LIVE' : 'TESTNET') : '';
-          $('ppTotal').textContent = P.length ? usd(tot) + ' USDT' : '0.00'; $('ppTotal').className = tot >= 0 ? 'pos' : 'neg';
-          $('ppBal').textContent = bal ? 'Balance ' + bal.wallet.toFixed(2) + ' · available ' + bal.avail.toFixed(2) + ' USDT' : '';
-          if (!TR.key) { $('ppList').innerHTML = '<div class="pp-empty">Binance is not connected. Open the S menu → Account &amp; Binance login.</div>'; return; }
-          let h = P.length ? '' : '<div class="pp-empty">No open positions.</div>';
-          P.forEach(p => {
-            const c = calc(p), my = algos.filter(o => o.symbol === p.symbol);
-            const sl = my.filter(o => /STOP/.test(o.orderType || o.type || '') && !/TAKE/.test(o.orderType || o.type || '')).map(o => formatPrice(+(o.triggerPrice || o.stopPrice)));
-            const tp = my.filter(o => /TAKE_PROFIT/.test(o.orderType || o.type || '')).map(o => +(o.triggerPrice || o.stopPrice)).sort((x, y) => Math.abs(x - c.ent) - Math.abs(y - c.ent)).map(formatPrice); // TP1 first
-            h += `<div class="pp-card"><div class="pp-top">${p.symbol}<span class="tag ${c.amt > 0 ? 'l' : 's'}">${c.amt > 0 ? 'Long' : 'Short'} ${c.lev}x</span><span style="font:500 11px var(--font-sans);color:${p.marginType === 'cross' ? '#fbbf24' : '#9ba7bd'}">${p.marginType === 'cross' ? 'Cross ⚠️' : 'Isolated'}</span></div>
-              <div class="pp-pnl"><b class="${c.pnl >= 0 ? 'pos' : 'neg'}">${usd(c.pnl)} USDT</b><span class="${c.roi >= 0 ? 'pos' : 'neg'}">${c.roi >= 0 ? '+' : ''}${c.roi.toFixed(2)}%</span></div>
-              <div class="pp-grid"><span>Size<b>${Math.abs(c.amt)}</b></span><span>Entry<b>${formatPrice(c.ent)}</b></span><span>Mark<b>${formatPrice(c.mk)}</b></span>
-                <span>Margin<b>${c.im.toFixed(2)}</b></span><span>Liq.<b>${+p.liquidationPrice > 0 ? formatPrice(+p.liquidationPrice) : '--'}</b></span><span>Value<b>${(Math.abs(c.amt) * c.mk).toFixed(2)}</b></span></div>
-              <div class="pp-ord">Stop <b class="neg">${sl.join(', ') || 'none ⚠️'}</b> · TP <b class="pos">${tp.join(' / ') || 'none'}</b></div>
-              ${amv.on ? `<div class="pp-ord">🛡️ ${amv.plans[p.symbol] ? (amv.plans[p.symbol].note || (amv.plans[p.symbol].stage ? 'stop moved' : 'auto-move watching: stop moves after TP1')) : 'not placed from an alert here, so auto-move leaves it alone'}</div>` : ''}
-              <div class="pp-btns"><button class="btn" data-pp-chart="${p.symbol}">📈 Chart</button><button class="btn close" data-pp-close="${p.symbol}">Close at market</button></div></div>`;
-          });
+          const live = $('trNet').value === 'live';
+          $('ppNet').textContent = TR.key ? (live ? 'LIVE' : 'TESTNET') : ''; $('ppNet').className = 'pp-net ' + (TR.key ? (live ? 'live' : 'test') : '');
+          $('ppTotal').textContent = P.length ? usd(tot) + ' USDT' : '0.00 USDT'; $('ppTotal').className = P.length ? (tot >= 0 ? 'pos' : 'neg') : '';
+          $('ppBal').textContent = bal ? 'Balance ' + bal.wallet.toFixed(2) + '  ·  Available ' + bal.avail.toFixed(2) + ' USDT' : '';
           const waiting = ords.filter(o => !o.reduceOnly && !o.closePosition);
+          $('ppCount').textContent = P.length ? P.length + ' open' + (waiting.length ? ' · ' + waiting.length + ' waiting' : '') : (waiting.length ? waiting.length + ' waiting' : '');
+          $('ppPills').innerHTML = `<span class="pp-pill${amv.on ? ' on' : ''}" data-goto="bot">🛡️ Auto-move ${amv.on ? 'on' : 'off'}</span><span class="pp-pill${autOn ? ' on' : ''}" data-goto="bot">🤖 Auto-trade ${autOn ? '$' + (+$('ppAutRisk').value || 1) : 'off'}</span>`;
+          const tabOpen = panel.querySelector('[data-pt="pos"]'); tabOpen.innerHTML = 'Open' + (P.length ? '<i>' + P.length + '</i>' : '');
+          if (!TR.key) { $('ppList').innerHTML = '<div class="pp-empty">Binance is not connected. Open the S menu → Account &amp; Binance login.</div>'; return; }
+          let h = P.length || waiting.length ? '' : '<div class="pp-empty">No open positions.</div>';
+          P.forEach(p => {
+            const c = calc(p), my = algos.filter(o => o.symbol === p.symbol), long = c.amt > 0;
+            const slN = my.filter(o => /STOP/.test(o.orderType || o.type || '') && !/TAKE/.test(o.orderType || o.type || '')).map(o => +(o.triggerPrice || o.stopPrice)).filter(v => v > 0);
+            const tpN = my.filter(o => /TAKE_PROFIT/.test(o.orderType || o.type || '')).map(o => +(o.triggerPrice || o.stopPrice)).filter(v => v > 0).sort((x, y) => Math.abs(x - c.ent) - Math.abs(y - c.ent)); // TP1 first
+            const sl = slN.length ? slN.sort((x, y) => Math.abs(x - c.mk) - Math.abs(y - c.mk))[0] : null;
+            const pc = c.pnl >= 0 ? 'pos' : 'neg';
+            // progress track: stop (left) → entry → furthest TP (right); the dot is the live price
+            let bar = '';
+            const lo = sl != null ? sl : null, hi = tpN.length ? tpN[tpN.length - 1] : null;
+            if (lo != null && hi != null && hi !== lo) {
+              const f = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
+              bar = `<div class="pp-bar" style="--e:${f(c.ent).toFixed(1)}%">` + tpN.map(t => `<span class="mk" style="left:${f(t).toFixed(1)}%"></span>`).join('') +
+                `<span class="mk en" style="left:${f(c.ent).toFixed(1)}%"></span><span class="dot ${pc}" style="left:${f(c.mk).toFixed(1)}%"></span></div>`;
+            }
+            const lv = `<div class="pp-lv"><span class="sl">Stop<b>${sl != null ? formatPrice(sl) : '—'}</b></span><span>Entry<b>${formatPrice(c.ent)}</b></span>` +
+              (tpN.length ? tpN.map((t, i) => `<span class="tp">TP${i + 1}<b>${formatPrice(t)}</b></span>`).join('') : '<span class="tp">TP<b>—</b></span>') + '</div>';
+            const plan = amv.plans[p.symbol];
+            const notes = [];
+            if (amv.on) notes.push('🛡️ ' + (plan ? (plan.note || (plan.stage ? 'Stop moved' : 'Watching: stop moves after TP1')) : 'Not placed from an alert, auto-move leaves it alone'));
+            if (p.marginType === 'cross') notes.push('⚠️ Cross margin: the whole balance backs this trade');
+            if (slN.length > 1) notes.push('Stops on Binance: ' + slN.map(formatPrice).join(', '));
+            const isOpen = ppMore.has(p.symbol);
+            h += `<div class="pp-card">
+              <div class="pp-c1"><span class="pp-sym">${p.symbol.replace(/USDT$/, '')}</span><span class="pp-side ${long ? 'l' : 's'}">${long ? 'LONG' : 'SHORT'} ${c.lev}x</span><span class="pp-v ${pc}">${usd(c.pnl)}</span></div>
+              <div class="pp-c2"><span>Mark <b>${formatPrice(c.mk)}</b></span><span class="r ${c.roi >= 0 ? 'pos' : 'neg'}">${c.roi >= 0 ? '+' : ''}${c.roi.toFixed(2)}%</span></div>
+              ${bar}${lv}
+              ${!slN.length ? '<div class="pp-warn">⚠️ No stop on Binance for this trade</div>' : ''}
+              ${isOpen ? `<div class="pp-grid"><span>Size<b>${Math.abs(c.amt)}</b></span><span>Margin<b>${c.im.toFixed(2)}</b></span><span>Value<b>${(Math.abs(c.amt) * c.mk).toFixed(2)}</b></span>
+                <span>Liq.<b>${+p.liquidationPrice > 0 ? formatPrice(+p.liquidationPrice) : '--'}</b></span><span>Mode<b>${p.marginType === 'cross' ? 'Cross' : 'Isolated'}</b></span><span>Coin<b>${p.symbol}</b></span></div>` +
+                notes.map(n => `<div class="pp-note">${String(n).replace(/</g, '&lt;')}</div>`).join('') : ''}
+              <div class="pp-btns"><button class="btn more" data-pp-more="${p.symbol}">${isOpen ? 'Less ▴' : 'Details' + (notes.length ? ' · ' + notes.length : '') + ' ▾'}</button><button class="btn" data-pp-chart="${p.symbol}">📈 Chart</button><button class="btn close" data-pp-close="${p.symbol}">Close</button></div></div>`;
+          });
           if (waiting.length) {
             h += '<div class="pp-sec">Waiting entry orders</div>';
-            waiting.forEach(o => { h += `<div class="pp-card"><div class="pp-top">${o.symbol}<span class="tag ${o.side === 'BUY' ? 'l' : 's'}">${o.side === 'BUY' ? 'Buy' : 'Sell'} ${o.type.toLowerCase()}</span></div>
-              <div class="pp-ord">${o.origQty} @ <b>${formatPrice(+o.price)}</b> · placed ${new Date(o.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
-              <div class="pp-btns"><button class="btn" data-pp-chart="${o.symbol}">📈 Chart</button><button class="btn close" data-pp-cancel="${o.symbol}|${o.orderId}">Cancel order</button></div></div>`; });
+            waiting.forEach(o => { h += `<div class="pp-wait"><span class="pp-side ${o.side === 'BUY' ? 'l' : 's'}">${o.side === 'BUY' ? 'BUY' : 'SELL'}</span><span><b>${o.symbol.replace(/USDT$/, '')}</b> @ ${formatPrice(+o.price)}<br><small>${o.origQty} · ${new Date(o.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></span>
+              <button class="btn" data-pp-chart="${o.symbol}">📈</button><button class="btn x" data-pp-cancel="${o.symbol}|${o.orderId}">Cancel</button></div>`; });
           }
           $('ppList').innerHTML = h;
         }
+        // tabs: Open / Bot / History (one at a time, less on screen)
+        let ppTab = 'pos'; try { ppTab = localStorage.getItem('tlf.ppTab') || 'pos'; } catch (e) {}
+        function setTab(t) {
+          ppTab = t; try { localStorage.setItem('tlf.ppTab', t); } catch (e) {}
+          panel.querySelectorAll('[data-pt]').forEach(b => b.classList.toggle('on', b.dataset.pt === t));
+          panel.querySelectorAll('[data-pane]').forEach(x => { x.hidden = x.dataset.pane !== t; });
+          if (t === 'hist' && !panel.hidden) histLoad();
+          if (t === 'bot' && !panel.hidden) { autLoad(); amvLoad(); }
+        }
+        panel.querySelectorAll('[data-pt]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.pt)));
+        $('ppPills').addEventListener('click', e => { const p = e.target.closest('[data-goto]'); if (p) setTab(p.dataset.goto); });
+        panel.querySelectorAll('[data-risk]').forEach(b => b.addEventListener('click', () => {
+          const i = $('ppAutRisk'); i.value = Math.max(0.1, Math.min(100, Math.round(((+i.value || 1) + +b.dataset.risk) * 10) / 10)).toFixed(1);
+          i.dispatchEvent(new Event('change'));
+        }));
         $('ppList').addEventListener('click', async (e) => {
           const b = e.target.closest('button'); if (!b) return;
+          if (b.dataset.ppMore) { const s = b.dataset.ppMore; ppMore.has(s) ? ppMore.delete(s) : ppMore.add(s); paint(); return; }
           if (b.dataset.ppChart) { close(); if (b.dataset.ppChart !== state.symbol) loadMarketSymbol(b.dataset.ppChart, state.timeframe); return; }
           if (b.dataset.ppClose) {
             const sym = b.dataset.ppClose, p = (state.livePos || []).find(x => x.symbol === sym); if (!p) return;
@@ -5163,11 +5310,10 @@ function formatPrice(p) {
           } catch (e) { box.className = 'pp-empty'; box.textContent = 'Could not load history: ' + e.message; }
           histBusy = false;
         }
-        $('ppHist').addEventListener('toggle', () => { if ($('ppHist').open) histLoad(); });
         $('ppHist').querySelectorAll('[data-hd]').forEach(b => b.addEventListener('click', () => {
           histDays = +b.dataset.hd; $('ppHist').querySelectorAll('[data-hd]').forEach(x => x.classList.toggle('on', x === b)); histLoad();
         }));
-        function open() { panel.hidden = false; back.hidden = false; msg(''); paint(); poll(); amvLoad(); autLoad(); if ($('ppHist').open) histLoad(); }
+        function open() { panel.hidden = false; back.hidden = false; msg(''); paint(); poll(); amvLoad(); autLoad(); setTab(ppTab); }
         function close() { panel.hidden = true; back.hidden = true; }
         window.tlfOpenPositions = open;
         chip.addEventListener('click', e => { e.stopPropagation(); open(); });
