@@ -3071,7 +3071,7 @@
             const main = !dash.length; // Dec 15: the position's own entry line is bright, thicker and glowing so it stands out from TP/SL/indicator lines
             if (main) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.shadowColor = col; ctx.shadowBlur = 4; ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.restore(); }
             else { ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.8; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
-            axisPills.push({ y, txt, bg: bg || col, main: !dash.length });
+            if (!detail) axisPills.push({ y, txt, bg: bg || col, main: !dash.length }); // Dec 15: one label per level: a level with a chart label gets no second tag on the price scale
             if (detail) {
               chip(plotLeft + 4, y + 3, detail, col, !dash.length);
             }
