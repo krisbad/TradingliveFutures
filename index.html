@@ -1168,7 +1168,7 @@
     function msg(t, ok) { $('agMsg').textContent = t || ''; $('agMsg').className = ok ? 'ok' : ''; }
     function api(body) {
       return fetch('/api/auth', { method: 'POST', credentials: 'same-origin', headers: Object.assign({ 'Content-Type': 'application/json' }, legacy ? { 'X-Session': legacy } : {}), body: JSON.stringify(body) })
-        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.status = r.status; return j; }); });
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (j.status === undefined) j.status = r.status; return j; }); });
     }
     window.tlfApi = api;
     // the saved Binance key, handed to the trading panel once the login is confirmed (null = none saved)
@@ -4672,6 +4672,7 @@ function formatPrice(p) {
           const j = await window.tlfApi({ action: 'bx', method, path, params });
           if (!j.ok) throw new Error(j.error || ('server ' + j.status));
           const b = j.body || {};
+          if (b && !Array.isArray(b) && typeof b.code === 'number' && b.code < 0) throw new Error((b.msg || 'Binance error') + ' (' + b.code + ')');
           if (j.status < 200 || j.status >= 300) throw new Error((b.msg || j.status) + (b.code ? ` (${b.code})` : ''));
           return b;
         }
