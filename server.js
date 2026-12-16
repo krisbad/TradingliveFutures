@@ -4,6 +4,10 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
+// Keep the server alive if something throws outside a handler
+process.on('unhandledRejection', (e) => console.error('unhandledRejection', e));
+process.on('uncaughtException', (e) => console.error('uncaughtException', e));
+
 const handlers = {
   auth: require('./api/auth.js'),
   daily: require('./api/daily.js'),
@@ -44,6 +48,8 @@ function readBody(req) {
   });
 }
 
+let scanRunning = false;
+
 const server = http.createServer(async (req, res) => {
   wrapRes(res);
   const url = new URL(req.url, 'http://localhost');
@@ -60,6 +66,23 @@ const server = http.createServer(async (req, res) => {
   if (!handler) return res.status(404).json({ error: 'Unknown API' });
   req.query = Object.fromEntries(url.searchParams);
   if (req.method !== 'GET' && req.method !== 'HEAD') req.body = await readBody(req);
+
+  // Background mode for cron: add &bg=1 to the scan URL.
+  // Replies at once, runs the scan afterwards, and skips if one is still running.
+  if (m[1] === 'scan' && req.query.bg === '1') {
+    if (scanRunning) return res.status(200).json({ status: 'busy' });
+    scanRunning = true;
+    res.status(200).json({ status: 'started' });
+    const quiet = wrapRes({
+      statusCode: 200, headersSent: false, writableEnded: false,
+      setHeader() {}, getHeader() {}, writeHead() {}, write() {}, end() {},
+    });
+    try { await handler(req, quiet); }
+    catch (e) { console.error('[scan bg]', e); }
+    finally { scanRunning = false; }
+    return;
+  }
+
   try {
     await handler(req, res);
   } catch (e) {
