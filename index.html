@@ -4815,7 +4815,7 @@ function formatPrice(p) {
         let tps = T.tps.filter(Boolean), parts = [];
         const allQty = parseFloat(trRound(qty + oldAmt, +inf.step)); // TPs cover the whole position (new part + what is already open)
         const third = parseFloat(trRound(allQty / tps.length, +inf.step));
-        if (tps.length > 1 && third >= inf.minQty && third * px >= inf.minNot) { let left = allQty; tps.forEach((t, i) => { const q = i === tps.length - 1 ? parseFloat(trRound(left, +inf.step)) : third; left -= q; parts.push([t, q]); }); }
+        if (tps.length > 1 && third >= inf.minQty) { /* Dec 16: reduce-only TPs are exempt from the min notional, so small sizes still split */ let left = allQty; tps.forEach((t, i) => { const q = i === tps.length - 1 ? parseFloat(trRound(left, +inf.step)) : third; left -= q; parts.push([t, q]); }); }
         else parts = [[tps[0], null]];
         const net = trEl('trNet').value === 'live' ? 'LIVE (REAL MONEY)' : 'TESTNET';
         if (!T.confirmed && !confirm(`${net}  ${T.label || ''}${T.add ? '\nADD TO YOUR OPEN ' + sym + ' (' + oldAmt + ' now)' : ''}\n${side} ${qty} ${sym} ${T.market ? 'MARKET (~' + formatPrice(px) + ')' : 'LIMIT @ ' + formatPrice(px)}\n${lev}x isolated, margin ~${margin.toFixed(2)} USDT\nStop ${formatPrice(T.sl)}\n${parts.map((x, i) => 'TP' + (i + 1) + ' ' + formatPrice(x[0]) + (x[1] ? ' (' + x[1] + ')' : ' (all)')).join('\n')}\nRisk ~${sz.riskReal.toFixed(2)} USDT incl. fees (${(sz.riskReal / g.wallet * 100).toFixed(1)}% of ${g.wallet.toFixed(2)})${sz.capped ? ' · margin capped' : ''}\n\nPlace this trade?`)) return false;
@@ -4845,10 +4845,10 @@ function formatPrice(p) {
         let warn = '';
         for (const [t, q] of parts) {
           const lastTp = parts.length > 1 && t === parts[parts.length - 1][0]; // the last TP closes whatever is left, so Binance lists it as the Position TP
-          try { tpIds.push(String((await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(t), { type: 'TAKE_PROFIT_MARKET' }, q && !lastTp ? { quantity: q, reduceOnly: 'true' } : { closePosition: 'true' }))).algoId || '')); }
+          try { tpIds.push(String((await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(t), { type: 'TAKE_PROFIT_MARKET', workingType: 'CONTRACT_PRICE' }, q && !lastTp ? { quantity: q, reduceOnly: 'true' } : { closePosition: 'true' }))).algoId || '')); }
           catch (e) { tpIds.push(''); warn += ` TP ${formatPrice(t)} failed: ${e.message}.`; }
         }
-        trSavePlan(sym, T.isBull, px, T.sl, parts.map(x => x[0]), stopId, tpIds);
+        trSavePlan(sym, T.isBull, px, T.sl, tps, stopId, tpIds); // Dec 16: the plan keeps all alert targets (was cut to the placed parts)
         showToast(warn ? 'Order placed, a TP failed' : (T.market ? 'Trade placed with stop and TPs' : 'Limit entry placed, stop and TPs set'));
         if (!T.market && !warn) setTimeout(() => trLog(`Limit ${side} ${qty} ${sym} @ ${formatPrice(px)} is waiting. Stop and TP1-3 are already set on Binance. If it never fills, cancel it in 📊 Positions.` + (TR.lastNote ? ' ⚠️ ' + TR.lastNote : ''), !!TR.lastNote), 1500);
         await trRefresh();
@@ -4876,10 +4876,10 @@ function formatPrice(p) {
         let warn = '', tpIds = [];
         for (const [t, q] of parts) {
           const lastTp = t === parts[parts.length - 1][0];
-          try { tpIds.push(String((await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(t), { type: 'TAKE_PROFIT_MARKET' }, q && !lastTp ? { quantity: q, reduceOnly: 'true' } : { closePosition: 'true' }))).algoId || '')); }
+          try { tpIds.push(String((await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(t), { type: 'TAKE_PROFIT_MARKET', workingType: 'CONTRACT_PRICE' }, q && !lastTp ? { quantity: q, reduceOnly: 'true' } : { closePosition: 'true' }))).algoId || '')); }
           catch (e) { tpIds.push(''); warn += ` TP ${formatPrice(t)} failed: ${e.message}.`; }
         }
-        trSavePlan(sym, T.isBull, P ? +P.entryPrice : T.px, T.sl, parts.map(x => x[0]), stopId, tpIds);
+        trSavePlan(sym, T.isBull, P ? +P.entryPrice : T.px, T.sl, T.tps.filter(Boolean), stopId, tpIds);
         showToast(warn ? 'Added, a TP failed' : 'Added: whole position on the new stop and TPs');
         await trRefresh(); if (window.tlfPosPoll) window.tlfPosPoll();
         trLog(`Added ${qty} ${sym}. Now ${total} at avg ${P ? formatPrice(+P.entryPrice) : '?'}, stop ${formatPrice(T.sl)}, TPs ${parts.map(x => formatPrice(x[0])).join(' / ')}.` + warn, !!warn);
