@@ -86,3 +86,12 @@ setInterval(() => {
       .then((r) => console.log('daily run', r.status)).catch((e) => console.error('daily run failed', e));
   }
 }, 30000);
+
+// One-time password reset: set RESET_ACCT=<email> in Render, the server deletes that login on start
+// (only the password record acct:<email>; plans, journal and other data stay). Remove the variable afterwards.
+if (process.env.RESET_ACCT) {
+  const email = String(process.env.RESET_ACCT).trim().toLowerCase();
+  handlers.auth.redis([['DEL', 'acct:' + email]])
+    .then((r) => console.log('RESET_ACCT: deleted login for ' + email + ' ->', JSON.stringify(r)))
+    .catch((e) => console.error('RESET_ACCT failed', e));
+}
