@@ -75,6 +75,7 @@ const DEFAULTS = { MIN_STOP_PCT, MAX_STOP_PCT, TIME_STOP_BARS, TIME_STOP_GRACE_R
 const { sessionEmail, loadKey } = require('./auth.js');
 const { runStopMover, closeOnBtcWarn } = require('../lib/stopmove.js');
 const { runAutoTrade } = require('../lib/autotrade.js');
+const { runBtcLock } = require('../lib/btclock.js');
 const { runPriceAlerts } = require('../lib/pricealerts.js'); // chart-page accounts: logged-in users may run read-only scans
 const R_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const R_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
@@ -2296,6 +2297,15 @@ async function marketMood(btcMom, interval, dry) {
     const stateNow = mood + '|' + warn;
     let last = null;
     if (HAS_REDIS) { try { last = (await redis([['GET', 'mood:last']]))[0]; } catch (e) {} }
+    // Dec 16: the warning state, every 15m run, for the BTC-warning profit lock + re-entry (lib/btclock.js). since = when this warning began.
+    if (HAS_REDIS && !dry && st) {
+      try {
+        let prev = null; try { prev = JSON.parse((await redis([['GET', 'bw:state']]))[0] || 'null'); } catch (e) {}
+        const since = prev && prev.warn === warn && prev.since ? prev.since : Date.now();
+        await redis([['SET', 'bw:state', JSON.stringify({ warn, ret: st.ret, since, at: Date.now() }), 'EX', '1800']]);
+        out.bwState = { warn, since: new Date(since).toISOString().slice(11, 16) + ' UTC' };
+      } catch (e) {}
+    }
     if (last === stateNow) return out;                                            // nothing changed: stay quiet
     if (!HAS_REDIS && !dry) return out;                                           // without Redis we cannot remember the last state, so do not spam
     const icon = mood === 'GREEDY' ? '🟢' : mood === 'FEARFUL' ? '🔴' : '⚪';
@@ -2489,6 +2499,11 @@ async function handleScan(req, res) {
   const bgRun = (name, fn) => { bg[name] = Promise.resolve().then(fn).catch(e => ({ error: String(e.message || e) })); };
   let stopMover = null;
   if (resultsOnly && authed && !dry && HAS_REDIS && q.stopmover !== '0') bgRun('stopMover', () => runStopMover(redis, loadKey)); // server stop-mover for app trades (lib/stopmove.js); &stopmover=0 skips it
+  // Dec 16: BTC-warning PROFIT LOCK (close trades above +0.3 USDT on the side BTC turned against) + AUTO RE-ENTRY when BTC calms and the
+  // setup still holds, 15m and 30m trades (lib/btclock.js). Runs after the stop-mover so the two never touch the same position at once. &bwlock=0 skips it.
+  let btcLock = null;
+  if (resultsOnly && authed && !dry && HAS_REDIS && q.bwlock !== '0' && interval === (process.env.AUTO_TRADE_IV || '15m'))
+    bgRun('btcLock', async () => { if (bg.stopMover) await bg.stopMover; return runBtcLock(redis, loadKey, (text) => deliver(text)); });
   let priceAlerts = null;
   if (resultsOnly && authed && !dry && HAS_REDIS && q.pricealerts !== '0') bgRun('priceAlerts', () => runPriceAlerts(redis, (text) => deliver(text))); // Telegram price alerts set in the chart app (lib/pricealerts.js)
   if (resultsOnly) {
@@ -2502,7 +2517,7 @@ async function handleScan(req, res) {
         for (const k of r[1] || []) { const p = String(k).split(':'); if (p.length === 4 && +p[3] >= since) syms.add(p[1]); }
       } while (cur !== '0' && ++loops < 50);
     } catch (e) { return res.status(200).json({ only: 'results', interval, error: 'redis: ' + String(e.message || e) }); }
-    if (!syms.size) return res.status(200).json({ only: 'results', interval, coins: [], outcomes: [], stopMover, priceAlerts });
+    if (!syms.size) return res.status(200).json({ only: 'results', interval, coins: [], outcomes: [], stopMover, priceAlerts, btcLock });
     q.pairs = [...syms].slice(0, 100).join(','); q.minvol = '0';
   }
 
@@ -2818,7 +2833,7 @@ async function handleScan(req, res) {
   let btcWarnClose = null;
   if (authed && !dry && HAS_REDIS && interval === (process.env.AUTO_TRADE_IV || '15m') && q.bwclose !== '0') {
     const barMsNow = barMin * 60000, warn = [];
-    for (const t of trades) for (const e of t.events) if (e.bw && now - e.time < 2 * barMsNow) warn.push({ sym: t.sym, side: t.side, time: e.time, btcRet: e.btcRet, entryTime: t.closeTime });
+    for (const t of trades) for (const e of t.events) if (e.bw && now - e.time < 2 * barMsNow) warn.push({ sym: t.sym, side: t.side, time: e.time, btcRet: e.btcRet, entryTime: t.closeTime, iv: interval });
     if (warn.length) bgRun('btcWarnClose', () => closeOnBtcWarn(redis, loadKey, warn));
   }
 
@@ -2891,7 +2906,7 @@ async function handleScan(req, res) {
       claimed.push(x);
       // Dec 14: the alert's own levels, kept per coin, so a trade you open BY HAND on this coin is taken over with these exact TP1/TP2/TP3 and stop (lib/stopmove.js adoptManual)
       try { await redis([['HSET', 'lastsig', x.sym, JSON.stringify({ side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, iv: interval, t: x.closeTime, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' })]]); } catch (e) {}
-      if (interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ sym: x.sym, side: x.side, entry: x.entry, stop: x.stop, sizeR: x.sizeR || 0, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, htf: useHtf, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' }); // automatic entries (lib/autotrade.js)
+      if (interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ sym: x.sym, iv: interval, side: x.side, entry: x.entry, stop: x.stop, sizeR: x.sizeR || 0, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, htf: useHtf, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' }); // automatic entries (lib/autotrade.js)
     }
     if (autoQueue.length && HAS_REDIS && q.autotrade !== '0') {
       bgRun('autoTrade', () => runAutoTrade(redis, loadKey, autoQueue));
@@ -2951,7 +2966,7 @@ async function handleScan(req, res) {
     }
   }
 
-  if (resultsOnly) return res.status(200).json({ only: 'results', interval, stopMover, priceAlerts, btcWarnClose, coins: ok.map(x => x.sym), outcomes: sent.map(x => `${x.sym} ${x.type}`), dedupe: 'redis', redisErr, errors: errors.slice(0, 20) });
+  if (resultsOnly) return res.status(200).json({ only: 'results', interval, stopMover, priceAlerts, btcWarnClose, btcLock, coins: ok.map(x => x.sym), outcomes: sent.map(x => `${x.sym} ${x.type}`), dedupe: 'redis', redisErr, errors: errors.slice(0, 20) });
   // Dec 11: a small summary of every real (cron) scan for the chart app's "Bot performance" card: read cheaply via /api/auth botstats,
   // so the app never has to run a heavy scan itself. Plus one point per hour of the timeframe's running total R for a sparkline.
   if (authed && !dry && HAS_REDIS) {
