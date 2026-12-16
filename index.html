@@ -702,6 +702,12 @@
     .hv2-coin{width:34px;height:34px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font:800 15px var(--font-sans,system-ui);color:#fff;background:var(--coin,#334155);box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
     .hv2-name{display:flex;flex-direction:column;min-width:0;line-height:1.15}
     .hv2-name #activeSymbolText{font:800 16px var(--font-sans,system-ui);letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .hv2-nmrow{display:flex;align-items:center;gap:6px;min-width:0}
+    .hv2-nmrow #activeSymbolText{flex:0 0 auto;overflow:visible}
+    .btcfol{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;padding:1px 6px;border-radius:6px;font:700 10px var(--font-sans,system-ui);letter-spacing:.2px;white-space:nowrap;background:rgba(148,163,184,.14);color:#cbd5e1}
+    .btcfol.fol{background:rgba(245,158,11,.16);color:#fbbf24}
+    .btcfol.danger{background:rgba(244,63,94,.18);color:#fb7185}
+    .btcfol.own{background:rgba(16,185,129,.14);color:#34d399}
     .hv2-sub{font:500 10.5px var(--font-sans,system-ui);color:#7b879c;white-space:nowrap}.hv2-sub i{font-style:normal;font-size:9px}
     .hv2 #pairSelectorBtn{max-width:none;overflow:visible}
     .hv2-quote{display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto;line-height:1.1}
@@ -1106,7 +1112,7 @@
     <!-- Dec 14 header redesign: coin + price card on top, 24h stats line, then timeframes and actions. All element ids unchanged. -->
     <div class="hv2-top">
       <button id="appMenuBtn" class="brand-badge" aria-label="Menu" aria-expanded="false" aria-controls="appMenu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="2.5" y1="4" x2="13.5" y2="4"/><line x1="2.5" y1="8" x2="13.5" y2="8"/><line x1="2.5" y1="12" x2="13.5" y2="12"/></svg></button>
-      <button id="pairSelectorBtn" class="hv2-pair" aria-label="Change coin"><span id="hv2Coin" class="hv2-coin" aria-hidden="true">B</span><span class="hv2-name"><span id="activeSymbolText">BTCUSDT</span><span id="live24" class="h24" title="24h high / low and volume"><span>H <b id="h24Hi">--</b></span><span>L <b id="h24Lo">--</b></span><span class="h24v">Vol <b id="h24Vol">--</b></span></span></span></button>
+      <button id="pairSelectorBtn" class="hv2-pair" aria-label="Change coin"><span id="hv2Coin" class="hv2-coin" aria-hidden="true">B</span><span class="hv2-name"><span class="hv2-nmrow"><span id="activeSymbolText">BTCUSDT</span><span id="btcFolTag" class="btcfol" hidden></span></span><span id="live24" class="h24" title="24h high / low and volume"><span>H <b id="h24Hi">--</b></span><span>L <b id="h24Lo">--</b></span><span class="h24v">Vol <b id="h24Vol">--</b></span></span></span></button>
       <div class="hv2-quote">
         <span id="livePriceText" class="price-readout">--.--</span>
         <span class="hv2-chgrow"><div id="connPill" class="status-pill" title="Binance stream"><span class="dot"></span><span id="connStatusLabel">CONNECTING</span><span id="fpsLabel" class="hide-sm"></span></div><span id="liveChangeText" class="chg-badge">+0.00%</span></span>
@@ -6142,6 +6148,53 @@ function formatPrice(p) {
       setInterval(function () { load(false); }, 60000); // only while the journal page is on screen
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+</script>
+<script>
+  // Dec 16: BTC-follower tag after the coin name. Same math and settings as the bot's live BTC-follower rule in api/scan.js
+  // (15m candles, correlation of candle returns with BTC over the last 48 closed candles >= 0.7 = follower; BTC up >= 0.3% over 12 candles = rising).
+  // Label only: it changes nothing the bot or auto-trade does.
+  (function () {
+    var symEl = document.getElementById('activeSymbolText'), tag = document.getElementById('btcFolTag');
+    if (!symEl || !tag) return;
+    var IV = '15m', BARS = 48, BTC_BARS = 12, CORR = 0.7, BTC_UP = 0.3, cache = {}, busy = false;
+    function kl(sym) { return fetch('https://fapi.binance.com/fapi/v1/klines?symbol=' + sym + '&interval=' + IV + '&limit=' + (BARS + 3))
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (a) { return Array.isArray(a) ? a.slice(0, -1).map(function (k) { return { t: k[6], c: +k[4] }; }) : null; }); }
+    function calc(coin, btc) {
+      var bp = new Map(); btc.forEach(function (b, i) { bp.set(b.t, i); });
+      var n = coin.length - 1, xs = [], ys = [];
+      for (var j = n - BARS + 1; j <= n; j++) { if (j < 1) continue; var b1 = bp.get(coin[j].t), b0 = bp.get(coin[j - 1].t);
+        if (b1 === undefined || b0 === undefined || !(coin[j - 1].c > 0) || !(btc[b0].c > 0)) continue;
+        xs.push(btc[b1].c / btc[b0].c - 1); ys.push(coin[j].c / coin[j - 1].c - 1); }
+      if (xs.length < BARS * 0.8) return null;
+      var m = xs.length, mx = 0, my = 0, k; for (k = 0; k < m; k++) { mx += xs[k]; my += ys[k]; } mx /= m; my /= m;
+      var sxy = 0, sxx = 0, syy = 0; for (k = 0; k < m; k++) { var dx = xs[k] - mx, dy = ys[k] - my; sxy += dx * dy; sxx += dx * dx; syy += dy * dy; }
+      if (!(sxx > 0) || !(syy > 0)) return null;
+      var bn = btc.length - 1, bu = (btc[bn].c / btc[bn - BTC_BARS].c - 1) * 100;
+      return { corr: sxy / Math.sqrt(sxx * syy), bu: bu };
+    }
+    function show(sym, r) {
+      if (!r) { tag.hidden = true; return; }
+      var c = r.corr.toFixed(2), b = (r.bu > 0 ? '+' : '') + r.bu.toFixed(2) + '%';
+      if (r.corr >= CORR && r.bu >= BTC_UP) { tag.className = 'btcfol danger'; tag.textContent = '₿ follower · no short'; }
+      else if (r.corr >= CORR) { tag.className = 'btcfol fol'; tag.textContent = '₿ follower ' + c; }
+      else { tag.className = 'btcfol own'; tag.textContent = 'Own move ' + c; }
+      tag.title = sym + ' vs BTC on ' + IV + ': correlation ' + c + ' over the last ' + BARS + ' candles (follower at ' + CORR + '+). BTC ' + b + ' over the last ' + BTC_BARS + ' candles (rising at +' + BTC_UP + '%). The bot skips new shorts on a follower while BTC is rising.';
+      tag.hidden = false;
+    }
+    function run(force) {
+      var sym = (symEl.textContent || '').trim().toUpperCase();
+      if (!sym || sym === 'BTCUSDT' || !/USDT$/.test(sym)) { tag.hidden = true; return; }
+      var hit = cache[sym]; if (hit && !force && Date.now() - hit.at < 60000) { show(sym, hit.r); return; }
+      if (busy) return; busy = true;
+      Promise.all([kl(sym), kl('BTCUSDT')]).then(function (v) {
+        var r = v[0] && v[1] ? calc(v[0], v[1]) : null; cache[sym] = { at: Date.now(), r: r };
+        if ((symEl.textContent || '').trim().toUpperCase() === sym) show(sym, r);
+      }).catch(function () { if ((symEl.textContent || '').trim().toUpperCase() === sym) tag.hidden = true; }).then(function () { busy = false; });
+    }
+    new MutationObserver(function () { tag.hidden = true; busy = false; run(false); }).observe(symEl, { childList: true, characterData: true, subtree: true });
+    setInterval(function () { if (!document.hidden) run(true); }, 60000);
+    run(false);
   })();
 </script>
 </body>
