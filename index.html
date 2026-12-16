@@ -1499,6 +1499,17 @@
           <p style="margin:8px 0 0;font-size:9.5px;line-height:1.4;color:var(--text-dim);">Rule-based heuristics, not financial advice. Liquidation is an estimate and ignores fees, funding and Binance margin tiers. Leveraged futures can lose more than you expect.</p>
         </div>
 
+        <div class="card" id="bjCard">
+          <div class="card-title"><span>Bot trades (auto)</span><span id="bjStats" style="font-size:9px;color:var(--text-dim);">loading…</span></div>
+          <div style="display:flex;gap:5px;">
+            <select id="bjIv" style="flex:1;height:28px;"><option value="">All timeframes</option><option value="15m">15m</option><option value="30m">30m</option><option value="1h">1h</option></select>
+            <button id="bjRefresh" class="btn" style="height:28px;">↻</button>
+            <button id="bjCsv" class="btn" style="height:28px;">CSV</button>
+          </div>
+          <div id="bjList" style="display:flex;flex-direction:column;gap:5px;margin-top:6px;max-height:60vh;overflow:auto;"></div>
+          <p style="margin:8px 0 0;font-size:9.5px;line-height:1.4;color:var(--text-dim);">Every trade the bot posts to Telegram is logged here by itself, and each TP/stop result card scores it. R = the bot's plan (1/3 at each TP, stop moves), $ = R × $1 risk, before fees. Your own Binance fills can differ: see Positions → History.</p>
+        </div>
+
         <div class="card">
           <div class="card-title"><span>Trade Journal</span><span id="jStats" style="font-size:9px;color:var(--text-dim);">0 trades</span></div>
           <div style="display:flex;gap:5px;">
@@ -5363,6 +5374,7 @@ function formatPrice(p) {
         // the Binance trading and journal cards move from the side panel into the menu pages
         const trCard = $('trConnect') && $('trConnect').closest('.card'), jCard = $('jLogBtn') && $('jLogBtn').closest('.card');
         if (trCard) $('amAccountSlot').appendChild(trCard);
+        if ($('bjCard')) $('amJournalSlot').appendChild($('bjCard'));
         if (jCard) $('amJournalSlot').appendChild(jCard);
         const cCard = $('calcBal') && $('calcBal').closest('.card'); if (cCard) $('amAccountSlot').appendChild(cCard); // Dec 15: position size moves to the Trade page
         const page = p => menu.querySelectorAll('[data-page]').forEach(el => { el.hidden = el.dataset.page !== p; });
@@ -6087,6 +6099,49 @@ function formatPrice(p) {
     const sb = $('sbClose'); if (sb) sb.onclick = () => closeSig();
     sync();
     setTimeout(() => window.dispatchEvent(new Event('resize')), 60); // the chart re-measures now the tab bar takes its space
+  })();
+
+  // ---- Dec 16: Bot trades (auto journal): every posted alert + its TP/stop results, written by the scan (api/auth action journal) ----
+  (function () {
+    var BJ = [], busy = false;
+    function $b(id) { return document.getElementById(id); }
+    function e(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function shown() { var L = $b('bjList'); return L && L.offsetParent !== null; }
+    function rows() { var iv = $b('bjIv') ? $b('bjIv').value : ''; return BJ.filter(function (t) { return !iv || t.iv === iv; }); }
+    function render() {
+      var L = rows(), done = L.filter(function (t) { return t.closed; }), wins = done.filter(function (t) { return t.r > 0.05; }).length;
+      var net = done.reduce(function (a, t) { return a + (+t.r || 0); }, 0), open = L.length - done.length;
+      $b('bjStats').textContent = L.length ? (done.length ? done.length + ' closed · ' + Math.round(wins / done.length * 100) + '% wins · ' + (net >= 0 ? '+' : '') + net.toFixed(2) + 'R ($' + net.toFixed(2) + ')' : 'none closed yet') + ' · ' + open + ' open' : 'no bot trades yet';
+      $b('bjList').innerHTML = L.length ? L.map(function (t) {
+        var r = t.r, col = r == null ? 'var(--text-dim)' : r > 0.05 ? '#10b981' : r < -0.05 ? '#f43f5e' : '#cbd5e1';
+        var ev = t.model ? ' · model ' + Math.round(t.model.p * 100) + '% EV ' + (t.model.ev >= 0 ? '+' : '') + t.model.ev + 'R' + (t.model.skip ? ' (skip)' : '') : '';
+        var hits = (t.events || []).map(function (v) { return v.type === 'SL' ? 'stop' : v.type === 'TS' ? 'time stop' : v.type; }).join(' → ');
+        return '<div class="j-row"><div style="display:flex;justify-content:space-between;"><span><b style="color:' + (t.side === 'LONG' ? '#10b981' : '#f43f5e') + '">' + e(t.side) + '</b> <b style="color:#fff">' + e(t.sym) + '</b> <span style="color:var(--text-dim)">' + e(t.iv) + '</span></span><span style="color:var(--text-dim)">' + new Date(t.posted || t.t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</span></div>' +
+          '<div style="color:var(--text-muted)">In ' + e(t.entry) + ' · SL ' + e(t.stop) + ' · TP ' + e(t.tp1) + ' / ' + e(t.tp2) + ' / ' + e(t.tp3) + e(ev) + '</div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;"><span style="color:var(--text-dim)">' + e(t.closed ? t.status : (t.tp ? t.status : 'open')) + (hits ? ' · ' + e(hits) : '') + '</span><b style="color:' + col + '">' + (r == null ? '--' : (r >= 0 ? '+' : '') + r.toFixed(2) + 'R') + '</b></div></div>';
+      }).join('') : '<div style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">The next alert the bot posts will show up here.</div>';
+    }
+    function load(force) {
+      if (busy || !window.tlfApi || (!force && !shown())) return;
+      busy = true;
+      window.tlfApi({ action: 'journal' }).then(function (j) { busy = false; if (j && j.ok) { BJ = j.trades || []; render(); } else $b('bjStats').textContent = 'could not load'; }, function () { busy = false; $b('bjStats').textContent = 'could not load'; });
+    }
+    function init() {
+      if (!$b('bjList')) return;
+      $b('bjIv').addEventListener('change', render);
+      $b('bjRefresh').addEventListener('click', function () { load(true); });
+      $b('bjCsv').addEventListener('click', function () {
+        var L = rows(); if (!L.length) return;
+        var q = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+        var csv = ['posted,symbol,timeframe,side,entry,stop,tp1,tp2,tp3,model_win,model_ev,status,events,result_R,result_usd_at_1_risk'].concat(L.map(function (t) {
+          return [new Date(t.posted || t.t).toISOString(), t.sym, t.iv, t.side, t.entry, t.stop, t.tp1, t.tp2, t.tp3, t.model ? t.model.p : '', t.model ? t.model.ev : '', t.closed ? t.status : 'open', (t.events || []).map(function (v) { return v.type; }).join(' > '), t.r == null ? '' : t.r, t.r == null ? '' : t.r].map(q).join(',');
+        })).join('\n');
+        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'bot-trades.csv'; document.body.appendChild(a); a.click(); a.remove();
+      });
+      document.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('[data-am="journal"]')) setTimeout(function () { load(true); }, 50); });
+      setInterval(function () { load(false); }, 60000); // only while the journal page is on screen
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   })();
 </script>
 </body>

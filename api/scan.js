@@ -2038,6 +2038,35 @@ function entryCard(x, ohlc, n, interval, useTrend, opts = {}) { // opts.htf === 
   return { tree, caption };
 }
 
+// Dec 16: AUTO JOURNAL. Every posted entry alert is written to Redis hash 'jr' (key sym:iv:closeTime, zset 'jrz' keeps the order, last
+// 400 kept) and every TP/stop/time-stop result card updates it, so the app's Trade journal fills in and scores itself. Result R is the
+// same "1/3 at each TP" booked R the result cards show; $ = R x $1 risk. Trades posted before this update are added at their first result.
+function bookedR(t, e) {
+  const priorTp = Math.max(0, ...t.events.filter(v => /^TP\d$/.test(v.type) && v.time <= e.time && v !== e).map(v => +v.type.slice(2)));
+  const kTp = /^TP\d$/.test(e.type) ? +e.type.slice(2) : 0, bTp = Math.max(kTp, priorTp);
+  return e.type === 'TS' || e.tsp ? e.r : e.type === 'SL' ? bTp * (bTp + 1) / 6 + (3 - bTp) / 3 * e.r : kTp === 3 ? (3 + (t.tp3R || 3)) / 3 : kTp * (kTp + 1) / 6;
+}
+async function journalEntry(x, iv) {
+  const k = `${x.sym}:${iv}:${x.closeTime}`;
+  const rec = { sym: x.sym, iv, side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, t: x.closeTime, posted: Date.now(),
+    model: x.model ? { p: x.model.p, ev: x.model.ev, skip: !!x.model.skip } : null, status: 'open', tp: 0, r: null, events: [] };
+  await redis([['HSETNX', 'jr', k, JSON.stringify(rec)], ['ZADD', 'jrz', 'NX', String(x.closeTime), k]]);
+  const old = (await redis([['ZRANGE', 'jrz', '0', '-401']]))[0] || [];
+  if (old.length) await redis([['ZREM', 'jrz', ...old], ['HDEL', 'jr', ...old]]);
+}
+async function journalResult(t, e, iv) {
+  const k = `${t.sym}:${iv}:${t.closeTime}`;
+  let rec = null; try { rec = JSON.parse((await redis([['HGET', 'jr', k]]))[0] || 'null'); } catch (er) {}
+  if (!rec) rec = { sym: t.sym, iv, side: t.side, entry: t.entry, stop: t.stop, tp1: t.tp1, tp2: t.tp2, tp3: t.tp3, t: t.closeTime, posted: t.closeTime, model: null, status: 'open', tp: 0, r: null, events: [], late: 1 };
+  if ((rec.events || []).some(v => v.type === e.type)) return;
+  const r = +bookedR(t, e).toFixed(2);
+  rec.events = (rec.events || []).concat({ type: e.type, price: e.price, at: e.time || Date.now(), r });
+  if (/^TP\d$/.test(e.type)) rec.tp = Math.max(rec.tp || 0, +e.type.slice(2));
+  rec.r = r; rec.exit = e.price;
+  if (e.type === 'SL' || e.type === 'TS' || e.type === 'TP3') { rec.status = e.type === 'TP3' ? 'tp3' : e.type === 'TS' ? (e.bw ? 'btc exit' : 'time stop') : r > 0.05 ? 'stop in profit' : r >= -0.05 ? 'breakeven' : 'stopped'; rec.closed = e.time || Date.now(); }
+  else rec.status = 'tp' + rec.tp + ' (running)';
+  await redis([['HSET', 'jr', k, JSON.stringify(rec)], ['ZADD', 'jrz', 'NX', String(t.closeTime), k]]);
+}
 function outcomeCard(t, e, ohlc, n, interval, lev, useTrend) {
   const dir = t.side === 'LONG' ? 1 : -1;
   const move = dir * (e.price - t.entry) / t.entry * 100;
@@ -2873,6 +2902,7 @@ async function handleScan(req, res) {
       const { tree, caption } = entryCard(x, r.ohlc, r.n, interval, useTrend);
       const d = await deliver(caption, await renderPng(tree), undefined, terminalLink(x, interval), true);
       if (HAS_REDIS) { const key = eKey(x.sym, interval, x.closeTime); try { await redis([d.ok ? ['SET', key, String(d.msgId || '1'), 'EX', TTL] : ['DEL', key]]); } catch (e) {} }
+      if (HAS_REDIS && d.ok) { try { await journalEntry(x, interval); } catch (e) {} } // auto journal
       sent.push({ sym: x.sym, type: 'entry', via: d.via });
       await sleep(SEND_GAP_MS);
     }
@@ -2908,6 +2938,7 @@ async function handleScan(req, res) {
         nOut++;
         const { tree, caption } = outcomeCard(t, e, r.ohlc, r.n, interval, lev, useTrend);
         const d = await deliver(caption, await renderPng(tree), replyTo);
+        if (d.ok) { try { await journalResult(t, e, interval); } catch (er) {} } // auto journal
         if (!d.ok) { try { await redis([['DEL', key]]); } catch (er) {} }
         else if (/^TP[12]$/.test(e.type)) { try { await redis([['HSET', 'tpf:' + interval, `${t.sym}:${t.closeTime}:${e.type.slice(2)}`, String(Date.now())]]); } catch (er) {} } // this TP came first (TP_SEEN)
         sent.push({ sym: t.sym, type: e.type, via: d.via });

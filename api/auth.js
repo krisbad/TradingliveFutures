@@ -228,6 +228,11 @@ module.exports = async function handler(req, res) {
       ivs.forEach((iv, i) => { let s = null; try { s = JSON.parse(r[i] || 'null'); } catch (e) {} const h = (r[ivs.length + i] || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean).reverse(); if (s || h.length) out[iv] = Object.assign({}, s, { hist: h }); });
       return res.status(200).json({ ok: true, stats: out });
     }
+    if (action === 'journal') { // Dec 16: every posted bot trade with its result, written by api/scan.js (hash 'jr', order in 'jrz')
+      const ks = (await redis([['ZREVRANGE', 'jrz', '0', '199']]))[0] || [];
+      const vals = ks.length ? (await redis([['HMGET', 'jr', ...ks]]))[0] || [] : [];
+      return res.status(200).json({ ok: true, trades: vals.map(v => { try { return JSON.parse(v); } catch (e) { return null; } }).filter(Boolean) });
+    }
     // Telegram price alerts (lib/pricealerts.js): kept on the server, checked every minute
     if (action === 'palist') {
       const [raw, hist] = await redis([['HGETALL', 'pa:' + email], ['LRANGE', 'pa:hist:' + email, '0', '19']]);
