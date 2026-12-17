@@ -1199,13 +1199,21 @@
       var gone = false, close = function () { if (gone) return; gone = true; w.classList.add('out'); setTimeout(function () { w.remove(); }, 450); };
       w.querySelector('.wl-name').addEventListener('click', function (e) { e.stopPropagation(); var n = prompt('Your name on the welcome screen', name); if (n && n.trim()) { name = n.trim().slice(0, 30); try { localStorage.setItem('tlf.displayName', name); } catch (x) {} w.querySelector('#wlName').textContent = name; save(true); } });
       w.addEventListener('click', close); setTimeout(close, 4500);
+      // Dec 18: the open-trades chip shows real Binance positions (same source as the Positions tab), not the 15m signal tracker
+      var posP = api({ action: 'bx', method: 'GET', path: '/fapi/v2/positionRisk', params: {} }).then(function (r) {
+        var b = r && r.ok && r.status >= 200 && r.status < 300 ? r.body : null;
+        return Array.isArray(b) ? b.filter(function (p) { return +p.positionAmt !== 0; }) : null;
+      }, function () { return null; });
       api({ action: 'botstats' }).then(function (j) { // a few live facts under the greeting
         if (!j || !j.ok || gone) return; var c = [], S = j.stats['15m'];
         if (S && S.own && S.own.totalR != null) c.push('<span class="' + (S.own.totalR >= 0 ? 'up' : 'dn') + '">15m bot ' + (S.own.totalR > 0 ? '+' : '') + (+S.own.totalR).toFixed(1) + 'R</span>');
-        if (S && S.live) c.push('<span>' + (S.live.open || 0) + ' bot trade' + (S.live.open === 1 ? '' : 's') + ' open</span>');
+        return posP.then(function (pos) { if (gone) return;
+        if (pos) c.push('<span>' + (pos.length ? pos.length + ' open on Binance' + (pos.length <= 3 ? ': ' + pos.map(function (p) { return p.symbol.replace(/USDT$/, ''); }).join(', ') : '') : 'No open trades on Binance') + '</span>');
+        else c.push('<span>Binance positions unavailable</span>');
         if (S && S.mood && S.mood.fng != null) c.push('<span>😨 Fear &amp; Greed ' + S.mood.fng + '</span>');
         if (S && S.signals && S.signals.length) c.push('<span class="sig">📡 ' + S.signals.slice(0, 2).join(', ') + '</span>');
         if (c.length) { var el = document.getElementById('wlChips'); if (el) el.innerHTML = c.join(''); }
+        });
       }, function () {});
     }
     var WL_LOGO = '<svg viewBox="0 0 120 120" width="84" height="84"><defs><linearGradient id="wlg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#c17d0a"/></linearGradient><linearGradient id="wlr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset=".5" stop-color="#a78bfa"/><stop offset="1" stop-color="#34d399"/></linearGradient></defs><circle cx="60" cy="60" r="55" fill="#0b1020" stroke="url(#wlr)" stroke-width="4"/><rect x="30" y="64" width="9" height="20" rx="2" fill="#f43f5e"/><rect x="45" y="52" width="9" height="26" rx="2" fill="#34d399"/><rect x="60" y="58" width="9" height="16" rx="2" fill="#f43f5e"/><rect x="75" y="40" width="9" height="30" rx="2" fill="#34d399"/><path d="M26 82 L49 62 L64 68 L90 36" fill="none" stroke="url(#wlg)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 34 L94 31 L91 41Z" fill="url(#wlg)"/><rect x="44" y="18" width="32" height="20" rx="7" fill="#0f172a" stroke="url(#wlg)" stroke-width="2.5"/><circle cx="54" cy="28" r="3.2" fill="#34d399"/><circle cx="66" cy="28" r="3.2" fill="#34d399"/></svg>';
@@ -5959,10 +5967,15 @@ function formatPrice(p) {
   function rel(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   function toTP(v, x, y, snap) {
     x = Math.max(v.plotLeft, Math.min(v.plotRight, x)); y = Math.max(v.mainTop, Math.min(v.mainBottom, y));
-    var i = Math.round(xToIdx(v, x)), c = snap && magnet && v.bars[i];
-    if (c) {
-      var near = [c.open, c.high, c.low, c.close].sort(function (a, b) { return Math.abs(p2y(v, a) - y) - Math.abs(p2y(v, b) - y); })[0];
-      if (Math.abs(p2y(v, near) - y) < 40) return { t: c.time, p: near };
+    // Dec 18: strong magnet (like TradingView's): over the candles a point always locks onto the nearest candle's real
+    // open/high/low/close and that candle's exact time, however far the finger is from it (the old 40px limit let points float)
+    var bars = v.bars || [], i = Math.round(xToIdx(v, x));
+    if (snap && magnet && bars.length && i >= -0.5 && i <= bars.length - 0.5) {
+      var c = bars[Math.max(0, Math.min(bars.length - 1, i))];
+      if (c) {
+        var near = [+c.open, +c.high, +c.low, +c.close].sort(function (a, b) { return Math.abs(p2y(v, a) - y) - Math.abs(p2y(v, b) - y); })[0];
+        return { t: c.time, p: near };
+      }
     }
     return { t: xToTime(v, x), p: y2p(v, y) };
   }
