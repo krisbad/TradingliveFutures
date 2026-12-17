@@ -2493,12 +2493,12 @@ async function handleScan(req, res) {
   // Dec 12 (owner: "auto trade is lagging my alerts"): the Binance work (stop-mover, auto-trade, BTC-warning exits) no longer runs
   // BEFORE the Telegram sends. Each job starts as a background promise in bg{} and runs alongside the sends; every response waits
   // for them (res.json below), and the JSON field of the same name gets the job's result.
-  const bg = {};
+  const bg = {}, cpu0 = process.cpuUsage(), t0 = Date.now(); // cpu0/t0: CPU and wall time per run, in the [scan] log line (Vercel Hobby: 4 h active CPU a month)
   { const _json = res.json.bind(res);
     res.json = body => Promise.all(Object.entries(bg).map(async ([k, p]) => { const v = await p; if (body && typeof body === 'object' && k in body) body[k] = v; })).then(() => {
       // Dec 17: one line per scan in the Vercel logs (no secrets), so runs and sends can be checked there
       try { const b = body || {}, n = a => Array.isArray(a) ? a.length : undefined;
-        console.log('[scan]', JSON.stringify({ iv: b.interval, only: b.only, status: res.statusCode, scanned: b.scanned, signals: n(b.signals), sent: n(b.sent) ?? n(b.outcomes), sentTo: Array.isArray(b.sent) ? b.sent.map(x => x && x.sym ? x.sym + ':' + (x.type || '') + ':' + (x.via || '') : String(x)).slice(0, 12) : undefined, error: b.error || b.redisErr || b.imageError || undefined, auto: b.autoTrade ? (b.autoTrade.error || (b.autoTrade.actions || []).length) : undefined })); } catch (e) {}
+        console.log('[scan]', JSON.stringify({ iv: b.interval, only: b.only, status: res.statusCode, scanned: b.scanned, signals: n(b.signals), sent: n(b.sent) ?? n(b.outcomes), sentTo: Array.isArray(b.sent) ? b.sent.map(x => x && x.sym ? x.sym + ':' + (x.type || '') + ':' + (x.via || '') : String(x)).slice(0, 12) : undefined, error: b.error || b.redisErr || b.imageError || undefined, ms: Date.now() - t0, cpuMs: (c => Math.round((c.user + c.system) / 1000))(process.cpuUsage(cpu0)), auto: b.autoTrade ? (b.autoTrade.error || (b.autoTrade.actions || []).length) : undefined })); } catch (e) {}
       return _json(body);
     }); }
   const bgRun = (name, fn) => { bg[name] = Promise.resolve().then(fn).catch(e => ({ error: String(e.message || e) })); };
