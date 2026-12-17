@@ -2495,7 +2495,12 @@ async function handleScan(req, res) {
   // for them (res.json below), and the JSON field of the same name gets the job's result.
   const bg = {};
   { const _json = res.json.bind(res);
-    res.json = body => Promise.all(Object.entries(bg).map(async ([k, p]) => { const v = await p; if (body && typeof body === 'object' && k in body) body[k] = v; })).then(() => _json(body)); }
+    res.json = body => Promise.all(Object.entries(bg).map(async ([k, p]) => { const v = await p; if (body && typeof body === 'object' && k in body) body[k] = v; })).then(() => {
+      // Dec 17: one line per scan in the Vercel logs (no secrets), so runs and sends can be checked there
+      try { const b = body || {}, n = a => Array.isArray(a) ? a.length : undefined;
+        console.log('[scan]', JSON.stringify({ iv: b.interval, only: b.only, status: res.statusCode, scanned: b.scanned, signals: n(b.signals), sent: n(b.sent) ?? n(b.outcomes), sentTo: Array.isArray(b.sent) ? b.sent.map(x => x && x.sym ? x.sym + ':' + (x.type || '') + ':' + (x.via || '') : String(x)).slice(0, 12) : undefined, error: b.error || b.redisErr || b.imageError || undefined, auto: b.autoTrade ? (b.autoTrade.error || (b.autoTrade.actions || []).length) : undefined })); } catch (e) {}
+      return _json(body);
+    }); }
   const bgRun = (name, fn) => { bg[name] = Promise.resolve().then(fn).catch(e => ({ error: String(e.message || e) })); };
   let stopMover = null;
   if (resultsOnly && authed && !dry && HAS_REDIS && q.stopmover !== '0') bgRun('stopMover', () => runStopMover(redis, loadKey)); // server stop-mover for app trades (lib/stopmove.js); &stopmover=0 skips it
