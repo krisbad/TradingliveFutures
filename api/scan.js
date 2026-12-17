@@ -1971,7 +1971,7 @@ function levelLines(t, hitType) {
 
 // ---------------------------------------------------------------- terminal link
 // Link that opens your SMC Pro Terminal on the alert's coin + timeframe and draws the alert's own entry zone, stop and TP1-3 on the chart.
-const TERMINAL_URL = (process.env.TERMINAL_URL || 'https://tradinglive-sg.onrender.com').replace(/\/+$/, '');
+const TERMINAL_URL = (process.env.TERMINAL_URL || 'https://tradingfutureslive.vercel.app').replace(/\/+$/, '');
 const num8 = (v) => String(Number(Number(v).toPrecision(8)));
 function terminalLink(x, interval) {
   const p = new URLSearchParams({ sym: x.sym, tf: interval, side: x.side, elo: num8(x.zoneLo), ehi: num8(x.zoneHi), px: num8(x.entry),
