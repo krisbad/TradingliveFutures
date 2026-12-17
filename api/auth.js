@@ -81,7 +81,7 @@ const BX_PATHS = new Set(['/fapi/v1/algoOpenOrders', '/fapi/v1/algoOrder', '/fap
 const bxOff = {}; // server-time offset per network, kept on a warm instance
 async function bxCall(k, method, path, params) {
   const base = k.net === 'test' ? 'https://testnet.binancefuture.com' : 'https://fapi.binance.com';
-  if (bxOff[base] === undefined) { try { const t = await (await fetch(base + '/fapi/v1/time')).json(); bxOff[base] = t.serverTime - Date.now(); } catch (e) { bxOff[base] = 0; } }
+  if (bxOff[base] === undefined) { try { const t = await (await fetch(base + '/fapi/v1/time')).json(); bxOff[base] = Number.isFinite(t.serverTime) ? t.serverTime - Date.now() : 0; } catch (e) { bxOff[base] = 0; } }
   const p = {};
   Object.keys(params || {}).forEach(x => { if (/^[A-Za-z]{1,40}$/.test(x) && x !== 'timestamp' && x !== 'signature' && x !== 'recvWindow') p[x] = String(params[x]).slice(0, 200); });
   p.timestamp = Date.now() + bxOff[base]; p.recvWindow = 5000;
