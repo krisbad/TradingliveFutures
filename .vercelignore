@@ -1,0 +1,5 @@
+# Vercel: run api/*.js as normal functions (region lhr1, vercel.json crons), not server.js as one legacy server.
+# server.js, _redirects and netlify.toml are only for Render / Netlify.
+server.js
+_redirects
+netlify.toml
