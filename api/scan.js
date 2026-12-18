@@ -50,6 +50,9 @@ let RALLY_SHORT = true;     // rally rule for shorts (&rally=0 / env RALLY_SHORT
 // Dec 18 switchable filters, all OFF by default (turn on per link or with the env var):
 let VOL_MAX = 0;            // skip entries whose signal candle is >= this x the 20-candle avg volume (&volmax=2 / env VOL_MAX=2). byVolRatio in the learning block is its paper test.
 let CRT1H_SHORT = false;    // shorts only with a 1h CRT sweep (&crt1h=1 / env CRT1H_SHORT=1). patternShadow crt1h SHORT is its paper test; turn on past ~100 trades.
+// Dec 19 LIVE (owner's choice): 15m longs only when EMA20 > EMA50 > EMA200, price above EMA20 and all three rising over 5 candles
+// (structShadow emaStack, 15m log: stacked longs ~-0.06R/trade over 310, not stacked ~-0.25R over 227). &emastack=0 / env EMA_STACK_LONG=0 off; &emastack=1 on any interval.
+let EMA_STACK_LONG = false;
 let NO_CRT4H_SHORT = false; // skip shorts that have a 4h CRT sweep (&nocrt4h=1 / env NO_CRT4H_SHORT=1). patternShadow crt4h SHORT is its paper test.
 // Paper-only timeframes: trades are still tracked and logged, but no entry alerts are sent and nothing is auto-traded.
 // Entries are "<interval>" (both sides) or "<interval>:<SIDE>". Default 30m:LONG (Dec 18: 30m shorts switched back on, 30m longs stay paper).
@@ -1766,6 +1769,7 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
     const t = { sym, ...s, idx: i, closeTime: ct[i], events: [], status: 'OPEN', feat: entryFeatures(s, i, op, c, vols, ct, btc, sym, dm, btcMom), pat: [...patternsAt(s.side, h, l, c, i, op), ...crtTags(s.side, h, l, c, ct, i, barMs)], ch24: change24At(c, i, barMs), ms: structureAt(s.side, h, l, i) };
     if (VOL_MAX > 0 && Array.isArray(t.feat) && t.feat[3] >= VOL_MAX) { if (i === n) filtered = `${t.side} on a volume spike (${t.feat[3]}x avg, max ${VOL_MAX}x)`; continue; }
     if (t.side === 'SHORT' && CRT1H_SHORT && !t.pat.includes('crt1h')) { if (i === n) filtered = 'SHORT without a 1h CRT sweep'; continue; }
+    if (t.side === 'LONG' && EMA_STACK_LONG) { const [a, b, d] = emaS; if (i >= 205 && a[i] !== null && d[i - 5] !== null && !(c[i] > a[i] && a[i] > b[i] && b[i] > d[i] && a[i] > a[i - 5] && b[i] > b[i - 5] && d[i] > d[i - 5])) { if (i === n) filtered = 'LONG without an EMA20/50/200 up-stack'; continue; } }
     if (t.side === 'SHORT' && NO_CRT4H_SHORT && t.pat.includes('crt4h')) { if (i === n) filtered = 'SHORT after a 4h CRT sweep'; continue; }
     if (PULL_LONG && t.side === 'LONG' && !s.pulled) { pend = { i0: i, until: i + WT_BARS, tp1: t.tp1 }; if (i >= n - WT_BARS) filtered = 'LONG armed: waiting for a red dip to SMA20 that closes above SMA50 (pullback rule)'; continue; }
     const long = t.side === 'LONG', tps = [t.tp1, t.tp2, t.tp3];
@@ -2546,6 +2550,7 @@ async function handleScan(req, res) {
   BANDIT_LIVE = q.bandit !== undefined ? q.bandit !== '0' : process.env.BANDIT_LIVE !== '0';
   VOL_MAX = q.volmax !== undefined ? (+q.volmax > 0 ? +q.volmax : 0) : process.env.VOL_MAX !== undefined ? (+process.env.VOL_MAX > 0 ? +process.env.VOL_MAX : 0) : interval === '15m' ? 2 : 0; // Dec 19: ON by default on 15m at 2x (1,122 own trades: 2x+ volume entries +0.04R vs +0.12..0.24R for the rest). &volmax=0 or env VOL_MAX=0 off
   CRT1H_SHORT = q.crt1h !== undefined ? q.crt1h === '1' : process.env.CRT1H_SHORT === '1';
+  EMA_STACK_LONG = q.emastack !== undefined ? q.emastack === '1' : process.env.EMA_STACK_LONG !== undefined ? process.env.EMA_STACK_LONG === '1' : interval === '15m';
   NO_CRT4H_SHORT = q.nocrt4h !== undefined ? q.nocrt4h === '1' : process.env.NO_CRT4H_SHORT === '1';
   FOL_ON = q.follow !== undefined ? q.follow !== '0' : process.env.FOLLOW_SHORT !== '0';
   FOL_CORR = q.folcorr !== undefined && +q.folcorr > 0 && +q.folcorr <= 1 ? +q.folcorr : 0.7;
@@ -3113,7 +3118,7 @@ async function handleScan(req, res) {
     learning: learning ? { enabled: useLearn, logged, logSize, logTotal, pruned, rMode: rModeName, feePct: FEE_PCT, minSide: MIN_SIDE_TRADES, minCoin: MIN_COIN_TRADES, sideWindow: SIDE_WINDOW, coinWindow: COIN_WINDOW, pauseSince: PAUSE_SINCE ? new Date(PAUSE_SINCE).toISOString() : null,
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
-    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { reinforcedModel: BANDIT_LIVE, pullLong: PULL_LONG, volMax: VOL_MAX || 'off', crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
+    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { reinforcedModel: BANDIT_LIVE, pullLong: PULL_LONG, emaStackLong: EMA_STACK_LONG, volMax: VOL_MAX || 'off', crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
     tp1ExitShadow: (() => { const fin = allTrades.filter(isFinal), lg = logRaw ? logRaw.filter(r => r.iv === interval) : null;
       return { recentReplay: { ALL: tp1ExitStats(fin), LONG: tp1ExitStats(fin.filter(t => t.side === 'LONG')), SHORT: tp1ExitStats(fin.filter(t => t.side === 'SHORT')) },
         tradeLog: lg ? { ALL: logTp1Exit(lg), LONG: logTp1Exit(lg.filter(r => r.side === 'LONG')), SHORT: logTp1Exit(lg.filter(r => r.side === 'SHORT')) } : null,
