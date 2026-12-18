@@ -2478,7 +2478,8 @@ async function handleScan(req, res) {
   // close and NO main scan has run for that candle yet, this call runs the full scan instead (once per candle, Redis lock).
   // Every main scan stamps lastfull:<interval>. &autofull=0 on the checker URL turns this off.
   const lastClose = barMin ? Math.floor(Date.now() / (barMin * 60000)) * barMin * 60000 : 0;
-  if (checkerCall && authed && !dry && HAS_REDIS && barMin && q.autofull !== '0' && Date.now() - lastClose < Math.min(windowMin, 5) * 60000) {
+  // waits 60 s after the close, so a cron main scan arriving at the close always stamps lastfull first (no double scan)
+  if (checkerCall && authed && !dry && HAS_REDIS && barMin && q.autofull !== '0' && Date.now() - lastClose >= 60000 && Date.now() - lastClose < Math.min(windowMin, 5) * 60000) {
     try {
       const [lf] = await redis([['GET', 'lastfull:' + interval]]);
       if (!(+lf >= lastClose)) {
