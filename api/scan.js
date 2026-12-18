@@ -52,8 +52,10 @@ let VOL_MAX = 0;            // skip entries whose signal candle is >= this x the
 let CRT1H_SHORT = false;    // shorts only with a 1h CRT sweep (&crt1h=1 / env CRT1H_SHORT=1). patternShadow crt1h SHORT is its paper test; turn on past ~100 trades.
 let NO_CRT4H_SHORT = false; // skip shorts that have a 4h CRT sweep (&nocrt4h=1 / env NO_CRT4H_SHORT=1). patternShadow crt4h SHORT is its paper test.
 // Paper-only timeframes: trades are still tracked and logged, but no entry alerts are sent and nothing is auto-traded.
-// Default 30m (Dec 18: 900 own trades, -186.7R). env PAPER_IVS="" sends 30m alerts again; PAPER_IVS="30m,1h" adds 1h.
-const PAPER_IVS = String(process.env.PAPER_IVS ?? '30m').split(',').map(x => x.trim()).filter(Boolean);
+// Entries are "<interval>" (both sides) or "<interval>:<SIDE>". Default 30m:LONG (Dec 18: 30m shorts switched back on, 30m longs stay paper).
+// env PAPER_IVS="" sends everything again; PAPER_IVS="30m" makes all of 30m paper again.
+const PAPER_IVS = String(process.env.PAPER_IVS ?? '30m:LONG').split(',').map(x => x.trim()).filter(Boolean);
+const isPaper = (iv, side) => PAPER_IVS.some(e => { const [i, sd] = e.split(':'); return i === iv && (!sd || sd.toUpperCase() === side); });
 let BTC_BOUNCE_PCT = 0.6;   // SHORT blocked when BTC rose at least this % over the last BTC_BOUNCE_BARS candles of the scan interval (&btcbounce=<%>, 0 = off)
 let BTC_BOUNCE_BARS = 3;
 // BTC-FOLLOWER RULE (live from Dec 15, new SHORT alerts only, open trades untouched): no short on a coin that moves with BTC while BTC is rising.
@@ -2723,7 +2725,8 @@ async function handleScan(req, res) {
   const sidesOn = sidesRaw === 'BOTH' || sidesRaw === '' ? ['LONG', 'SHORT'] : sidesRaw === 'NONE' || sidesRaw === 'OFF' ? [] : sidesRaw.split(/[\s,]+/).filter(x => x === 'LONG' || x === 'SHORT');
   alerts.filter(x => !sidesOn.includes(x.side)).forEach(x => skipped.push(`${x.sym}: ${x.side} switched off on ${interval} (SIDES_${interval.toUpperCase()}=${sidesRaw})`));
   alerts = alerts.filter(x => sidesOn.includes(x.side));
-  if (PAPER_IVS.includes(interval)) { alerts.forEach(x => skipped.push(`${x.sym}: ${x.side} paper only on ${interval} (PAPER_IVS)`)); alerts = []; } // tracked, not sent, not traded
+  alerts.filter(x => isPaper(interval, x.side)).forEach(x => skipped.push(`${x.sym}: ${x.side} paper only on ${interval} (PAPER_IVS)`)); // tracked, not sent, not traded
+  alerts = alerts.filter(x => !isPaper(interval, x.side));
   fresh.filter(x => !alerts.includes(x)).forEach(x => skipped.push(`${x.sym}: price moved ${x.drift.toFixed(2)}% from entry`));
   if (resultsOnly) alerts = []; // result checker: never sends entries
   const regimeAllowed = [];
@@ -3005,7 +3008,7 @@ async function handleScan(req, res) {
     learning: learning ? { enabled: useLearn, logged, logSize, logTotal, pruned, rMode: rModeName, feePct: FEE_PCT, minSide: MIN_SIDE_TRADES, minCoin: MIN_COIN_TRADES, sideWindow: SIDE_WINDOW, coinWindow: COIN_WINDOW, pauseSince: PAUSE_SINCE ? new Date(PAUSE_SINCE).toISOString() : null,
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
-    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, sidesOn: PAPER_IVS.includes(interval) ? 'PAPER ONLY' : process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { volMax: VOL_MAX || 'off', crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
+    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { volMax: VOL_MAX || 'off', crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
     tp1ExitShadow: (() => { const fin = allTrades.filter(isFinal), lg = logRaw ? logRaw.filter(r => r.iv === interval) : null;
       return { recentReplay: { ALL: tp1ExitStats(fin), LONG: tp1ExitStats(fin.filter(t => t.side === 'LONG')), SHORT: tp1ExitStats(fin.filter(t => t.side === 'SHORT')) },
         tradeLog: lg ? { ALL: logTp1Exit(lg), LONG: logTp1Exit(lg.filter(r => r.side === 'LONG')), SHORT: logTp1Exit(lg.filter(r => r.side === 'SHORT')) } : null,
