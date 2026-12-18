@@ -650,6 +650,8 @@
     #drawBar .db-col button.on{background:rgba(41,98,255,.22);color:#5b8cff}
     #drawDraft{position:absolute;left:50%;transform:translateX(-50%);top:6px;bottom:auto;z-index:34;display:flex;gap:4px;padding:3px;opacity:.92;background:rgba(19,23,34,.96);border:1px solid #2a2e39;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.5)}
     #drawDraft[hidden]{display:none}
+    #toLatest{position:absolute;bottom:30px;right:64px;z-index:32;width:34px;height:34px;border-radius:10px;border:1px solid #2a2e39;background:rgba(19,23,34,.92);color:#e8ecf4;font:700 20px/1 system-ui,sans-serif;display:grid;place-items:center;padding:0 0 3px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+    #toLatest[hidden]{display:none}
     #drawDraft button{height:30px;padding:0 10px;border:0;border-radius:8px;background:#1e2433;color:#d1d4dc;font:600 13px system-ui,sans-serif;cursor:pointer}
     #drawDraft button.ok{background:#2962ff;color:#fff}#drawDraft button:disabled{opacity:.4}
     #magFx{position:absolute;left:0;top:0;z-index:32;pointer-events:none}
@@ -2678,7 +2680,8 @@ function formatPrice(p) {
         const occ = [];
         occ.push({ x: 0, y: 0, w: plotLeft + 52, h: mainTop + 50 });
         { const pc = document.getElementById('posChip'); if (pc && !pc.hidden && pc.offsetWidth) occ.push({ x: plotRight - pc.offsetWidth - 16, y: 0, w: pc.offsetWidth + 16, h: mainTop + 44 }); }
-        occ.push({ x: plotRight - 230, y: mainTop + 40, w: 230, h: 24 }); // room for the trade/alert badge under the positions chip
+        const badgeSlot = { x: plotRight - 230, y: mainTop + 40, w: 230, h: 24 }; occ.push(badgeSlot); // room for the trade/alert badge under the positions chip
+        const freeBadgeSlot = () => { const j = occ.indexOf(badgeSlot); if (j >= 0) occ.splice(j, 1); }; // Dec 18: the badge itself may use its slot (it was pushed down onto the candles)
         const freeY = (x, y, w, h) => { // first free y at or below y for a w x h box starting at x
           let yy = y;
           for (let k = 0; k < 20; k++) { const b = occ.find(o => x < o.x + o.w && x + w > o.x && yy < o.y + o.h && yy + h > o.y); if (!b) break; yy = b.y + b.h + 2; }
@@ -3167,7 +3170,7 @@ function formatPrice(p) {
               const col = /STOPPED/.test(out.res) ? '#f43f5e' : out.tp ? '#10b981' : '#94a3b8';
               const name = realP ? 'YOUR\u00a0TRADE' : 'ALERT', parts = out.res.split(' · ');
               const pc = document.getElementById('posChip'), below = pc && !pc.hidden && pc.offsetWidth ? 44 : 8; // under the positions badge, right side
-              lateDraw.push(() => chip(-(plotRight - 8), mainTop + below, name + ' ' + parts.join(' · '), col, true));
+              lateDraw.push(() => { freeBadgeSlot(); chip(-(plotRight - 8), mainTop + below, name + ' ' + parts.join(' · '), col, true); });
             }
             const hitTag = (n) => out && out.tp >= n ? ' ✓' : '';
             // Dec 15: once your real position has take-profit orders, ONLY those are drawn (one set of targets on the chart, whatever their prices)
@@ -3359,8 +3362,12 @@ function formatPrice(p) {
 
         lateDraw.forEach(f => { try { f(); } catch (e) {} });
         // position / order tags on the axis (stacked so two never overlap; the live price tag is drawn on top of them)
-        { let lastY = -1e9; axisPills.sort((a, b) => a.y - b.y).forEach(pl => {
-            const y = Math.max(pl.y, lastY + 17); lastY = y; if (y < mainTop + 7 || y > mainBottom - 7) return;
+        { let lastY = -1e9; const lvY = Math.max(mainTop + 8, Math.min(mainBottom - 8, priceToY(candles[candles.length - 1].close))); window.__tlfLiveY = lvY; // Dec 18: tags step aside for the live price tag
+          axisPills.sort((a, b) => a.y - b.y).forEach(pl => {
+            let y = Math.max(pl.y, lastY + 17);
+            if (Math.abs(y - lvY) < 18) y = y <= lvY ? Math.min(y, lvY - 18) : lvY + 18;
+            if (y < lastY + 17 && y < lvY) y = lvY + 18; // no room above the live price: go below it
+            lastY = y; if (y < mainTop + 7 || y > mainBottom - 7) return;
             ctx.fillStyle = pl.bg; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(plotRight + 1, y - 8, yAxisW - 2, 16, 4); else ctx.rect(plotRight + 1, y - 8, yAxisW - 2, 16); ctx.fill();
             ctx.fillStyle = '#fff'; ctx.font = (pl.main ? '800 11px' : 'bold 10px') + ' system-ui,sans-serif'; ctx.fillText(pl.txt, plotRight + 4, y + 4);
             if (false && pl.main) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(plotRight + 1.5, y - 8.5, yAxisW - 3, 17, 4); else ctx.rect(plotRight + 1.5, y - 8.5, yAxisW - 3, 17); ctx.stroke(); }
@@ -4286,6 +4293,12 @@ function formatPrice(p) {
 
       // Touch gestures: one finger moves the chart left/right AND up/down (a flick keeps it gliding),
       // two fingers pinch (sideways = candle width around your fingers, up/down = price scale), double-tap = back to auto view
+      // Dec 18: "latest" button, shown only while the chart is scrolled away from the newest candle
+      { const cc = document.getElementById('chartContainer'), b = document.createElement('button');
+        b.id = 'toLatest'; b.type = 'button'; b.title = 'Back to the latest candle'; b.textContent = '»'; b.hidden = true; cc.appendChild(b);
+        b.addEventListener('click', (e) => { e.stopPropagation(); state.panCandles = 0; b.hidden = true; });
+        ['pointerdown', 'touchstart'].forEach(n => b.addEventListener(n, e => e.stopPropagation(), { passive: true }));
+        setInterval(() => { const off = Math.abs(state.panCandles) > 4; if (b.hidden === off) b.hidden = !off; b.style.right = (state.yAxisWidth + 8) + 'px'; }, 250); }
       let tg = null, glideId = 0, lastTap = 0;
       const stopGlide = () => { if (glideId) cancelAnimationFrame(glideId); glideId = 0; };
       canvas.addEventListener('touchstart', (e) => {
@@ -5708,14 +5721,17 @@ function formatPrice(p) {
     '<g class="fm-spark" stroke="#facc15" stroke-width="2.5" stroke-linecap="round"><path d="M10 4l-4-3M20 2v-4M44 2v-4M54 4l4-3"/></g></svg>';
   host.appendChild(fm);
   (function () {
-    var pos = null; try { pos = JSON.parse(LS('tlf.floatMag', 'null')); } catch (e) {}
-    var place = function () { var W = host.clientWidth, H = host.clientHeight, p = pos || { x: W - 120, y: H - 140 }; p.x = Math.max(4, Math.min(W - 58, p.x)); p.y = Math.max(4, Math.min(H - 58, p.y)); fm.style.left = p.x + 'px'; fm.style.top = p.y + 'px'; };
+    // Dec 18: the magnet remembers one spot for upright and one for landscape (a spot from the upright screen landed on the trade labels when turned)
+    var land = function () { return window.innerWidth > window.innerHeight; }, key = function () { return land() ? 'tlf.floatMag.L' : 'tlf.floatMag'; };
+    var load = function () { try { return JSON.parse(LS(key(), 'null')); } catch (e) { return null; } };
+    var pos = load(), wasLand = land();
+    var place = function () { if (land() !== wasLand) { wasLand = land(); pos = load(); } var W = host.clientWidth, H = host.clientHeight, p = pos || (land() ? { x: W - 190, y: H - 96 } : { x: W - 180, y: H - 140 }); p.x = Math.max(4, Math.min(W - 58, p.x)); p.y = Math.max(4, Math.min(H - 58, p.y)); fm.style.left = p.x + 'px'; fm.style.top = p.y + 'px'; };
     place(); window.addEventListener('resize', place);
     var st = null;
     fm.addEventListener('pointerdown', function (e) { e.stopPropagation(); e.preventDefault(); st = { x: e.clientX, y: e.clientY, l: fm.offsetLeft, t: fm.offsetTop, moved: false }; try { fm.setPointerCapture(e.pointerId); } catch (x) {} fm.classList.add('drag'); });
     fm.addEventListener('pointermove', function (e) { if (!st) return; var dx = e.clientX - st.x, dy = e.clientY - st.y; if (Math.hypot(dx, dy) > 6) st.moved = true; if (st.moved) { pos = { x: st.l + dx, y: st.t + dy }; place(); } });
     fm.addEventListener('pointerup', function () { if (!st) return; fm.classList.remove('drag');
-      if (st.moved) LSset('tlf.floatMag', JSON.stringify(pos)); else { magnet = !magnet; LSset('tlf.magnet', magnet ? '1' : '0'); paintBar(); fm.classList.remove('pop'); void fm.offsetWidth; fm.classList.add('pop'); toast(magnet ? '🧲 Magnet on: points snap to candle prices' : 'Magnet off'); }
+      if (st.moved) LSset(key(), JSON.stringify(pos)); else { magnet = !magnet; LSset('tlf.magnet', magnet ? '1' : '0'); paintBar(); fm.classList.remove('pop'); void fm.offsetWidth; fm.classList.add('pop'); toast(magnet ? '🧲 Magnet on: points snap to candle prices' : 'Magnet off'); }
       st = null; });
     ['touchstart', 'touchmove', 'wheel', 'click'].forEach(function (n) { fm.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); });
   })();
@@ -5840,7 +5856,7 @@ function formatPrice(p) {
     cx.fillStyle = bg; cx.beginPath(); if (cx.roundRect) cx.roundRect(lx, y - h / 2, w, h, 3); else cx.rect(lx, y - h / 2, w, h); cx.fill();
     cx.fillStyle = fg; cx.textBaseline = 'middle'; cx.fillText(text, lx + 5, y + .5); cx.textBaseline = 'alphabetic';
   }
-  function axisTag(v, p, colr) { var y = p2y(v, p); if (y < v.mainTop || y > v.mainBottom) return; cx.fillStyle = colr; cx.fillRect(v.plotRight + 1, y - 9, v.W - v.plotRight - 1, 18); cx.fillStyle = '#fff'; cx.font = 'bold 10px monospace'; cx.textBaseline = 'middle'; cx.fillText(fmt(p), v.plotRight + 4, y + .5); cx.textBaseline = 'alphabetic'; }
+  function axisTag(v, p, colr) { var y = p2y(v, p); if (y < v.mainTop || y > v.mainBottom) return; var lv = window.__tlfLiveY; if (lv != null && Math.abs(y - lv) < 18) y = y <= lv ? lv - 18 : lv + 18; /* Dec 18: never on top of the live price tag */ cx.fillStyle = colr; cx.fillRect(v.plotRight + 1, y - 9, v.W - v.plotRight - 1, 18); cx.fillStyle = '#fff'; cx.font = 'bold 10px monospace'; cx.textBaseline = 'middle'; cx.fillText(fmt(p), v.plotRight + 4, y + .5); cx.textBaseline = 'alphabetic'; }
 
   function drawOne(v, d, preview) {
     var c = d.c || DEF[d.k] || '#2962ff', lw = d.w || 2;
