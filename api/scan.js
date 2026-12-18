@@ -2513,7 +2513,7 @@ async function handleScan(req, res) {
   COOLDOWN_H = q.cooldown !== undefined && +q.cooldown >= 0 ? +q.cooldown : DEFAULTS.COOLDOWN_H;
   RALLY_SHORT = q.rally !== undefined ? q.rally !== '0' : process.env.RALLY_SHORT !== '0';
   PULL_LONG = q.pull !== undefined ? q.pull !== '0' : PULL_LONG_IVS.includes(interval);
-  VOL_MAX = q.volmax !== undefined ? (+q.volmax > 0 ? +q.volmax : 0) : (+process.env.VOL_MAX > 0 ? +process.env.VOL_MAX : 0);
+  VOL_MAX = q.volmax !== undefined ? (+q.volmax > 0 ? +q.volmax : 0) : process.env.VOL_MAX !== undefined ? (+process.env.VOL_MAX > 0 ? +process.env.VOL_MAX : 0) : interval === '15m' ? 2 : 0; // Dec 19: ON by default on 15m at 2x (1,122 own trades: 2x+ volume entries +0.04R vs +0.12..0.24R for the rest). &volmax=0 or env VOL_MAX=0 off
   CRT1H_SHORT = q.crt1h !== undefined ? q.crt1h === '1' : process.env.CRT1H_SHORT === '1';
   NO_CRT4H_SHORT = q.nocrt4h !== undefined ? q.nocrt4h === '1' : process.env.NO_CRT4H_SHORT === '1';
   FOL_ON = q.follow !== undefined ? q.follow !== '0' : process.env.FOLLOW_SHORT !== '0';
