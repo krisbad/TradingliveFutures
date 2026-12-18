@@ -2471,7 +2471,23 @@ async function handleScan(req, res) {
   NR = { LONG: { brk: fl('lbreak'), pstop: fl('lstop'), mm: fl('lmm'), retest: fl('lretest'), htf: fl('lhtf') },
          SHORT: { brk: fl('sbreak'), pstop: fl('sstop'), mm: fl('smm'), retest: fl('sretest'), htf: fl('shtf') } };
   const SHADOW_NR = { LONG: rulesOf(true), SHORT: rulesOf(true) };
-  const resultsOnly = q.only === 'results'; // light result checker, see the pair list below
+  const checkerCall = q.only === 'results'; // the every-minute result checker URL
+  let resultsOnly = checkerCall; // light result checker, see the pair list below
+  // Dec 18 SAFETY NET (owner: "only manual runs send, nothing automatic"): the cron's 15m main-scan job was calling the
+  // &only=results URL, so entries were never scanned. Now, when a checker call arrives within the entry window after a candle
+  // close and NO main scan has run for that candle yet, this call runs the full scan instead (once per candle, Redis lock).
+  // Every main scan stamps lastfull:<interval>. &autofull=0 on the checker URL turns this off.
+  const lastClose = barMin ? Math.floor(Date.now() / (barMin * 60000)) * barMin * 60000 : 0;
+  if (checkerCall && authed && !dry && HAS_REDIS && barMin && q.autofull !== '0' && Date.now() - lastClose < Math.min(windowMin, 5) * 60000) {
+    try {
+      const [lf] = await redis([['GET', 'lastfull:' + interval]]);
+      if (!(+lf >= lastClose)) {
+        const [got] = await redis([['SET', 'autofull:' + interval + ':' + lastClose, '1', 'NX', 'EX', String(barMin * 60)]]);
+        if (got === 'OK') resultsOnly = false;
+      }
+    } catch (e) {}
+  }
+  if (!resultsOnly && authed && !dry && HAS_REDIS) { try { await redis([['SET', 'lastfull:' + interval, String(Date.now()), 'EX', String(7 * 86400)]]); } catch (e) {} }
   const shadowOn = !resultsOnly && q.shadowrules === '1' && ['LONG', 'SHORT'].some(sd => RULE_KEYS.some(k => !NR[sd][k])); // shadow pass = every new rule ON, on the same candles. &shadowrules=0 off.
   PSTOP_BARS = q.stopn !== undefined && +q.stopn >= 2 ? Math.round(+q.stopn) : 10;
   MM_MIN_R = q.mmmin !== undefined && +q.mmmin > 0 ? +q.mmmin : 2.5; MM_MAX_R = q.mmmax !== undefined && +q.mmmax > MM_MIN_R ? +q.mmmax : 6;
@@ -2498,19 +2514,19 @@ async function handleScan(req, res) {
     res.json = body => Promise.all(Object.entries(bg).map(async ([k, p]) => { const v = await p; if (body && typeof body === 'object' && k in body) body[k] = v; })).then(() => {
       // Dec 17: one line per scan in the Vercel logs (no secrets), so runs and sends can be checked there
       try { const b = body || {}, n = a => Array.isArray(a) ? a.length : undefined;
-        console.log('[scan]', JSON.stringify({ iv: b.interval, only: b.only, status: res.statusCode, scanned: b.scanned, signals: n(b.signals), sent: n(b.sent) ?? n(b.outcomes), sentTo: Array.isArray(b.sent) ? b.sent.map(x => x && x.sym ? x.sym + ':' + (x.type || '') + ':' + (x.via || '') : String(x)).slice(0, 12) : undefined, error: b.error || b.redisErr || b.imageError || undefined, ms: Date.now() - t0, cpuMs: (c => Math.round((c.user + c.system) / 1000))(process.cpuUsage(cpu0)), auto: b.autoTrade ? (b.autoTrade.error || (b.autoTrade.actions || []).length) : undefined })); } catch (e) {}
+        console.log('[scan]', JSON.stringify({ iv: b.interval, only: b.only, autofull: (checkerCall && !resultsOnly) || undefined, status: res.statusCode, scanned: b.scanned, signals: n(b.signals), sent: n(b.sent) ?? n(b.outcomes), sentTo: Array.isArray(b.sent) ? b.sent.map(x => x && x.sym ? x.sym + ':' + (x.type || '') + ':' + (x.via || '') : String(x)).slice(0, 12) : undefined, error: b.error || b.redisErr || b.imageError || undefined, ms: Date.now() - t0, cpuMs: (c => Math.round((c.user + c.system) / 1000))(process.cpuUsage(cpu0)), auto: b.autoTrade ? (b.autoTrade.error || (b.autoTrade.actions || []).length) : undefined })); } catch (e) {}
       return _json(body);
     }); }
   const bgRun = (name, fn) => { bg[name] = Promise.resolve().then(fn).catch(e => ({ error: String(e.message || e) })); };
   let stopMover = null;
-  if (resultsOnly && authed && !dry && HAS_REDIS && q.stopmover !== '0') bgRun('stopMover', () => runStopMover(redis, loadKey)); // server stop-mover for app trades (lib/stopmove.js); &stopmover=0 skips it
+  if (checkerCall && authed && !dry && HAS_REDIS && q.stopmover !== '0') bgRun('stopMover', () => runStopMover(redis, loadKey)); // server stop-mover for app trades (lib/stopmove.js); &stopmover=0 skips it
   // Dec 16: BTC-warning PROFIT LOCK (close trades above +0.3 USDT on the side BTC turned against) + AUTO RE-ENTRY when BTC calms and the
   // setup still holds, 15m and 30m trades (lib/btclock.js). Runs after the stop-mover so the two never touch the same position at once. &bwlock=0 skips it.
   let btcLock = null;
-  if (resultsOnly && authed && !dry && HAS_REDIS && q.bwlock !== '0' && interval === (process.env.AUTO_TRADE_IV || '15m'))
+  if (checkerCall && authed && !dry && HAS_REDIS && q.bwlock !== '0' && interval === (process.env.AUTO_TRADE_IV || '15m'))
     bgRun('btcLock', async () => { if (bg.stopMover) await bg.stopMover; return runBtcLock(redis, loadKey, (text) => deliver(text)); });
   let priceAlerts = null;
-  if (resultsOnly && authed && !dry && HAS_REDIS && q.pricealerts !== '0') bgRun('priceAlerts', () => runPriceAlerts(redis, (text) => deliver(text))); // Telegram price alerts set in the chart app (lib/pricealerts.js)
+  if (checkerCall && authed && !dry && HAS_REDIS && q.pricealerts !== '0') bgRun('priceAlerts', () => runPriceAlerts(redis, (text) => deliver(text))); // Telegram price alerts set in the chart app (lib/pricealerts.js)
   if (resultsOnly) {
     if (!HAS_REDIS) return res.status(200).json({ only: 'results', error: 'needs Redis' });
     const since = Date.now() - barMin * 60000 * 96, syms = new Set();
