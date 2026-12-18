@@ -2265,28 +2265,33 @@ function reportCaption(rep, dateLabel) {
 }
 
 // ---------------------------------------------------------------- delivery
-const keyboard = (url, take) => ({ inline_keyboard: [[{ text: '📈 Open on chart', url }, ...(take ? [{ text: '⚡ Take trade', url: url + '&take=1' }] : [])]] });
+// Dec 18 (owner: "one window, not a new browser tab every time"): buttons open the chart as a Telegram Mini App (web_app) inside Telegram,
+// which reuses one window. Private chats only; falls back to normal links in a group chat, if Telegram refuses, or with env TG_WEBAPP=0.
+const btn = (text, url, web) => web ? { text, web_app: { url } } : { text, url };
+const keyboard = (url, take, web) => ({ inline_keyboard: [[btn('📈 Open on chart', url, web), ...(take ? [btn('⚡ Take trade', url + '&take=1', web)] : [])]] });
 const toMd = (s) => s.replace(/<a href="(.*?)">(.*?)<\/a>/g, (m, u, t) => `[${t}](${u.replace(/&amp;/g, '&')})`).replace(/<b>(.*?)<\/b>/g, '**$1**').replace(/<[^>]+>/g, '');
 async function deliver(caption, png, replyTo, linkUrl, take) { // take: add the ⚡ Take trade button (opens the confirm screen on the chart)
   const out = [];
   let msgId = null, tgOk = true;
   const { TG_TOKEN, TG_CHAT_ID, DISCORD_WEBHOOK } = process.env;
   if (TG_TOKEN && TG_CHAT_ID) {
+    let web = process.env.TG_WEBAPP !== '0' && +TG_CHAT_ID > 0 && !!linkUrl && /^https:/.test(linkUrl);
     const call = (usePhoto) => {
       if (usePhoto) {
         const fd = new FormData();
         fd.append('chat_id', TG_CHAT_ID); fd.append('caption', caption); fd.append('parse_mode', 'HTML');
         if (replyTo) { fd.append('reply_to_message_id', String(replyTo)); fd.append('allow_sending_without_reply', 'true'); }
-        if (linkUrl) fd.append('reply_markup', JSON.stringify(keyboard(linkUrl, take)));
+        if (linkUrl) fd.append('reply_markup', JSON.stringify(keyboard(linkUrl, take, web)));
         fd.append('photo', new Blob([png], { type: 'image/png' }), 'signal.png');
         return fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendPhoto`, { method: 'POST', body: fd });
       }
       return fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: TG_CHAT_ID, text: caption, parse_mode: 'HTML', ...(linkUrl ? { reply_markup: keyboard(linkUrl, take) } : {}), ...(replyTo ? { reply_to_message_id: +replyTo, allow_sending_without_reply: true } : {}) }),
+        body: JSON.stringify({ chat_id: TG_CHAT_ID, text: caption, parse_mode: 'HTML', ...(linkUrl ? { reply_markup: keyboard(linkUrl, take, web) } : {}), ...(replyTo ? { reply_to_message_id: +replyTo, allow_sending_without_reply: true } : {}) }),
       });
     };
     let r = await call(!!png);
+    if (r.status === 400 && web) { web = false; r = await call(!!png); } // Telegram refused the Mini App button: send plain link buttons
     if (r.status === 429) { // rate limited: wait what Telegram asks, retry once
       let wait = 3;
       try { wait = Math.min(15, (await r.json()).parameters.retry_after || 3); } catch (e) {}

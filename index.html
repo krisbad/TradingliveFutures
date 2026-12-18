@@ -1111,6 +1111,13 @@
       .hv2 .tb-lbl{display:none}
     }
 </style>
+<script>
+  // Dec 18: opened from a Telegram button as a Mini App: full height, and dragging the chart down never closes the window
+  (function () { if (!/tgWebApp/.test(location.hash + location.search)) return;
+    var sc = document.createElement('script'); sc.src = 'https://telegram.org/js/telegram-web-app.js';
+    sc.onload = function () { try { var W = window.Telegram && Telegram.WebApp; if (!W) return; W.ready(); W.expand(); if (W.disableVerticalSwipes) W.disableVerticalSwipes(); if (W.setHeaderColor) W.setHeaderColor('#0b0f17'); if (W.setBackgroundColor) W.setBackgroundColor('#070a10'); } catch (e) {} };
+    document.head.appendChild(sc); })();
+</script>
 </head>
 <body>
   <!-- LOGIN SCREEN: the chart is for account holders only (accounts live in api/auth.js) -->
