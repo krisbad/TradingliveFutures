@@ -1261,8 +1261,10 @@ let HUNT_BUF_ATR = 0.1, HUNT_STOP_ATR = 0.7; // &huntbuf= &huntstop=
 // on these timeframes a LONG signal is not sent at the cross. It is armed for WT_BARS candles and sent only when a red candle dips to the SMA20
 // and closes above the SMA50 (entry = that close, stop under its low - WT_BUF_ATR, TPs 1/2/3R). TP1 trading first or no dip = no trade.
 // Shorts untouched. env PULL_LONG_IVS="" or &pull=0 turns it off (back to entering at the cross); PULL_LONG_IVS="15m,30m" adds 30m.
+// Dec 19 (later): switched back OFF by default. On the 15m trade log since Dec 13 (178 longs) the normal entry made about +25R vs about +4R
+// for pull (58 fills, 73 runners never dipped). Pull stays tracked on paper (sweepShadow pull leg). PULL_LONG_IVS="15m" or &pull=1 turns it on again.
 let PULL_LONG = false;
-const PULL_LONG_IVS = String(process.env.PULL_LONG_IVS ?? '15m').split(',').map(x => x.trim()).filter(Boolean);
+const PULL_LONG_IVS = String(process.env.PULL_LONG_IVS ?? '').split(',').map(x => x.trim()).filter(Boolean);
 function pullSignalAt(arm, h, l, c, i) {
   const s20 = sma(c, 20, i), s50 = sma(c, 50, i);
   if (!(c[i] < c[i - 1] && l[i] <= s20 && c[i] > s50)) return null;
