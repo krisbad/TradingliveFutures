@@ -207,6 +207,64 @@ module.exports = async function handler(req, res) {
       const r = await bxCall(k, method, path, body.params && typeof body.params === 'object' ? body.params : {});
       return res.status(200).json({ ok: true, status: r.status, body: r.body });
     }
+    // Dec 18: futures history for the History tab (PnL calendar, chart, volume, margin). One call does the Binance work server-side and
+    // keeps a cache in Redis (hinc:<email> = income rows, hvol:<email> = per-trade fills summary), so the tab opens fast and only new
+    // data is fetched. Each call does a bounded amount of work; more: true = call again to fill older data / volumes.
+    if (action === 'hist') {
+      if (await limited('rl:hist:' + email, 120, 300)) return res.status(429).json({ error: 'Too many history refreshes. Wait a minute.' });
+      let k; try { k = await getKey(email); } catch (e) { k = null; }
+      if (!k) return res.status(400).json({ error: 'No Binance key saved. Connect it in Account & Binance login.' });
+      const T0 = Date.now(), now = Date.now(), DAY = 86400000, WEEK = 7 * DAY - 1, BACK = 365 * DAY;
+      const pool = async (items, n, fn) => { const out = []; let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const j = i++; try { out[j] = await fn(items[j]); } catch (e) { out[j] = null; } } })); return out; };
+      let [cRaw, vRaw] = await redis([['GET', 'hinc:' + email], ['HGETALL', 'hvol:' + email]]);
+      let c = null; try { c = JSON.parse(cRaw || 'null'); } catch (e) {}
+      if (!c || body.reset) c = { rows: [], upto: 0, from: now };
+      // 1) income: new rows since the last fetch, then older weeks back to a year (a few weeks per call)
+      const T = { REALIZED_PNL: 'p', COMMISSION: 'c', FUNDING_FEE: 'f' }, seen = new Set(c.rows.map(r => r[4]));
+      const wins = [];
+      for (let f = Math.max(c.upto - 3600000, now - BACK); f < now && c.upto; f += WEEK + 1) wins.push([f, Math.min(f + WEEK, now)]);
+      if (!c.upto) wins.push([now - WEEK, now]);
+      let older = []; for (let e = (c.upto ? c.from : now - WEEK) - 1; e > now - BACK && older.length < 12; e -= WEEK + 1) older.push([Math.max(e - WEEK, now - BACK), e]);
+      const fetched = await pool([...wins, ...older], 6, async ([a, b]) => { const r = await bxCall(k, 'GET', '/fapi/v1/income', { startTime: a, endTime: b, limit: 1000 }); if (r.status !== 200 || !Array.isArray(r.body)) throw new Error('income ' + r.status); return r.body; });
+      if (fetched.slice(0, wins.length).some(x => x === null)) return res.status(502).json({ error: 'Binance did not answer, try again.' });
+      fetched.forEach(list => (list || []).forEach(x => { const t = T[x.incomeType]; const id = String(x.tranId) + t + x.symbol; if (!t || !x.symbol || seen.has(id)) return; seen.add(id); c.rows.push([+x.time, x.symbol, t, +(+x.income).toFixed(6), id]); }));
+      c.rows.sort((a, b) => a[0] - b[0]); c.upto = now;
+      let okOlder = 0; for (const x of fetched.slice(wins.length)) { if (x === null) break; okOlder++; } // only move back past weeks that all loaded
+      if (okOlder) c.from = Math.max(now - BACK, older[okOlder - 1][0]);
+      const histDone = c.from <= now - BACK + DAY;
+      await redis([['SET', 'hinc:' + email, JSON.stringify(c)]]);
+      // 2) trades: a coin with no activity for 4 h starts a new trade
+      const trades = [], last = {};
+      for (const [t, sym, ty, v] of c.rows) {
+        let x = last[sym]; if (!x || t - x.end > 4 * 3600000) { x = { sym, start: t, end: t, pnl: 0, fee: 0, fund: 0, closes: 0 }; trades.push(x); last[sym] = x; }
+        x.end = t; if (ty === 'p') { x.pnl += v; x.closes++; } else if (ty === 'c') x.fee += v; else x.fund += v;
+      }
+      const done = trades.filter(x => x.closes > 0);
+      // 3) volume, margin, side, entry/exit from the fills (cached per trade; userTrades only goes back 6 months)
+      const vol = {}; for (let i = 0; i < (vRaw || []).length; i += 2) { try { vol[vRaw[i]] = JSON.parse(vRaw[i + 1]); } catch (e) {} }
+      const need = done.filter(x => !vol[x.sym + '|' + x.start] && now - x.start < 180 * DAY).sort((a, b) => b.start - a.start).slice(0, 40);
+      let lev = {};
+      if (need.length) { try { const r = await bxCall(k, 'GET', '/fapi/v2/positionRisk', {}); (Array.isArray(r.body) ? r.body : []).forEach(p => { lev[p.symbol] = +p.leverage || 1; }); } catch (e) {} }
+      const newVol = [];
+      if (need.length && Date.now() - T0 < 6000) await pool(need, 6, async (x) => {
+        if (Date.now() - T0 > 8000) return;
+        const r = await bxCall(k, 'GET', '/fapi/v1/userTrades', { symbol: x.sym, startTime: x.start - 120000, endTime: Math.min(x.end + 120000, x.start - 120000 + WEEK), limit: 1000 });
+        if (r.status !== 200 || !Array.isArray(r.body)) return;
+        const f = r.body; if (!f.length) { const o = { n: 0 }; vol[x.sym + '|' + x.start] = o; newVol.push([x.sym + '|' + x.start, JSON.stringify(o)]); return; }
+        const openSide = f[0].side, L = openSide === 'BUY';
+        let notional = 0, oq = 0, on = 0, cq = 0, cn = 0;
+        f.forEach(t => { const q = +t.qty, n = +t.quoteQty || q * +t.price; notional += n; if (t.side === openSide) { oq += q; on += n; } else { cq += q; cn += n; } });
+        const lv = lev[x.sym] || 10;
+        const o = { side: L ? 'LONG' : 'SHORT', vol: +notional.toFixed(2), margin: +(on / lv).toFixed(2), lev: lv, entry: oq ? +(on / oq).toPrecision(6) : 0, exit: cq ? +(cn / cq).toPrecision(6) : 0, qty: +oq.toPrecision(6), n: f.length };
+        vol[x.sym + '|' + x.start] = o; newVol.push([x.sym + '|' + x.start, JSON.stringify(o)]);
+      });
+      if (newVol.length) await redis([['HSET', 'hvol:' + email, ...newVol.flat()]]);
+      const out = done.map(x => Object.assign({ sym: x.sym, start: x.start, end: x.end, pnl: +x.pnl.toFixed(4), fee: +x.fee.toFixed(4), fund: +x.fund.toFixed(4), net: +(x.pnl + x.fee + x.fund).toFixed(4) }, vol[x.sym + '|' + x.start] || {}));
+      const daily = {}; c.rows.forEach(([t, , ty, v]) => { const d = (daily[Math.floor(t / 3600000)] = daily[Math.floor(t / 3600000)] || [0, 0, 0]); d[ty === 'p' ? 0 : ty === 'c' ? 1 : 2] += v; }); // per hour: the app adds them into its own local days
+      const hours = Object.keys(daily).map(h => [+h, ...daily[h].map(v => +v.toFixed(4))]);
+      const pending = done.filter(x => !vol[x.sym + '|' + x.start] && now - x.start < 180 * DAY).length;
+      return res.status(200).json({ ok: true, trades: out, hours, since: c.from, upto: c.upto, more: !histDone || pending > 0, pending, histDone });
+    }
     if (action === 'keydel') {
       await redis([['DEL', 'bkey:' + email]]);
       return res.status(200).json({ ok: true });
