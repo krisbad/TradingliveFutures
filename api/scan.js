@@ -386,6 +386,11 @@ function toXAll(f, vol, t) { // f = raw entry features saved with the trade (see
 // Paper test = walk-forward on the trade log: each block of 100 trades is judged by groups fitted ONLY on the trades before it.
 // Live: every alert and SKIPPED card gets a tag with its group and verdict. Nothing is filtered or traded on it. &cm=0 off, &cmk=<groups>.
 let CM_ON = true, CM_K = 8; const CM_MIN = 20;
+// Dec 19 (later) LIVE on 15m LONGS (owner's choice; walk-forward: TAKE longs +0.05R vs AVOID longs -0.25R over 776). Shorts stay paper (no edge in the fair test).
+//   AVOID-group long -> skipped ("unsupervised model: AVOID group"), posted as a SKIPPED card.
+//   TAKE-group long that the EV gate would skip -> sent and auto-traded anyway as an UNSUPERVISED entry (its own entries).
+// Group numbers (C1..C8) are re-fitted every scan, so the rule follows the verdict, never a fixed number. &cmlive=0 / env CM_LIVE=0 off.
+let CM_LIVE = false;
 function cmRng(seed) { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
 function cmFit(rows, k) { // rows: { x: [...], r }  -> { mu, sd, C, stats }
   const d = rows[0].x.length, n = rows.length, mu = Array(d).fill(0), sd = Array(d).fill(0);
@@ -2197,7 +2202,8 @@ function entryCard(x, ohlc, n, interval, useTrend, opts = {}) { // opts.htf === 
   const dirIcon = x.side === 'LONG' ? '🟢' : '🔴';
   const trigger = x.kind === 'PULL' ? interval + ' crossed above SMA20, then a red candle dipped to SMA20 and closed above SMA50 (pullback entry)' : x.kind === 'RETEST' ? interval + (x.side === 'LONG' ? ' broke the ' + BREAKOUT_LOOKBACK + '-candle high, retested it and bounced' : ' broke the ' + BREAKOUT_LOOKBACK + '-candle low, retested it and failed') : x.kind === 'DI' ? interval + ' ' + (x.side === 'LONG' ? '+DI crossed above -DI' : '-DI crossed above +DI') + ', ADX trending' : interval + ' close crossed ' + (x.side === 'LONG' ? 'above' : 'below') + ' SMA20';
   const caption = [
-    ...(x.model && x.model.skipped ? ['⛔ <b>SKIPPED BY MODEL</b> · not a trade signal', ''] : []),
+    ...(x.model && x.model.skipped ? [`⛔ <b>SKIPPED BY ${x.model.by === 'unsupervised' ? 'UNSUPERVISED' : 'SUPERVISED'} MODEL</b> · not a trade signal`, ''] : []),
+    ...(!(x.model && x.model.skipped) ? [`🏷 <b>${x.src === 'UNSUPERVISED' ? 'UNSUPERVISED MODEL' : 'SUPERVISED MODEL'}</b>` + (x.rl ? ` · <b>REINFORCED</b> ${x.rl.stake}x` : '') + (x.src !== 'UNSUPERVISED' && x.cm && x.cm.verdict === 'TAKE' ? ' · unsupervised agrees' : ''), ''] : []),
     `${dirIcon} <b>${x.side} · ${x.sym}</b> · ${interval.toUpperCase()}`,
     '',
     `<b>Entry</b>  <code>${fmt(x.zoneLo)} – ${fmt(x.zoneHi)}</code>`,
@@ -2213,7 +2219,7 @@ function entryCard(x, ohlc, n, interval, useTrend, opts = {}) { // opts.htf === 
     `<i>USDT amounts: ⅓ of the position closes at each TP, before fees</i>`,
     ...(liqFirst ? [`⚠️ Stop is past liquidation at ${lev}x: use ${maxLev}x or less`] : []),
     `24H vol $${fmtVol(x.vol || 0)}${modelLine(x.model)}`,
-    ...(x.cm ? [`🧩 <b>Cluster model (paper):</b> group ${x.cm.group} · <b>${x.cm.verdict}</b>` + (x.cm.n ? ` (${sgn(x.cm.avgR)}R/trade over ${x.cm.n} past trades)` : '')] : []),
+    ...(x.cm ? [`🧩 <b>Unsupervised model${CM_LIVE && x.side === 'LONG' ? '' : ' (paper)'}:</b> group ${x.cm.group} · <b>${x.cm.verdict}</b>` + (x.cm.n ? ` (${sgn(x.cm.avgR)}R/trade over ${x.cm.n} past trades)` : '')] : []),
     ...(x.rl ? [`🧠 <b>Reinforced model:</b> ${x.rl.arm} · stake <b>${x.rl.stake}x</b>` + (x.rl.trades >= 20 ? ` (recent ${sgn(x.rl.recentAvgR)}R/trade over ${x.rl.trades} trades)` : ' (under 20 trades: 1x)')] : []),
     '',
     `<b>Setup:</b> ${trigger}${useTrend ? ' · SMA50 trend ✓' : ''}`,
@@ -2636,6 +2642,7 @@ async function handleScan(req, res) {
   const on15 = (qk, ek) => q[qk] !== undefined ? q[qk] === '1' : process.env[ek] !== undefined ? process.env[ek] === '1' : interval === '15m';
   STRUCT_WINDOWS = q.structw ? String(q.structw).split(',').map(x => Math.round(+x)).filter(x => x >= 3 && x <= 60).slice(0, 6) : [8, 12, 16, 20]; if (!STRUCT_WINDOWS.length) STRUCT_WINDOWS = [8, 12, 16, 20];
   EV_GATE_MIN = q.evmin !== undefined && isFinite(+q.evmin) ? +q.evmin : process.env.EV_GATE_MIN !== undefined && isFinite(+process.env.EV_GATE_MIN) ? +process.env.EV_GATE_MIN : 0;
+  CM_LIVE = on15('cmlive', 'CM_LIVE');
   CM_ON = q.cm !== '0' && process.env.CLUSTER_MODEL !== '0'; CM_K = q.cmk && +q.cmk >= 3 && +q.cmk <= 16 ? Math.round(+q.cmk) : 8;
   STRUCT_SHORT = on15('structshort', 'STRUCT_SHORT'); CRT1H_PASS = on15('crtpass', 'CRT1H_PASS'); BADPAT_SHORT = on15('badpat', 'BADPAT_SHORT'); EV_GATE = on15('evgate', 'EV_GATE');
   FOL_ON = q.follow !== undefined ? q.follow === '1' : process.env.FOLLOW_SHORT === '1'; // Dec 19 (later): back to PAPER ONLY (followShadow: it blocked 2 shorts, both winners). Shorts are still tagged, so followShadow keeps scoring it. &follow=1 or env FOLLOW_SHORT=1 turns it on
@@ -2948,11 +2955,19 @@ async function handleScan(req, res) {
     for (const x of alerts) {
       const m = x.feat ? modelObj.predict(x.feat, x.vol || 0, x.closeTime) : null;
       const gateX = gate && (forceEv || !m || m.active !== false); // split models: only the side whose own model passed filters
+      const cmL = CM_LIVE && x.side === 'LONG' && x.cm ? x.cm.verdict : null; // unsupervised model, live on longs
       if (m) {
         x.model = { p: +m.p.toFixed(3), ev: +m.ev.toFixed(2), shadow: !gateX, skip: m.ev < MIN_EV };
         if (HAS_REDIS && !dry) shadowCmds.push(['HSETNX', 'tlsh', `${x.sym}:${interval}:${x.closeTime}`, JSON.stringify({ p: x.model.p, ev: x.model.ev, t: Date.now() })]); // joined to the outcome when the trade closes
       }
       const bar = forceEv && !(useModel && modelObj.pub.active) ? EV_GATE_MIN : MIN_EV; // EV gate bar (0R) unless the model itself passed its test
+      if (cmL === 'AVOID') { // unsupervised: losing-group long
+        if (m) x.model = { p: +m.p.toFixed(3), ev: +m.ev.toFixed(2), shadow: true, skip: true };
+        skipped.push(`${x.sym}: LONG in an AVOID group of the unsupervised model (${x.cm.group}, ${sgn(x.cm.avgR)}R/trade over ${x.cm.n})`);
+        if (skipAlerts) { x.model = Object.assign(x.model || { p: 0, ev: 0 }, { skipped: true, by: 'unsupervised' }); modelSkips.push(x); }
+        continue;
+      }
+      if (cmL === 'TAKE' && m && gateX && m.ev < bar) { x.src = 'UNSUPERVISED'; keep.push(x); continue; } // its own entry: the EV gate would have skipped it
       if (m && gateX && m.ev < bar) {
         skipped.push(`${x.sym}: model expects ${sgn(m.ev)}R (< ${bar}R), P(win) ${Math.round(m.p * 100)}%`);
         if (skipAlerts) { x.model.skipped = true; modelSkips.push(x); } // not an alert: it never enters the dedupe, exposure cap or outcome flow below
@@ -3211,8 +3226,8 @@ async function handleScan(req, res) {
     learning: learning ? { enabled: useLearn, logged, logSize, logTotal, pruned, rMode: rModeName, feePct: FEE_PCT, minSide: MIN_SIDE_TRADES, minCoin: MIN_COIN_TRADES, sideWindow: SIDE_WINDOW, coinWindow: COIN_WINDOW, pauseSince: PAUSE_SINCE ? new Date(PAUSE_SINCE).toISOString() : null,
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
-    clusterModel: cmObj ? cmObj.pub : { on: CM_ON },
-    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { reinforcedModel: BANDIT_LIVE, pullLong: PULL_LONG, emaStackLong: EMA_STACK_LONG, volMax: VOL_MAX || 'off', btcFollowerShort: FOL_ON, crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT, evGate: EV_GATE ? { on: true, minR: EV_GATE_MIN } : false, structureShort: STRUCT_SHORT, crt1hPassShort: CRT1H_PASS, badPatternShort: BADPAT_SHORT, smallLockLong: require('../lib/smalllock.js').CFG() }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
+    clusterModel: cmObj ? Object.assign({ liveLongs: CM_LIVE }, cmObj.pub) : { on: CM_ON },
+    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { reinforcedModel: BANDIT_LIVE, pullLong: PULL_LONG, emaStackLong: EMA_STACK_LONG, volMax: VOL_MAX || 'off', btcFollowerShort: FOL_ON, crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT, evGate: EV_GATE ? { on: true, minR: EV_GATE_MIN } : false, structureShort: STRUCT_SHORT, crt1hPassShort: CRT1H_PASS, badPatternShort: BADPAT_SHORT, smallLockLong: require('../lib/smalllock.js').CFG(), unsupervisedLongs: CM_LIVE }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
     tp1ExitShadow: (() => { const fin = allTrades.filter(isFinal), lg = logRaw ? logRaw.filter(r => r.iv === interval) : null;
       return { recentReplay: { ALL: tp1ExitStats(fin), LONG: tp1ExitStats(fin.filter(t => t.side === 'LONG')), SHORT: tp1ExitStats(fin.filter(t => t.side === 'SHORT')) },
         tradeLog: lg ? { ALL: logTp1Exit(lg), LONG: logTp1Exit(lg.filter(r => r.side === 'LONG')), SHORT: logTp1Exit(lg.filter(r => r.side === 'SHORT')) } : null,
