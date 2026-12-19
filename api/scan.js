@@ -2679,7 +2679,7 @@ async function handleScan(req, res) {
   let btcLock = null;
   if (checkerCall && authed && !dry && HAS_REDIS && q.bwlock !== '0' && interval === (process.env.AUTO_TRADE_IV || '15m'))
     bgRun('btcLock', async () => { if (bg.stopMover) await bg.stopMover; return runBtcLock(redis, loadKey, (text) => deliver(text)); });
-  // Dec 19: $0.50 small-profit lock for bot LONGS (lib/smalllock.js). Runs after the stop-mover and the BTC lock, so no two of them act on one position at once. &smalllock=0 skips it.
+  // Dec 19: $0.80 (0.8R) small-profit lock for bot LONGS (lib/smalllock.js). Runs after the stop-mover and the BTC lock, so no two of them act on one position at once. &smalllock=0 skips it.
   if (checkerCall && authed && !dry && HAS_REDIS && q.smalllock !== '0' && interval === (process.env.AUTO_TRADE_IV || '15m'))
     bgRun('smallLock', async () => { if (bg.stopMover) await bg.stopMover; if (bg.btcLock) await bg.btcLock; return require('../lib/smalllock.js').runSmallLock(redis, loadKey, (text) => deliver(text)); });
   let priceAlerts = null;
