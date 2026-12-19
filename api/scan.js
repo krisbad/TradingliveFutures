@@ -391,7 +391,7 @@ function cmFit(rows, k) { // rows: { x: [...], r }  -> { mu, sd, C, stats }
   const d = rows[0].x.length, n = rows.length, mu = Array(d).fill(0), sd = Array(d).fill(0);
   rows.forEach(o => o.x.forEach((v, j) => { mu[j] += v / n; }));
   rows.forEach(o => o.x.forEach((v, j) => { sd[j] += (v - mu[j]) ** 2 / n; }));
-  for (let j = 0; j < d; j++) sd[j] = Math.sqrt(sd[j]) || 1;
+  for (let j = 0; j < d; j++) sd[j] = Math.sqrt(sd[j]) > 1e-6 ? Math.sqrt(sd[j]) : 1; // a flat feature carries no information
   const Z = rows.map(o => o.x.map((v, j) => (v - mu[j]) / sd[j])), dist = (a, b) => { let t = 0; for (let j = 0; j < d; j++) t += (a[j] - b[j]) ** 2; return t; };
   const rnd = cmRng(12345 + n), C = [Z[Math.floor(rnd() * n)].slice()];
   while (C.length < k) { const D = Z.map(z => Math.min(...C.map(c => dist(z, c)))), tot = D.reduce((a, b) => a + b, 0); let u = rnd() * tot, i = 0; while (i < n - 1 && (u -= D[i]) > 0) i++; C.push(Z[i].slice()); } // k-means++
