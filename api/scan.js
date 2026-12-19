@@ -8,7 +8,7 @@
 // SELF-LEARNING + MODEL: every FINISHED trade is logged to Redis with its entry features and three R scores (scale-out / hold / old optimistic), net of fees.
 //   Rules: a side or coin is paused when its ROLLING net R is negative (statistically, cluster-robust). Model: logistic regression P(win) -> expected R;
 //   runs in shadow mode (shows P/EV on the card, filters nothing) until it passes a chronological hold-out test, then skips alerts below &minev (default 0.1R).
-//   Switches: evgate=1 (filter on expected R even in shadow mode), learn=0 (rules off), model=0 (model gate off), skipalerts=0 (stop posting model-skipped setups; they are posted labelled by default), maxskip=<n> (max skipped posts per scan, default 5), rmode=scale|hold|best, fee=<round-trip %> (default 0.14), minev=<R>, modelmin=<trades>, candles=<100-1000>.
+//   Switches: evgate=0|1 (EV gate: on by default on 15m since Dec 19), learn=0 (rules off), model=0 (model gate off), skipalerts=0 (stop posting model-skipped setups; they are posted labelled by default), maxskip=<n> (max skipped posts per scan, default 5), rmode=scale|hold|best, fee=<round-trip %> (default 0.14), minev=<R>, modelmin=<trades>, candles=<100-1000>.
 // Stats: add &perCoin=1 (per-coin worst/best, &mintrades=3) and see 'bySide' / 'log' in the JSON.
 // Daily report: call /api/scan?interval=15m&report=daily (cron 00:00 UTC); add &dry=1 to preview, &hours=24 to change the window.
 // Stop rule: &stopmove=1 (default) stop -> entry after TP1, -> TP1 after TP2 | 2 = stop -> entry after TP1 only | 0 = stop never moves (old behaviour).
@@ -53,7 +53,16 @@ let CRT1H_SHORT = false;    // shorts only with a 1h CRT sweep (&crt1h=1 / env C
 // Dec 19 LIVE (owner's choice): 15m longs only when EMA20 > EMA50 > EMA200, price above EMA20 and all three rising over 5 candles
 // (structShadow emaStack, 15m log: stacked longs ~-0.06R/trade over 310, not stacked ~-0.25R over 227). &emastack=0 / env EMA_STACK_LONG=0 off; &emastack=1 on any interval.
 let EMA_STACK_LONG = false;
-let NO_CRT4H_SHORT = false; // skip shorts that have a 4h CRT sweep (&nocrt4h=1 / env NO_CRT4H_SHORT=1). patternShadow crt4h SHORT is its paper test.
+let NO_CRT4H_SHORT = false;
+// Dec 19 (later) LIVE on 15m by default (owner's choice), shorts only. They are checked in this order and never stack on the same reason:
+//   STRUCT_SHORT : skip a short with no lower highs AND lower lows (last 12 candles vs the 12 before). trendShadow noStructure: skipped -0.18R vs kept +0.15R.
+//   CRT1H_PASS   : a short WITH a 1h CRT sweep passes the structure rule anyway (patternShadow crt1h SHORT: +0.26R over 66). It is a pass ticket,
+//                  not a requirement, so it never stacks with the structure rule (requiring it too would remove ~9 in 10 shorts). &crt1h=1 still makes it a hard requirement.
+//   BADPAT_SHORT : skip a short tagged double top, triangle or rectangle (patternShadow: -0.26R / -0.41R / -0.52R per short). The CRT pass does not override this.
+// &structshort=0 / env STRUCT_SHORT=0, &crtpass=0 / env CRT1H_PASS=0, &badpat=0 / env BADPAT_SHORT=0 turn each off; =1 turns it on for other intervals.
+let STRUCT_SHORT = false, CRT1H_PASS = false, BADPAT_SHORT = false;
+const BAD_SHORT_PATTERNS = ['double', 'triangle', 'rectangle'];
+let EV_GATE = false; // Dec 19 (later) LIVE on 15m by default: skip alerts whose expected R is below &minev (0.1), even while the model is in shadow mode. evGate shadow: pass +0.14R vs skip -0.06R over 131. &evgate=0 / env EV_GATE=0 off // skip shorts that have a 4h CRT sweep (&nocrt4h=1 / env NO_CRT4H_SHORT=1). patternShadow crt4h SHORT is its paper test.
 // Paper-only timeframes: trades are still tracked and logged, but no entry alerts are sent and nothing is auto-traded.
 // Entries are "<interval>" (both sides) or "<interval>:<SIDE>". Default 30m:LONG (Dec 18: 30m shorts switched back on, 30m longs stay paper).
 // env PAPER_IVS="" sends everything again; PAPER_IVS="30m" makes all of 30m paper again.
@@ -1771,6 +1780,8 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
     if (t.side === 'SHORT' && CRT1H_SHORT && !t.pat.includes('crt1h')) { if (i === n) filtered = 'SHORT without a 1h CRT sweep'; continue; }
     if (t.side === 'LONG' && EMA_STACK_LONG) { const [a, b, d] = emaS; if (i >= 205 && a[i] !== null && d[i - 5] !== null && !(c[i] > a[i] && a[i] > b[i] && b[i] > d[i] && a[i] > a[i - 5] && b[i] > b[i - 5] && d[i] > d[i - 5])) { if (i === n) filtered = 'LONG without an EMA20/50/200 up-stack'; continue; } }
     if (t.side === 'SHORT' && NO_CRT4H_SHORT && t.pat.includes('crt4h')) { if (i === n) filtered = 'SHORT after a 4h CRT sweep'; continue; }
+    if (t.side === 'SHORT' && BADPAT_SHORT) { const bp = BAD_SHORT_PATTERNS.find(p => t.pat.includes(p)); if (bp) { if (i === n) filtered = `SHORT on a ${bp === 'double' ? 'double top' : bp} pattern (losing short pattern)`; continue; } }
+    if (t.side === 'SHORT' && STRUCT_SHORT && t.ms === 0 && !(CRT1H_PASS && t.pat.includes('crt1h'))) { if (i === n) filtered = 'SHORT without lower highs and lower lows (no 1h CRT sweep to pass it)'; continue; }
     if (PULL_LONG && t.side === 'LONG' && !s.pulled) { pend = { i0: i, until: i + WT_BARS, tp1: t.tp1 }; if (i >= n - WT_BARS) filtered = 'LONG armed: waiting for a red dip to SMA20 that closes above SMA50 (pullback rule)'; continue; }
     const long = t.side === 'LONG', tps = [t.tp1, t.tp2, t.tp3];
     let tp = 0, tsProt = false, curStop = t.stop; // curStop moves up after TP1/TP2 when STOP_MOVE is on; t.stop stays the stop that was sent
@@ -2552,6 +2563,8 @@ async function handleScan(req, res) {
   CRT1H_SHORT = q.crt1h !== undefined ? q.crt1h === '1' : process.env.CRT1H_SHORT === '1';
   EMA_STACK_LONG = q.emastack !== undefined ? q.emastack === '1' : process.env.EMA_STACK_LONG !== undefined ? process.env.EMA_STACK_LONG === '1' : interval === '15m';
   NO_CRT4H_SHORT = q.nocrt4h !== undefined ? q.nocrt4h === '1' : process.env.NO_CRT4H_SHORT === '1';
+  const on15 = (qk, ek) => q[qk] !== undefined ? q[qk] === '1' : process.env[ek] !== undefined ? process.env[ek] === '1' : interval === '15m';
+  STRUCT_SHORT = on15('structshort', 'STRUCT_SHORT'); CRT1H_PASS = on15('crtpass', 'CRT1H_PASS'); BADPAT_SHORT = on15('badpat', 'BADPAT_SHORT'); EV_GATE = on15('evgate', 'EV_GATE');
   FOL_ON = q.follow !== undefined ? q.follow === '1' : process.env.FOLLOW_SHORT === '1'; // Dec 19 (later): back to PAPER ONLY (followShadow: it blocked 2 shorts, both winners). Shorts are still tagged, so followShadow keeps scoring it. &follow=1 or env FOLLOW_SHORT=1 turns it on
   FOL_CORR = q.folcorr !== undefined && +q.folcorr > 0 && +q.folcorr <= 1 ? +q.folcorr : 0.7;
   FOL_BTC_UP = q.folbtc !== undefined && +q.folbtc >= 0 && +q.folbtc <= 10 ? +q.folbtc : 0.3;
@@ -2643,6 +2656,9 @@ async function handleScan(req, res) {
   let btcLock = null;
   if (checkerCall && authed && !dry && HAS_REDIS && q.bwlock !== '0' && interval === (process.env.AUTO_TRADE_IV || '15m'))
     bgRun('btcLock', async () => { if (bg.stopMover) await bg.stopMover; return runBtcLock(redis, loadKey, (text) => deliver(text)); });
+  // Dec 19: $0.50 small-profit lock for bot LONGS (lib/smalllock.js). Runs after the stop-mover and the BTC lock, so no two of them act on one position at once. &smalllock=0 skips it.
+  if (checkerCall && authed && !dry && HAS_REDIS && q.smalllock !== '0' && interval === (process.env.AUTO_TRADE_IV || '15m'))
+    bgRun('smallLock', async () => { if (bg.stopMover) await bg.stopMover; if (bg.btcLock) await bg.btcLock; return require('../lib/smalllock.js').runSmallLock(redis, loadKey, (text) => deliver(text)); });
   let priceAlerts = null;
   if (checkerCall && authed && !dry && HAS_REDIS && q.pricealerts !== '0') bgRun('priceAlerts', () => runPriceAlerts(redis, (text) => deliver(text))); // Telegram price alerts set in the chart app (lib/pricealerts.js)
   if (resultsOnly) {
@@ -2851,7 +2867,7 @@ async function handleScan(req, res) {
   }
   const modelSkips = [], skipAlerts = q.skipalerts !== '0', maxSkipAlerts = +(q.maxskip || 5); // model-skipped setups are still posted, labelled (&skipalerts=0 off, &maxskip=N per scan)
   if (modelObj) { // model: score every candidate (shadow mode only records it); filter only once it has passed the hold-out test
-    const forceEv = q.evgate === '1'; // &evgate=1: skip alerts with expected R below &minev even while the model is still in shadow mode
+    const forceEv = EV_GATE; // EV gate: skip alerts with expected R below &minev even while the model is still in shadow mode (on by default on 15m since Dec 19; &evgate=0 off)
     const gate = (useModel && modelObj.pub.active) || forceEv, keep = [], shadowCmds = [];
     for (const x of alerts) {
       const m = x.feat ? modelObj.predict(x.feat, x.vol || 0, x.closeTime) : null;
@@ -3118,7 +3134,7 @@ async function handleScan(req, res) {
     learning: learning ? { enabled: useLearn, logged, logSize, logTotal, pruned, rMode: rModeName, feePct: FEE_PCT, minSide: MIN_SIDE_TRADES, minCoin: MIN_COIN_TRADES, sideWindow: SIDE_WINDOW, coinWindow: COIN_WINDOW, pauseSince: PAUSE_SINCE ? new Date(PAUSE_SINCE).toISOString() : null,
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
-    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { reinforcedModel: BANDIT_LIVE, pullLong: PULL_LONG, emaStackLong: EMA_STACK_LONG, volMax: VOL_MAX || 'off', btcFollowerShort: FOL_ON, crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
+    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { reinforcedModel: BANDIT_LIVE, pullLong: PULL_LONG, emaStackLong: EMA_STACK_LONG, volMax: VOL_MAX || 'off', btcFollowerShort: FOL_ON, crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT, evGate: EV_GATE, structureShort: STRUCT_SHORT, crt1hPassShort: CRT1H_PASS, badPatternShort: BADPAT_SHORT, smallLockLong: require('../lib/smalllock.js').CFG() }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
     tp1ExitShadow: (() => { const fin = allTrades.filter(isFinal), lg = logRaw ? logRaw.filter(r => r.iv === interval) : null;
       return { recentReplay: { ALL: tp1ExitStats(fin), LONG: tp1ExitStats(fin.filter(t => t.side === 'LONG')), SHORT: tp1ExitStats(fin.filter(t => t.side === 'SHORT')) },
         tradeLog: lg ? { ALL: logTp1Exit(lg), LONG: logTp1Exit(lg.filter(r => r.side === 'LONG')), SHORT: logTp1Exit(lg.filter(r => r.side === 'SHORT')) } : null,
