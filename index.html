@@ -2816,6 +2816,28 @@ function formatPrice(p) {
 
         state.hitTargets = [];
         const an = state.analysis;
+        if (firstIdx === 0 && idxToX(0) > plotLeft + stepX && state.loadOlder) state.loadOlder(); // scrolled to the oldest loaded candle
+
+        // 0. Time ticks (Dec 19): labels on ROUND local times (e.g. 12:00, 13:00), spaced ~80px apart, date shown where the day changes.
+        // A faint vertical line runs up from every label, so each candle's time can be read straight off the chart.
+        const MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const tfMs = candles.length > 1 ? (candles[candles.length - 1].time - candles[candles.length - 2].time) || 60000 : 60000;
+        const NICE = [60e3, 3e5, 9e5, 18e5, 36e5, 72e5, 108e5, 144e5, 216e5, 432e5, 864e5, 1728e5, 6048e5, 2592e6];
+        const tickMs = NICE.find(m => m >= tfMs && (m / tfMs) * stepX >= 80) || NICE[NICE.length - 1];
+        const tzOff = new Date().getTimezoneOffset() * 60000; // align ticks to LOCAL round times
+        const timeTicks = [];
+        for (let i = Math.max(1, firstIdx); i <= lastIdx && i < candles.length; i++) {
+          const a = Math.floor((candles[i].time - tzOff) / tickMs), b = Math.floor((candles[i - 1].time - tzOff) / tickMs);
+          if (a === b) continue;
+          const d = new Date(candles[i].time), dp = new Date(candles[i - 1].time);
+          const newDay = d.getDate() !== dp.getDate();
+          const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+          timeTicks.push({ x: idxToX(i), day: newDay || tickMs >= 864e5, lbl: tickMs >= 864e5 || (newDay && hm === '00:00') ? `${d.getDate()} ${MONS[d.getMonth()]}` : hm });
+        }
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.09)';
+        ctx.lineWidth = 1;
+        timeTicks.forEach(t => { if (t.x < plotLeft || t.x > plotRight) return; ctx.strokeStyle = t.day ? 'rgba(148, 163, 184, 0.18)' : 'rgba(148, 163, 184, 0.09)';
+          ctx.beginPath(); ctx.moveTo(Math.round(t.x) + 0.5, mainTop); ctx.lineTo(Math.round(t.x) + 0.5, H - xAxisH); ctx.stroke(); });
 
         // 1. Horizontal Grid Lines
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
@@ -3446,18 +3468,14 @@ function formatPrice(p) {
         ctx.lineTo(plotRight, H - xAxisH);
         ctx.stroke();
 
-        ctx.fillStyle = '#64748b';
-        ctx.font = '10px monospace';
-        const stepLbl = Math.max(1, Math.floor(85 / stepX));
-        for (let i = firstIdx; i <= lastIdx; i += stepLbl) {
-          const x = idxToX(i);
-          if (x < plotLeft + 15 || x > plotRight - 35) continue;
-          const d = new Date(candles[i].time);
-          const lbl = state.timeframe === '1d'
-            ? `${d.getMonth() + 1}/${d.getDate()}`
-            : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-          ctx.fillText(lbl, x - 14, H - 7);
-        }
+        ctx.textAlign = 'center';
+        timeTicks.forEach(t => {
+          if (t.x < plotLeft + 18 || t.x > plotRight - 22) return;
+          ctx.fillStyle = t.day ? '#e2e8f0' : '#94a3b8';
+          ctx.font = (t.day ? 'bold ' : '') + '11px system-ui,sans-serif';
+          ctx.fillText(t.lbl, t.x, H - 7);
+        });
+        ctx.textAlign = 'left';
 
         // 17. Crosshair & OHLC HUD Update
         let hudCandle = lastC;
@@ -3483,6 +3501,13 @@ function formatPrice(p) {
           if (snapIdx >= 0 && snapIdx < candles.length) {
             hudCandle = candles[snapIdx];
             hudIdx = snapIdx;
+            // exact time of the candle under the crosshair, in a tag on the time axis
+            const d = new Date(candles[snapIdx].time), sx = idxToX(snapIdx);
+            const tl = `${d.getDate()} ${MONS[d.getMonth()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+            ctx.font = 'bold 11px system-ui,sans-serif';
+            const tw = ctx.measureText(tl).width + 12, tx = Math.max(plotLeft, Math.min(plotRight - tw, sx - tw / 2));
+            ctx.fillStyle = '#334155'; ctx.fillRect(tx, H - xAxisH + 1, tw, xAxisH - 2);
+            ctx.fillStyle = '#ffffff'; ctx.fillText(tl, tx + 6, H - 7);
           }
         }
 
@@ -4112,6 +4137,19 @@ function formatPrice(p) {
 
         state.candles = list;
         state.candleSym = symbol;
+        // Dec 19: scroll back past the oldest candle -> the next 500 older candles load in (Binance sources; up to 5000 candles)
+        state.histDone = !/binance/i.test(src.name); state.histBusy = false;
+        state.loadOlder = async () => {
+          if (state.histBusy || state.histDone || reqId !== state.reqId || !state.candles.length || state.candles.length >= 5000) return;
+          state.histBusy = true;
+          try {
+            const res = await fetchT(src.url(500) + '&endTime=' + (state.candles[0].time - 1));
+            if (reqId !== state.reqId) return;
+            const older = res.ok ? src.parse(await res.json()).filter(b => b.time < state.candles[0].time) : [];
+            if (older.length) { state.candles = older.concat(state.candles); state.analysis = safeAnalyze(); renderCanvasFrame(); }
+            if (older.length < 10) state.histDone = true; // reached the coin's first listed candle
+          } catch (e) {} finally { state.histBusy = false; }
+        };
         state.source = src.id;
         state.srcLabel = src.label;
         state.srcName = src.name.replace('Binance ', 'BN ');
@@ -4127,7 +4165,7 @@ function formatPrice(p) {
           if (last && last.time === bar.time) state.candles[state.candles.length - 1] = bar;
           else if (!last || bar.time > last.time) {
             state.candles.push(bar);
-            if (state.candles.length > 600) state.candles.shift();
+            if (state.candles.length > 5000) state.candles.shift();
           }
         };
 
