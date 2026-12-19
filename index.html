@@ -1954,6 +1954,7 @@ function formatPrice(p) {
         clearTimeout(el._t);
         el._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
       }
+      window.showToast = showToast; // Dec 19: the drawing toolbar (separate script) looked for showToast and never found it, so its toasts were silent
 
       // =========================================================================
       // 3. MODULAR SMC & TECHNICAL ANALYSIS ENGINE
@@ -5885,7 +5886,7 @@ function formatPrice(p) {
     if (sel) { remove(sel); return; }
     if (list().length && confirm('Remove all drawings on ' + curSym() + '?')) { store[symKey()] = []; save(); redraw(); }
   });
-  function toast(t) { try { if (typeof showToast === 'function') showToast(t); } catch (e) {} }
+  function toast(t) { try { if (typeof window.showToast === 'function') window.showToast(t); } catch (e) {} }
   // ---- Dec 11: floating magnet on the chart. Drag it anywhere (position is remembered), tap it to switch the magnet on/off.
   var fm = document.createElement('button'); fm.id = 'floatMag'; fm.type = 'button'; fm.title = 'Magnet: tap to switch, drag to move';
   fm.innerHTML = '<svg viewBox="0 0 64 64" width="38" height="38"><defs><linearGradient id="fmR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b6b"/><stop offset="1" stop-color="#c81e3a"/></linearGradient><linearGradient id="fmS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f5f9"/><stop offset="1" stop-color="#94a3b8"/></linearGradient></defs>' +

@@ -1784,7 +1784,7 @@ function patternShadow(trades) {
   return out;
 }
 
-function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
+function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom, light) { // light (Dec 19): every-minute checker; skips the paper tests, which only the main scan's log and reports use
   const cl = cleanKlines(Array.isArray(raw) ? closedOnly(raw) : raw, barMs); // drop the still-forming candle (by close time), then validate
   if (cl.reason) return { sym, bad: cl.reason };
   const k = cl.rows;
@@ -1954,12 +1954,14 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom) {
       tps.forEach((lv, m) => { if (long ? fHi >= lv : fLo <= lv) reached = Math.max(reached, m + 1); });
       if (reached > tp) t.events.push({ type: 'TP' + reached, time: Date.now(), price: tps[reached - 1], r: reached === 3 ? (t.tp3R || 3) : reached, idx: n, forming: true });
     }
+    if (!light) { // paper tests only: the checker (light) never logs trades, so it skips them (Dec 19: ~5x CPU on the every-minute call)
     if (t.j1 !== undefined) { try { t.x1 = tp1ExitShadow(t, t.j1, h, l, c, n); } catch (e) {} } // SHADOW ONLY
     if (t.status !== 'OPEN') { try { const ep = earlyPartialShadow(t, h, l, c, i, n); if (ep) t.ep = ep; } catch (e) {} }
     if (isFinal(t)) { try { const sw = sweepShadow(t, h, l, c, i, n); if (sw) t.sw = sw; } catch (e) {} } // SHADOW ONLY
     if (t.status !== 'OPEN') { try { const bw = btcWarnShadow(t, h, l, c, i, n, ct, sym === 'BTCUSDT' ? null : btcMom); if (bw) t.bw = bw; } catch (e) {} }
     try { const an = atrAt(i); t.sx = structCtx(t, h, l, c, i, n, emaS, an > 0 ? an : t.risk); } catch (e) {} // SHADOW ONLY
     if (t.status !== 'OPEN') { try { const sp = smallProfitShadow(t, h, l, c, i, n); if (sp && t.ep) t.sp = { plan: t.ep.ex, sp }; } catch (e) {} }
+    }
     trades.push(t);
     if (cdBars > 0) blockedUntil[t.side] = (t.status === 'OPEN' ? n : t.events[t.events.length - 1].idx) + cdBars; // open trade blocks until now + cooldown, closed trade until its exit + cooldown
     if (i === n) entry = t;
@@ -2838,7 +2840,7 @@ async function handleScan(req, res) {
             if (rh.ok) { htfRaw = await rh.json(); htf = buildHtf(htfRaw, htfInt, HTF_STRICT); }
           } catch (e) {}
         }
-        results.push(analyse(sym, raw, useTrend, volX, htf, btcTrend, barMin * 60000, btcMom) || { sym, short: true });
+        results.push(analyse(sym, raw, useTrend, volX, htf, btcTrend, barMin * 60000, btcMom, resultsOnly) || { sym, short: true });
         if (shadowOn) { // SHADOW pass: same candles, new rules ON. Its trades only feed the comparison report: no alerts, no Redis log, no learning.
           const liveRules = NR; NR = SHADOW_NR;
           try { const a2 = analyse(sym, raw, useTrend, volX, htfRaw ? buildHtf(htfRaw, htfInt, HTF_STRICT) : null, btcTrend, barMin * 60000, btcMom); if (a2 && a2.trades) shadowResults.push(a2); } catch (e) {} finally { NR = liveRules; }
