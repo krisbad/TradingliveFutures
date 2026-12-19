@@ -68,7 +68,8 @@ const BAD_SHORT_PATTERNS = ['double', 'triangle', 'rectangle'];
 // shorts it blocks still reach the replay and the trade log and keep feeding this test. &structw=8,12,16,20 changes the windows tested.
 let STRUCT_WINDOWS = [8, 12, 16, 20];
 const STRUCT_LIVE_BARS = 3;
-let EV_GATE = false; // Dec 19 (later) LIVE on 15m by default: skip alerts whose expected R is below &minev (0.1), even while the model is in shadow mode. evGate shadow: pass +0.14R vs skip -0.06R over 131. &evgate=0 / env EV_GATE=0 off // skip shorts that have a 4h CRT sweep (&nocrt4h=1 / env NO_CRT4H_SHORT=1). patternShadow crt4h SHORT is its paper test.
+let EV_GATE = false, EV_GATE_MIN = 0; // Dec 19 (later): EV gate bar lowered to 0R (owner: +0.1R was too tight, only SKIPPED cards since 13:45). &evmin= / env EV_GATE_MIN=
+// Dec 19 (later) LIVE on 15m by default: skip alerts whose expected R is below &minev (0.1), even while the model is in shadow mode. evGate shadow: pass +0.14R vs skip -0.06R over 131. &evgate=0 / env EV_GATE=0 off // skip shorts that have a 4h CRT sweep (&nocrt4h=1 / env NO_CRT4H_SHORT=1). patternShadow crt4h SHORT is its paper test.
 // Paper-only timeframes: trades are still tracked and logged, but no entry alerts are sent and nothing is auto-traded.
 // Entries are "<interval>" (both sides) or "<interval>:<SIDE>". Default 30m:LONG (Dec 18: 30m shorts switched back on, 30m longs stay paper).
 // env PAPER_IVS="" sends everything again; PAPER_IVS="30m" makes all of 30m paper again.
@@ -2587,6 +2588,7 @@ async function handleScan(req, res) {
   NO_CRT4H_SHORT = q.nocrt4h !== undefined ? q.nocrt4h === '1' : process.env.NO_CRT4H_SHORT === '1';
   const on15 = (qk, ek) => q[qk] !== undefined ? q[qk] === '1' : process.env[ek] !== undefined ? process.env[ek] === '1' : interval === '15m';
   STRUCT_WINDOWS = q.structw ? String(q.structw).split(',').map(x => Math.round(+x)).filter(x => x >= 3 && x <= 60).slice(0, 6) : [8, 12, 16, 20]; if (!STRUCT_WINDOWS.length) STRUCT_WINDOWS = [8, 12, 16, 20];
+  EV_GATE_MIN = q.evmin !== undefined && isFinite(+q.evmin) ? +q.evmin : process.env.EV_GATE_MIN !== undefined && isFinite(+process.env.EV_GATE_MIN) ? +process.env.EV_GATE_MIN : 0;
   STRUCT_SHORT = on15('structshort', 'STRUCT_SHORT'); CRT1H_PASS = on15('crtpass', 'CRT1H_PASS'); BADPAT_SHORT = on15('badpat', 'BADPAT_SHORT'); EV_GATE = on15('evgate', 'EV_GATE');
   FOL_ON = q.follow !== undefined ? q.follow === '1' : process.env.FOLLOW_SHORT === '1'; // Dec 19 (later): back to PAPER ONLY (followShadow: it blocked 2 shorts, both winners). Shorts are still tagged, so followShadow keeps scoring it. &follow=1 or env FOLLOW_SHORT=1 turns it on
   FOL_CORR = q.folcorr !== undefined && +q.folcorr > 0 && +q.folcorr <= 1 ? +q.folcorr : 0.7;
@@ -2899,8 +2901,9 @@ async function handleScan(req, res) {
         x.model = { p: +m.p.toFixed(3), ev: +m.ev.toFixed(2), shadow: !gateX, skip: m.ev < MIN_EV };
         if (HAS_REDIS && !dry) shadowCmds.push(['HSETNX', 'tlsh', `${x.sym}:${interval}:${x.closeTime}`, JSON.stringify({ p: x.model.p, ev: x.model.ev, t: Date.now() })]); // joined to the outcome when the trade closes
       }
-      if (m && gateX && m.ev < MIN_EV) {
-        skipped.push(`${x.sym}: model expects ${sgn(m.ev)}R (< ${MIN_EV}R), P(win) ${Math.round(m.p * 100)}%`);
+      const bar = forceEv && !(useModel && modelObj.pub.active) ? EV_GATE_MIN : MIN_EV; // EV gate bar (0R) unless the model itself passed its test
+      if (m && gateX && m.ev < bar) {
+        skipped.push(`${x.sym}: model expects ${sgn(m.ev)}R (< ${bar}R), P(win) ${Math.round(m.p * 100)}%`);
         if (skipAlerts) { x.model.skipped = true; modelSkips.push(x); } // not an alert: it never enters the dedupe, exposure cap or outcome flow below
         continue;
       }
@@ -3157,7 +3160,7 @@ async function handleScan(req, res) {
     learning: learning ? { enabled: useLearn, logged, logSize, logTotal, pruned, rMode: rModeName, feePct: FEE_PCT, minSide: MIN_SIDE_TRADES, minCoin: MIN_COIN_TRADES, sideWindow: SIDE_WINDOW, coinWindow: COIN_WINDOW, pauseSince: PAUSE_SINCE ? new Date(PAUSE_SINCE).toISOString() : null,
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
-    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { reinforcedModel: BANDIT_LIVE, pullLong: PULL_LONG, emaStackLong: EMA_STACK_LONG, volMax: VOL_MAX || 'off', btcFollowerShort: FOL_ON, crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT, evGate: EV_GATE, structureShort: STRUCT_SHORT, crt1hPassShort: CRT1H_PASS, badPatternShort: BADPAT_SHORT, smallLockLong: require('../lib/smalllock.js').CFG() }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
+    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { reinforcedModel: BANDIT_LIVE, pullLong: PULL_LONG, emaStackLong: EMA_STACK_LONG, volMax: VOL_MAX || 'off', btcFollowerShort: FOL_ON, crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT, evGate: EV_GATE ? { on: true, minR: EV_GATE_MIN } : false, structureShort: STRUCT_SHORT, crt1hPassShort: CRT1H_PASS, badPatternShort: BADPAT_SHORT, smallLockLong: require('../lib/smalllock.js').CFG() }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
     tp1ExitShadow: (() => { const fin = allTrades.filter(isFinal), lg = logRaw ? logRaw.filter(r => r.iv === interval) : null;
       return { recentReplay: { ALL: tp1ExitStats(fin), LONG: tp1ExitStats(fin.filter(t => t.side === 'LONG')), SHORT: tp1ExitStats(fin.filter(t => t.side === 'SHORT')) },
         tradeLog: lg ? { ALL: logTp1Exit(lg), LONG: logTp1Exit(lg.filter(r => r.side === 'LONG')), SHORT: logTp1Exit(lg.filter(r => r.side === 'SHORT')) } : null,
