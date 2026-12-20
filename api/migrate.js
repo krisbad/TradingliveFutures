@@ -23,7 +23,7 @@ async function pipe(url, token, cmds) {
   const r = await fetch(url + '/pipeline', {
     method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds),
   });
-  if (!r.ok) throw new Error('redis HTTP ' + r.status + ' (' + (url === OLD_URL ? 'old' : 'new') + ' db)');
+  if (!r.ok) { let why = ''; try { why = (await r.text()).replace(/[A-Za-z0-9_-]{30,}/g, '…').slice(0, 200); } catch (e) {} throw new Error('redis HTTP ' + r.status + ' (' + (url === OLD_URL ? 'old' : 'new') + ' db) ' + why); }
   return (await r.json()).map(x => { if (x.error) throw new Error(x.error); return x.result; });
 }
 const oldR = c => pipe(OLD_URL, OLD_TOKEN, c);
