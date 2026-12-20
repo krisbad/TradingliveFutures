@@ -1,0 +1,8 @@
+{
+  "name": "tradinglive-md",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Binance futures market-data cache over websockets for the TradingLive bot",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=22" }
+}

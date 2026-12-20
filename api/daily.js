@@ -14,6 +14,7 @@
 // Filters now match scan.js: SMA50 trend, volume >= volx x 20-day average, no longs while BTC's daily close is below its SMA50, stop cap (default 12%, daily stops are wide).
 // Query params: window=<min>, risk=<%>, dry=1, all=1, test=1, minvol=<24h USDT volume>, minstop=<%>, maxstop=<% 0=off>, volx=<x, 0=off>, trend=0, btc=0, card=0 (plain text)
 
+const { mdFetch } = require('../lib/md.js'); // Dec 20: market data via our websocket server, Binance as fallback
 const BASE = 'https://fapi.binance.com';   // USDT-M futures, same data and symbols as scan.js (was spot)
 
 // Optional Upstash Redis (same env vars as intraday.js) so each daily setup is sent exactly once.
@@ -133,13 +134,13 @@ module.exports = async (req, res) => {
   let btcBelow = false;
   if (useBtc) {
     try {
-      const rb = await fetch(`${BASE}/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=100`);
+      const rb = await mdFetch(`${BASE}/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=100`);
       if (rb.ok) { const kb = (await rb.json()).slice(0, -1).map(x => +x[4]); if (kb.length >= 51) btcBelow = kb[kb.length - 1] < sma(kb, 50, kb.length - 1); }
     } catch (e) { /* no BTC data: do not block */ }
   }
   const results = await Promise.all(pairs.map(async (sym) => {
     try {
-      const r = await fetch(`${BASE}/fapi/v1/klines?symbol=${sym}&interval=1d&limit=100`);
+      const r = await mdFetch(`${BASE}/fapi/v1/klines?symbol=${sym}&interval=1d&limit=100`);
       if (!r.ok) return { sym, error: 'HTTP ' + r.status };
       return analyse(sym, await r.json(), { minStopPct, maxStopPct, volX, trend: useTrend, btcBelow }) || { sym, error: 'not enough data (needs 55 daily candles)' };
     } catch (e) { return { sym, error: String(e.message || e) }; }
@@ -152,7 +153,7 @@ module.exports = async (req, res) => {
   // 24h volume + last price for the signals only (one request): used for the volume floor and the card footer
   if (fresh.length) {
     try {
-      const r = await fetch(`${BASE}/fapi/v1/ticker/24hr`);   // futures has no symbols= filter: one call, keep only the signals
+      const r = await mdFetch(`${BASE}/fapi/v1/ticker/24hr`);   // futures has no symbols= filter: one call, keep only the signals
       if (r.ok) {
         const tk = {};
         const want = new Set(fresh.map(x => x.sym));

@@ -20,6 +20,7 @@
 //               adxmin=<n> (SMA20-cross ADX floor, default 20, 0 = off), adxdir=0 (turn off the +DI/-DI direction check)
 
 const BASE = 'https://fapi.binance.com';
+const { mdFetch, mdStats, mdOn } = require('../lib/md.js'); // Dec 20: market data via our websocket server on Render, Binance as fallback
 let MIN_STOP_PCT = 0.7;    // Dec 12: 0.5 -> 0.7 so fees eat less of each R (15m keeps its own 0.9 default below)
 let _MSP_OLD = 0.5;    // min stop distance in % of entry: tighter stops are widened to this so TP1/TP2/TP3 never bunch together (override: &minstop=<%>, 0 = off)
 let STOP_ATR = 2;         // stop distance in ATR multiples (override: &stopatr=<x>; 15m default 2.5)
@@ -617,7 +618,7 @@ const closedOnly = (raw) => { const t = Date.now(); return raw.filter(x => +x[6]
 const formingOf = (raw) => { const t = Date.now(), f = raw.length ? raw[raw.length - 1] : null; return f && +f[6] >= t ? f : null; };
 const CLOSE_SETTLE_MS = 2500;    // wait at least this long after a candle close before reading it (Binance finishing the last trades)
 async function getJSON(url) {
-  const r = await fetch(url);
+  const r = await mdFetch(url);
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
@@ -2741,7 +2742,7 @@ async function marketMood(btcMom, interval, dry) {
     try { const r = await fetch('https://api.alternative.me/fng/?limit=1'); if (r.ok) { const j = await r.json(); fng = +j.data[0].value; fngLabel = j.data[0].value_classification; } } catch (e) {}
     let fund = null;                                                              // average funding rate (%) across the majors
     try {
-      const r = await fetch(`${BASE}/fapi/v1/premiumIndex`);
+      const r = await mdFetch(`${BASE}/fapi/v1/premiumIndex`);
       if (r.ok) {
         const all = await r.json(), want = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'BNBUSDT', 'DOGEUSDT'];
         const v = all.filter(x => want.includes(x.symbol)).map(x => +x.lastFundingRate * 100);
@@ -3011,7 +3012,7 @@ async function handleScan(req, res) {
     res.json = body => { const cpuMain = (c => Math.round((c.user + c.system) / 1000))(process.cpuUsage(cpu0)), msMain = Date.now() - t0; return Promise.all(Object.entries(bg).map(async ([k, p]) => { const v = await p; if (body && typeof body === 'object' && k in body) body[k] = v; })).then(() => {
       // Dec 17: one line per scan in the Vercel logs (no secrets), so runs and sends can be checked there
       try { const b = body || {}, n = a => Array.isArray(a) ? a.length : undefined;
-        console.log('[scan]', JSON.stringify({ iv: b.interval, only: b.only, autofull: (checkerCall && !resultsOnly) || undefined, status: res.statusCode, scanned: b.scanned, signals: n(b.signals), sent: n(b.sent) ?? n(b.outcomes), sentTo: Array.isArray(b.sent) ? b.sent.map(x => x && x.sym ? x.sym + ':' + (x.type || '') + ':' + (x.via || '') : String(x)).slice(0, 12) : undefined, error: b.error || b.redisErr || b.imageError || undefined, ms: Date.now() - t0, cpuMs: (c => Math.round((c.user + c.system) / 1000))(process.cpuUsage(cpu0)), auto: b.autoTrade ? (b.autoTrade.error || (b.autoTrade.actions || []).length) : undefined, cpuMain, msMain, bgMs: Object.keys(bgMs).length ? bgMs : undefined })); } catch (e) {}
+        console.log('[scan]', JSON.stringify({ iv: b.interval, only: b.only, autofull: (checkerCall && !resultsOnly) || undefined, status: res.statusCode, scanned: b.scanned, signals: n(b.signals), sent: n(b.sent) ?? n(b.outcomes), sentTo: Array.isArray(b.sent) ? b.sent.map(x => x && x.sym ? x.sym + ':' + (x.type || '') + ':' + (x.via || '') : String(x)).slice(0, 12) : undefined, error: b.error || b.redisErr || b.imageError || undefined, ms: Date.now() - t0, cpuMs: (c => Math.round((c.user + c.system) / 1000))(process.cpuUsage(cpu0)), auto: b.autoTrade ? (b.autoTrade.error || (b.autoTrade.actions || []).length) : undefined, cpuMain, msMain, md: mdOn ? mdStats.md + ' ok/' + mdStats.fallback + ' fallback' : undefined, bgMs: Object.keys(bgMs).length ? bgMs : undefined })); } catch (e) {}
       return _json(body);
     }); }; } // Dec 19: cpuMain/msMain = before the background jobs finish; bgMs = wall ms per background job (which job costs the time)
   const bgRun = (name, fn) => { const s0 = Date.now(); bg[name] = Promise.resolve().then(fn).catch(e => ({ error: String(e.message || e) })).finally(() => { bgMs[name] = Date.now() - s0; }); };
@@ -3076,12 +3077,12 @@ async function handleScan(req, res) {
   // Bitcoin trend (same HTF as the pair filter): fetched once, used to block longs in a falling market
   let btcTrend = null;
   if (useBtc && htfInt) {
-    try { const rb = await fetch(`${BASE}/fapi/v1/klines?symbol=BTCUSDT&interval=${htfInt}&limit=200`); if (rb.ok) btcTrend = buildHtf(await rb.json(), htfInt); } catch (e) {}
+    try { const rb = await mdFetch(`${BASE}/fapi/v1/klines?symbol=BTCUSDT&interval=${htfInt}&limit=200`); if (rb.ok) btcTrend = buildHtf(await rb.json(), htfInt); } catch (e) {}
   }
   // Bitcoin short-term shock state on the scan interval (bounce / green candle / volatility spike)
   let btcMom = null;
   if (useBtc) {
-    try { const rm = await fetch(`${BASE}/fapi/v1/klines?symbol=BTCUSDT&interval=${interval}&limit=${Math.max(candles, 200)}`); if (rm.ok) btcMom = buildBtcMom(await rm.json()); } catch (e) {}
+    try { const rm = await mdFetch(`${BASE}/fapi/v1/klines?symbol=BTCUSDT&interval=${interval}&limit=${Math.max(candles, 200)}`); if (rm.ok) btcMom = buildBtcMom(await rm.json()); } catch (e) {}
   }
 
   const mood = (!resultsOnly && interval === (process.env.MOOD_INTERVAL || '15m') && q.mood !== '0') ? await marketMood(btcMom, interval, dry) : null;   // market mood alert: once per 15m cycle, only on change (&mood=0 off)
@@ -3105,13 +3106,13 @@ async function handleScan(req, res) {
       const sym = pairs[next++];
       if (Date.now() > deadline) { results.push({ sym, timedOut: true }); continue; }
       try {
-        const r = await fetch(`${BASE}/fapi/v1/klines?symbol=${sym}&interval=${interval}&limit=${candles}`);
+        const r = await mdFetch(`${BASE}/fapi/v1/klines?symbol=${sym}&interval=${interval}&limit=${candles}`);
         if (!r.ok) { results.push({ sym, error: 'HTTP ' + r.status }); continue; }
         const raw = await r.json();
         let htf = null, htfRaw = null;
         if (useHtf && htfInt) {
           try {
-            const rh = await fetch(`${BASE}/fapi/v1/klines?symbol=${sym}&interval=${htfInt}&limit=200`);
+            const rh = await mdFetch(`${BASE}/fapi/v1/klines?symbol=${sym}&interval=${htfInt}&limit=200`);
             if (rh.ok) { htfRaw = await rh.json(); htf = buildHtf(htfRaw, htfInt, HTF_STRICT); }
           } catch (e) {}
         }
@@ -3541,6 +3542,7 @@ async function handleScan(req, res) {
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
     clusterModel: cmObj ? Object.assign({ liveLongs: CM_LIVE }, cmObj.pub) : { on: CM_ON },
+    marketData: { server: mdOn ? 'websocket server (Render)' : 'Binance REST (CANDLES_URL not set)', fromServer: mdStats.md, fellBackToBinance: mdStats.fallback },
     autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { sweepEntry: SWEEP_ENTRY, shortBodyMax: SHORT_BODY_MAX || 'off', htfFlatPaper: HTF_FLAT_PAPER, reinforcedModel: BANDIT_LIVE, pullLong: PULL_LONG, emaStackLong: EMA_STACK_LONG, volMax: VOL_MAX || 'off', btcFollowerShort: FOL_ON, crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT, evGate: EV_GATE ? { on: true, minR: EV_GATE_MIN } : false, structureShort: STRUCT_SHORT, crt1hPassShort: CRT1H_PASS, badPatternShort: BADPAT_SHORT, smallLockLong: require('../lib/smalllock.js').CFG(), unsupervisedLongs: CM_LIVE }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
     tp1ExitShadow: (() => { const fin = allTrades.filter(isFinal), lg = logRaw ? logRaw.filter(r => r.iv === interval) : null;
       return { recentReplay: { ALL: tp1ExitStats(fin), LONG: tp1ExitStats(fin.filter(t => t.side === 'LONG')), SHORT: tp1ExitStats(fin.filter(t => t.side === 'SHORT')) },
