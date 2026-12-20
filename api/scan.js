@@ -1832,6 +1832,89 @@ function patternShadow(trades) {
   return out;
 }
 
+// ---- BLOCKED-SETUP SHADOW (Dec 20, paper only, nothing is filtered or sent). Replays the loaded candles and follows every SMA20-cross / DI-cross
+// setup that the basic entry filters BLOCKED (falling ADX, weak ADX, weak volume, against SMA50, against the DI direction, stop too wide)
+// as if it had been taken, and scores it the same way as the setups that PASSED those filters, so the two can be compared.
+// Same entry (signal close), swing stop, TP1/TP2/TP3 in thirds, stop moves and time stop as the live plan; net R after fees.
+// Setups that the HTF trend, the BTC SMA50 long rule or the rally rule would block anyway are left out (loosening this filter would not let them through).
+// One setup per coin and side at a time. Recomputed on every scan from the loaded candles (~5 days on 15m), so it needs no waiting.
+function blockedReplay(sym, h, l, c, v, ct, dm, n, useTrend, volX, htf, btc) {
+  const out = [], P = 14, A = new Array(c.length).fill(null);
+  let run = 0;
+  for (let k = 1; k <= P && k < c.length; k++) run += Math.max(h[k] - l[k], Math.abs(h[k] - c[k - 1]), Math.abs(l[k] - c[k - 1]));
+  if (c.length > P) { run /= P; A[P] = run; for (let k = P + 1; k < c.length; k++) { run = (run * (P - 1) + Math.max(h[k] - l[k], Math.abs(h[k] - c[k - 1]), Math.abs(l[k] - c[k - 1]))) / P; A[k] = run; } }
+  const busy = { LONG: -1, SHORT: -1 };
+  for (let i = 60; i < n; i++) {
+    const smaNow = sma(c, 20, i), smaPrev = sma(c, 20, i - 1);
+    let side = null, kind = 'SMA';
+    if (c[i - 1] <= smaPrev && c[i] > smaNow) side = 'LONG';
+    if (c[i - 1] >= smaPrev && c[i] < smaNow) side = 'SHORT';
+    if (!side && DI_SIGNAL && dm.adx[i] !== null && dm.pdi[i - 1] !== null) {
+      kind = 'DI';
+      if (dm.pdi[i - 1] <= dm.mdi[i - 1] && dm.pdi[i] > dm.mdi[i]) side = 'LONG';
+      if (dm.pdi[i - 1] >= dm.mdi[i - 1] && dm.pdi[i] < dm.mdi[i]) side = 'SHORT';
+    }
+    if (!side || i <= busy[side] || !(A[i] > 0)) continue;
+    // filters this shadow does not test: if one of them blocks the setup, loosening the tested filters would not help, so it is not counted
+    if (htf) { const hs = htf.dirAt(ct[i]); if (hs && hs !== side) continue; }
+    if (side === 'LONG' && btc && sym !== 'BTCUSDT' && btc.dirAt(ct[i]) === 'SHORT') continue;
+    if (RALLY_SHORT && side === 'SHORT' && c[i] > c[i - 12]) continue;
+    const entry = c[i], a = A[i], dir = side === 'LONG' ? 1 : -1;
+    let risk = swingRisk(side, h, l, i, a, entry, STOP_ATR * a);
+    if (MIN_STOP_PCT > 0 && risk / entry * 100 < MIN_STOP_PCT) risk = entry * MIN_STOP_PCT / 100;
+    const s50 = sma(c, 50, i), a0 = dm.adx[i], a3 = dm.adx[i - 3];
+    const fails = []; // every tested filter this setup fails, in the order the live scan checks them (the first one is the reason the scan reports)
+    if (kind === 'SMA') {
+      if (useTrend && (side === 'LONG' ? c[i] < s50 : c[i] > s50)) fails.push('against SMA50');
+      if (v && volX > 0) { const av = v.slice(i - 20, i).reduce((x, y) => x + y, 0) / 20; if (av > 0 && v[i] < av * volX) fails.push('weak volume'); }
+      if (MAX_STOP_PCT > 0 && risk / entry * 100 > MAX_STOP_PCT) fails.push('stop too wide');
+      if (a0 === null) continue;
+      if (ADX_DIR && dm.pdi[i] !== null && (side === 'LONG' ? dm.pdi[i] <= dm.mdi[i] : dm.mdi[i] <= dm.pdi[i])) fails.push('against DI direction');
+      if (ADX_MIN > 0 && a0 < ADX_MIN) fails.push('SMA weak ADX');
+      if (ADX_RISING && a3 !== null && a0 <= a3) fails.push('SMA falling ADX');
+    } else {
+      if (a0 < DI_ADX_MIN) fails.push('DI weak ADX');
+      if (a3 !== null && a0 <= a3) fails.push('DI falling ADX');
+      if (useTrend && (side === 'LONG' ? c[i] < s50 : c[i] > s50)) fails.push('against SMA50');
+      if (MAX_STOP_PCT > 0 && risk / entry * 100 > MAX_STOP_PCT) fails.push('stop too wide');
+    }
+    // walk forward: stop first if a candle touches both, thirds at TP1/TP2/TP3, stop moves after TP1/TP2, time stop if no TP1 in time
+    const tps = [1, 2, 3].map(k => entry + dir * risk * k);
+    let stop = entry - dir * risk, b = 0, r = null, end = n;
+    for (let j = i + 1; j <= n; j++) {
+      if (TIME_STOP_BARS > 0 && b === 0 && j - i > TIME_STOP_BARS) { r = Math.max(-1, Math.min(1, dir * (c[j - 1] - entry) / risk)); end = j - 1; break; }
+      if (side === 'LONG' ? l[j] <= stop : h[j] >= stop) { const sr = dir * (stop - entry) / risk; r = b * (b + 1) / 6 + (3 - b) / 3 * sr; end = j; break; }
+      let reached = b; tps.forEach((lv, m) => { if (side === 'LONG' ? h[j] >= lv : l[j] <= lv) reached = Math.max(reached, m + 1); });
+      if (reached > b) {
+        b = reached;
+        if (b === 3) { r = 2; end = j; break; }
+        if (STOP_MOVE > 0) { const ns = STOP_MOVE === 1 && b >= 2 ? tps[0] : entry; if (side === 'LONG' ? ns > stop : ns < stop) stop = ns; }
+      }
+    }
+    busy[side] = end;
+    if (r === null) continue; // still running at the last candle
+    out.push({ side, kind, fails, r: +(r - FEE_PCT / (risk / entry * 100)).toFixed(3), t: ct[i] });
+  }
+  return out;
+}
+function blockedReport(list) {
+  const st = (a) => { const s = a.reduce((x, y) => x + y.r, 0);
+    return { closed: a.length, winRate: a.length ? (a.filter(x => x.r > 0).length / a.length * 100).toFixed(1) + '%' : 'n/a', avgR: a.length ? +(s / a.length).toFixed(3) : null, totalR: +s.toFixed(1) }; };
+  const side = (sd) => {
+    const a = list.filter(x => x.side === sd), o = { passed: st(a.filter(x => !x.fails.length)), blocked: st(a.filter(x => x.fails.length)), byReason: {} };
+    [...new Set(a.flatMap(x => x.fails))].forEach(k => {
+      const first = a.filter(x => x.fails[0] === k), only = a.filter(x => x.fails.length === 1 && x.fails[0] === k);
+      o.byReason[k] = Object.assign(st(first), { onlyThis: st(only) });
+    });
+    o.overlaps = {}; // how often two filters block the SAME setup (pairs), most common first
+    a.forEach(x => { for (let p = 0; p < x.fails.length; p++) for (let q = p + 1; q < x.fails.length; q++) { const key = [x.fails[p], x.fails[q]].sort().join(' + '); o.overlaps[key] = (o.overlaps[key] || 0) + 1; } });
+    o.overlaps = Object.fromEntries(Object.entries(o.overlaps).sort((u, w) => w[1] - u[1]));
+    return o;
+  };
+  return { source: 'replay of the loaded candles, recomputed every scan', LONG: side('LONG'), SHORT: side('SHORT'),
+    note: 'paper only, nothing filtered. Every SMA20/DI setup the basic filters blocked, followed as if taken (same entry, swing stop, TP1-3 in thirds, stop moves, time stop, net R after fees). passed = setups that cleared all these filters, scored the same way. byReason = blocked setups grouped by the FIRST filter that blocked them (as in skipSummary); onlyThis = setups blocked by that filter and nothing else, i.e. what switching just that filter off would add. A filter is costing you when its onlyThis avgR is at or above passed avgR past ~100 trades; it protects you when clearly below. Leaves out setups the HTF trend, BTC SMA50 or rally rule would block anyway.' };
+}
+
 function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom, light) { // light (Dec 19): every-minute checker; skips the paper tests, which only the main scan's log and reports use
   const cl = cleanKlines(Array.isArray(raw) ? closedOnly(raw) : raw, barMs); // drop the still-forming candle (by close time), then validate
   if (cl.reason) return { sym, bad: cl.reason };
@@ -2015,7 +2098,8 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom, light) { // 
     if (i === n) entry = t;
   }
   // Dec 18: failed-breakout short, flip-a-stopped-long and safe-stop shadows removed (verdicts: -446R, -29.5R, worse for shorts).
-  return { sym, trades, entry, filtered, ohlc, n };
+  let blk = null; if (!light) { try { blk = blockedReplay(sym, h, l, c, vols, ct, dm, n, useTrend, volX, htf, btc); } catch (e) {} } // SHADOW ONLY (Dec 20)
+  return { sym, trades, entry, filtered, ohlc, n, blk };
 }
 
 // ---------------------------------------------------------------- image card (satori + resvg-js)
@@ -3282,7 +3366,7 @@ async function handleScan(req, res) {
     settingsFrom: q.like === 'live' ? 'live job' : 'this link',
     outcomes: sent.filter(x => x.type !== 'entry').map(x => `${x.sym} ${x.type}`),
     dedupe: HAS_REDIS ? 'redis' : 'OFF - add Upstash Redis; results disabled', redisErr,
-    btcFilter: useBtc ? (btcTrend ? 'on' : 'on but BTC data failed to load') : 'off', rallyRule: { shorts: RALLY_SHORT, candles: 12 }, btcGuard: { bounce: BTC_BOUNCE_PCT, bars: BTC_BOUNCE_BARS, green: BTC_GREEN_ATR, vol: BTC_VOL_X, loaded: !!btcMom, maxSameSide: MAX_SAME_SIDE }, skipped, skipSummary: skipped.reduce((o, m) => { const k = m.replace(/^[^:]+: /, '').replace(/[0-9.]+/g, '#'); o[k] = (o[k] || 0) + 1; return o; }, {}), notSent, stats, volCheck: logReports ? logReports.volCheck : null, banditShadow: logReports ? logReports.bandit : null, perCoin,
+    btcFilter: useBtc ? (btcTrend ? 'on' : 'on but BTC data failed to load') : 'off', rallyRule: { shorts: RALLY_SHORT, candles: 12 }, btcGuard: { bounce: BTC_BOUNCE_PCT, bars: BTC_BOUNCE_BARS, green: BTC_GREEN_ATR, vol: BTC_VOL_X, loaded: !!btcMom, maxSameSide: MAX_SAME_SIDE }, skipped, skipSummary: skipped.reduce((o, m) => { const k = m.replace(/^[^:]+: /, '').replace(/[0-9.]+/g, '#'); o[k] = (o[k] || 0) + 1; return o; }, {}), blockedShadow: (() => { try { return blockedReport(ok.flatMap(x => x.blk || [])); } catch (e) { return { error: e.message }; } })(), notSent, stats, volCheck: logReports ? logReports.volCheck : null, banditShadow: logReports ? logReports.bandit : null, perCoin,
     learning: learning ? { enabled: useLearn, logged, logSize, logTotal, pruned, rMode: rModeName, feePct: FEE_PCT, minSide: MIN_SIDE_TRADES, minCoin: MIN_COIN_TRADES, sideWindow: SIDE_WINDOW, coinWindow: COIN_WINDOW, pauseSince: PAUSE_SINCE ? new Date(PAUSE_SINCE).toISOString() : null,
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
