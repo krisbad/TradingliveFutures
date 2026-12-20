@@ -3359,6 +3359,16 @@ async function handleScan(req, res) {
       await redis(cmds);
     } catch (e) {}
   }
+  // Dec 20: cron-job.org fails a run whose reply is too big ("output too large"); the full report keeps growing with paper tests.
+  // Calls from cron-job.org (by User-Agent) or with &brief=1 get a short summary; the scan itself is identical. &brief=0 forces the full report.
+  const briefCall = q.brief === '1' || (q.brief !== '0' && /cron-job\.org/i.test(String((req.headers && req.headers['user-agent']) || '')));
+  if (briefCall) return res.status(200).json({
+    brief: true, interval, scanned: ok.length, listed, timedOut, signals: alerts.map(x => `${x.sym} ${x.side}`),
+    sent: (sent || []).map(x => x && x.sym ? `${x.sym} ${x.type || x.side || ''}`.trim() : String(x)),
+    skipSummary: skipped.reduce((o, m) => { const k = m.replace(/^[^:]+: /, '').replace(/[0-9.]+/g, '#'); o[k] = (o[k] || 0) + 1; return o; }, {}),
+    autoTrade: autoTrade ? { error: autoTrade.error || undefined, actions: (autoTrade.actions || []).length } : null,
+    redisErr, imageError: lastImageError, errors: errors.slice(0, 5), errorCount: errors.length, note: 'short reply for cron-job.org; open the link in a browser (or add &brief=0) for the full report',
+  });
   res.status(200).json({
     interval, windowMin, scanned: ok.length, listed, top: explicit ? 'custom list' : top, tooNew, timedOut,
     signals: alerts.map(x => `${x.sym} ${x.side}`),
