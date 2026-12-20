@@ -1859,6 +1859,14 @@ function blockedReplay(sym, h, l, c, v, ct, dm, n, useTrend, volX, htf, btc, op,
     let risk = swingRisk(side, h, l, i, a, entry, STOP_ATR * a);
     if (MIN_STOP_PCT > 0 && risk / entry * 100 < MIN_STOP_PCT) risk = entry * MIN_STOP_PCT / 100;
     const s50 = sma(c, 50, i), a0 = dm.adx[i], a3 = dm.adx[i - 3];
+    // Dec 20: pattern stop / measured-move target (&lstop / &lmm, &sstop / &smm), same as the live levelsFromBreak: a too-small measured move is a filter,
+    // and when the setup clears it, it is scored with the live plan's pattern stop and measured TP3
+    let tp3R = 3, mmFail = false, pWide = false;
+    if ((NR[side].pstop || NR[side].mm) && i > BREAKOUT_LOOKBACK) {
+      let lv = null; try { lv = levelsFromBreak(side, h, l, c, i, a, null); } catch (e) {}
+      if (lv && lv.side) { risk = lv.risk; tp3R = lv.tp3R || 3; }
+      else if (lv && lv.filtered) { if (/measured-move/.test(lv.filtered)) mmFail = true; else if (/stop too wide/.test(lv.filtered)) pWide = true; }
+    }
     const fails = []; // every live filter this setup fails, in the order the live scan checks them (the first one is the reason the scan reports)
     // Dec 20: every live entry filter is tracked (owner: "any filter that is being used is being tracked"). Same switches as the live scan, so a filter that is off is not counted.
     if (btcMom && sym !== 'BTCUSDT') { const m = btcMom.stateAt(ct[i]); if (m) {
@@ -1872,7 +1880,8 @@ function blockedReplay(sym, h, l, c, v, ct, dm, n, useTrend, volX, htf, btc, op,
       if (useTrend && (side === 'LONG' ? c[i] < s50 : c[i] > s50)) fails.push('against SMA50');
       if (v && volX > 0) { const av = v.slice(i - 20, i).reduce((x, y) => x + y, 0) / 20; if (av > 0 && v[i] < av * volX) fails.push('weak volume'); }
       if (NR[side].brk && i > BREAKOUT_LOOKBACK && breakGate(side, h, l, c, i)) fails.push('no breakout'); // Dec 20: the lbreak/sbreak rule (close not past the N-candle high/low, or wrong-colour candle)
-      if (MAX_STOP_PCT > 0 && risk / entry * 100 > MAX_STOP_PCT) fails.push('stop too wide');
+      if (pWide || (MAX_STOP_PCT > 0 && risk / entry * 100 > MAX_STOP_PCT)) fails.push('stop too wide');
+      if (mmFail) fails.push('measured move too small');
       if (a0 === null) continue;
       if (ADX_DIR && dm.pdi[i] !== null && (side === 'LONG' ? dm.pdi[i] <= dm.mdi[i] : dm.mdi[i] <= dm.pdi[i])) fails.push('against DI direction');
       if (ADX_MIN > 0 && a0 < ADX_MIN) fails.push('SMA weak ADX');
@@ -1882,7 +1891,8 @@ function blockedReplay(sym, h, l, c, v, ct, dm, n, useTrend, volX, htf, btc, op,
       if (a3 !== null && a0 <= a3) fails.push('DI falling ADX');
       if (useTrend && (side === 'LONG' ? c[i] < s50 : c[i] > s50)) fails.push('against SMA50');
       if (NR[side].brk && i > BREAKOUT_LOOKBACK && breakGate(side, h, l, c, i)) fails.push('no breakout'); // Dec 20: same break rule as the live DI trigger
-      if (MAX_STOP_PCT > 0 && risk / entry * 100 > MAX_STOP_PCT) fails.push('stop too wide');
+      if (pWide || (MAX_STOP_PCT > 0 && risk / entry * 100 > MAX_STOP_PCT)) fails.push('stop too wide');
+      if (mmFail) fails.push('measured move too small');
     }
     if (RALLY_SHORT && side === 'SHORT' && c[i] > c[i - 12]) fails.push('rally into short');
     if (FOL_ON && side === 'SHORT' && btcMom && sym !== 'BTCUSDT') { let fo = null; try { fo = btcMom.follow(ct, c, i, FOL_BARS, FOL_BTC_BARS); } catch (e) {} if (fo && fo.bu >= FOL_BTC_UP && fo.corr >= FOL_CORR) fails.push('BTC follower while BTC rises'); }
@@ -1894,7 +1904,7 @@ function blockedReplay(sym, h, l, c, v, ct, dm, n, useTrend, volX, htf, btc, op,
     if (side === 'SHORT' && BADPAT_SHORT && BAD_SHORT_PATTERNS.some(p => pat.includes(p))) fails.push('bad short pattern');
     if (side === 'SHORT' && STRUCT_SHORT) { let ms = null; try { ms = structureAt(side, h, l, i); } catch (e) {} if (ms === 0 && !(CRT1H_PASS && pat.includes('crt1h'))) fails.push('no lower highs/lows'); }
     // walk forward: stop first if a candle touches both, thirds at TP1/TP2/TP3, stop moves after TP1/TP2, time stop if no TP1 in time
-    const tps = [1, 2, 3].map(k => entry + dir * risk * k);
+    const tps = [1, 2, tp3R].map(k => entry + dir * risk * k);
     let stop = entry - dir * risk, b = 0, r = null, end = n;
     for (let j = i + 1; j <= n; j++) {
       if (TIME_STOP_BARS > 0 && b === 0 && j - i > TIME_STOP_BARS) { r = Math.max(-1, Math.min(1, dir * (c[j - 1] - entry) / risk)); end = j - 1; break; }
@@ -1902,7 +1912,7 @@ function blockedReplay(sym, h, l, c, v, ct, dm, n, useTrend, volX, htf, btc, op,
       let reached = b; tps.forEach((lv, m) => { if (side === 'LONG' ? h[j] >= lv : l[j] <= lv) reached = Math.max(reached, m + 1); });
       if (reached > b) {
         b = reached;
-        if (b === 3) { r = 2; end = j; break; }
+        if (b === 3) { r = (3 + tp3R) / 3; end = j; break; }
         if (STOP_MOVE > 0) { const ns = STOP_MOVE === 1 && b >= 2 ? tps[0] : entry; if (side === 'LONG' ? ns > stop : ns < stop) stop = ns; }
       }
     }
@@ -1927,7 +1937,7 @@ function blockedReport(list) {
     return o;
   };
   return { source: 'replay of the loaded candles, recomputed every scan', LONG: side('LONG'), SHORT: side('SHORT'),
-    note: 'paper only, nothing filtered. Every SMA20/DI setup the basic filters blocked, followed as if taken (same entry, swing stop, TP1-3 in thirds, stop moves, time stop, net R after fees). passed = setups that cleared all these filters, scored the same way. byReason = blocked setups grouped by the FIRST filter that blocked them (as in skipSummary); onlyThis = setups blocked by that filter and nothing else, i.e. what switching just that filter off would add. A filter is costing you when its onlyThis avgR is at or above passed avgR past ~100 trades; it protects you when clearly below. Since Dec 20 every live entry filter is tracked (BTC guards, BTC SMA50, HTF trend, SMA50, volume, break rule, stop cap, DI/ADX, rally, BTC follower, volume spike, 1h/4h CRT, EMA stack, bad short patterns, short structure); a filter that is switched off is not counted. Not in here: cooldown, and the send-time gates (EV gate, learning model, paused sides/coins), which have their own reports. no breakout (Dec 20) = the break rule (&lbreak / &sbreak): close not beyond the ' + BREAKOUT_LOOKBACK + '-candle high (long) / low (short), or the candle not green / red; only tested on a side where that rule is on.' };
+    note: 'paper only, nothing filtered. Every SMA20/DI setup the basic filters blocked, followed as if taken (same entry, swing stop, TP1-3 in thirds, stop moves, time stop, net R after fees). passed = setups that cleared all these filters, scored the same way. byReason = blocked setups grouped by the FIRST filter that blocked them (as in skipSummary); onlyThis = setups blocked by that filter and nothing else, i.e. what switching just that filter off would add. A filter is costing you when its onlyThis avgR is at or above passed avgR past ~100 trades; it protects you when clearly below. Since Dec 20 every live entry filter is tracked (BTC guards, BTC SMA50, HTF trend, SMA50, volume, break rule, stop cap, DI/ADX, rally, BTC follower, volume spike, 1h/4h CRT, EMA stack, bad short patterns, short structure, measured-move target, pattern stop); a filter that is switched off is not counted. Not in here: cooldown, and the send-time gates (EV gate, learning model, paused sides/coins), which have their own reports. no breakout (Dec 20) = the break rule (&lbreak / &sbreak): close not beyond the ' + BREAKOUT_LOOKBACK + '-candle high (long) / low (short), or the candle not green / red; only tested on a side where that rule is on.' };
 }
 
 function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom, light) { // light (Dec 19): every-minute checker; skips the paper tests, which only the main scan's log and reports use
