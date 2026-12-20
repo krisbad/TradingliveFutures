@@ -47,6 +47,7 @@ let PAPER_SET = new Set(['lbreak', 'lmm']); // Dec 20: rules moved to paper (PAP
 let PSTOP_MIN_ATR = 2.5;
 let PSTOP_BARS = 10, PSTOP_BUF_ATR = 0.1, MM_MIN_R = 2.5, MM_MAX_R = 6, RETEST_WINDOW = 6, RETEST_TOL_ATR = 0.3, HTF_MIN_SLOPE_PCT = 0.05, BREAKOUT_LOOKBACK = 20;
 let ADX_DIR = true;     // SMA20 cross: LONG needs +DI above -DI, SHORT needs -DI above +DI, so a strong trend against the trade is not entered (&adxdir=0 = off)
+let HTF_FLAT_PAPER = ['LONG']; // Dec 20 (owner): a FLAT/mixed HTF trend no longer blocks these sides (blockedShadow: 18 longs only it blocked, +0.56R avg vs +0.37R passed); blockedShadow paperFilters keeps scoring it. env HTF_FLAT_PAPER=LONG,SHORT / none, &htfflat=block (block again) / paper
 let HTF_STRICT = true;  // higher-timeframe trend needs the HTF close on the right side of its SMA50 AND the SMA50 sloping the same way; a flat/mixed HTF blocks the signal (&htfstrict=0 = old rule)
 let ADX_RISING = false; // SMA20 cross: also need ADX higher than 3 candles ago (&adxrise=1)
 let DI_SIGNAL = false;  // enable the separate +DI/-DI cross signal (&di=1)
@@ -1889,7 +1890,7 @@ function blockedReplay(sym, h, l, c, v, ct, dm, n, useTrend, volX, htf, btc, op,
       if (side === 'SHORT' && BTC_GREEN_ATR > 0 && m.bodyAtr >= BTC_GREEN_ATR) fails.push('BTC strong green candle');
     } }
     if (side === 'LONG' && btc && sym !== 'BTCUSDT' && btc.dirAt(ct[i]) === 'SHORT') fails.push('BTC below SMA50');
-    if (htf) { const hs = htf.dirAt(ct[i]); if (hs && hs !== side) fails.push(hs === 'FLAT' ? 'HTF trend flat' : 'against HTF trend'); }
+    if (htf) { const hs = htf.dirAt(ct[i]); if (hs === 'FLAT' && HTF_FLAT_PAPER.includes(side)) pf.push('HTF trend flat'); else if (hs && hs !== side) fails.push(hs === 'FLAT' ? 'HTF trend flat' : 'against HTF trend'); }
     if (kind === 'SMA') {
       if (useTrend && (side === 'LONG' ? c[i] < s50 : c[i] > s50)) fails.push('against SMA50');
       if (v && volX > 0) { const av = v.slice(i - 20, i).reduce((x, y) => x + y, 0) / 20; if (av > 0 && v[i] < av * volX) fails.push('weak volume'); }
@@ -2020,7 +2021,8 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom, light) { // 
     }
     if (s.side && htf) { // higher-timeframe filter: LONG only if HTF trend is up, SHORT only if down
       const hs = htf.dirAt(ct[i]);
-      if (hs && hs !== s.side) { if (i === n) filtered = hs === 'FLAT' ? `${s.side} while ${htf.label} trend is flat or mixed` : `${s.side} against ${htf.label} trend`; continue; }
+      if (hs === 'FLAT' && HTF_FLAT_PAPER.includes(s.side)) s.htfFlat = 1; // Dec 20: flat HTF is paper only on this side (tagged, not blocked)
+      else if (hs && hs !== s.side) { if (i === n) filtered = hs === 'FLAT' ? `${s.side} while ${htf.label} trend is flat or mixed` : `${s.side} against ${htf.label} trend`; continue; }
     }
     if (!s.side) { if (i === n) filtered = s.filtered; continue; }
     // RALLY RULE (live from Dec 11, shorts only): no short when price is higher than 12 candles ago (a rally into the short).
@@ -2453,6 +2455,7 @@ function journalFilters(x, iv) {
   if (!L && FOL_ON && x.sym !== 'BTCUSDT') on.push('btcFollower');
   if (VOL_MAX > 0) on.push('volMax ' + VOL_MAX + 'x');
   if (x.kind === 'PULL') on.push('pullback');
+  if (x.htfFlat) on.push('HTF flat (paper, let through)');
   let lock = null; try { const c = require('../lib/smalllock.js').CFG(); if (c.on && c.sides.includes(x.side) && c.ivs.includes(iv)) lock = c.lockR; } catch (e) {}
   return { on, ev: x.evBar ?? null, by: x.src === 'UNSUPERVISED' ? 'unsupervised' : 'supervised',
     cm: x.cm ? { g: x.cm.group, v: x.cm.verdict, live: !!(L && CM_LIVE) } : null, stake: x.rl ? x.rl.stake : 1,
@@ -2846,6 +2849,8 @@ async function handleScan(req, res) {
   ADX_RISING = q.adxrise !== undefined ? q.adxrise === '1' : DEFAULTS.ADX_RISING;
   ADX_DIR = q.adxdir !== undefined ? q.adxdir !== '0' : DEFAULTS.ADX_DIR;
   HTF_STRICT = q.htfstrict !== '0';
+  { const hf = q.htfflat === 'block' ? 'none' : q.htfflat === 'paper' ? 'LONG,SHORT' : process.env.HTF_FLAT_PAPER !== undefined ? String(process.env.HTF_FLAT_PAPER) : 'LONG';
+    HTF_FLAT_PAPER = hf.trim().toLowerCase() === 'none' ? [] : hf.toUpperCase().split(/[\s,]+/).filter(x => x === 'LONG' || x === 'SHORT'); }
   DI_SIGNAL = q.di !== undefined ? q.di === '1' : DEFAULTS.DI_SIGNAL;
   DI_ADX_MIN = q.diadx !== undefined ? +q.diadx : DEFAULTS.DI_ADX_MIN;
   SP_RISK_USD = q.sprisk !== undefined && +q.sprisk > 0 ? +q.sprisk : 1;
@@ -2872,7 +2877,7 @@ async function handleScan(req, res) {
   CM_LIVE = on15('cmlive', 'CM_LIVE');
   CM_ON = q.cm !== '0' && process.env.CLUSTER_MODEL !== '0'; CM_K = q.cmk && +q.cmk >= 3 && +q.cmk <= 16 ? Math.round(+q.cmk) : 8;
   STRUCT_SHORT = q.structshort !== undefined ? q.structshort === '1' : process.env.STRUCT_SHORT === '1'; // Dec 20 (owner): PAPER ONLY by default (blockedShadow: it blocked 9 shorts, all winners, +0.64R avg); blockedShadow paperFilters keeps scoring it. &structshort=1 / env STRUCT_SHORT=1 on
-  CRT1H_PASS = on15('crtpass', 'CRT1H_PASS'); BADPAT_SHORT = on15('badpat', 'BADPAT_SHORT'); EV_GATE = on15('evgate', 'EV_GATE');
+  CRT1H_PASS = on15('crtpass', 'CRT1H_PASS'); BADPAT_SHORT = on15('badpat', 'BADPAT_SHORT'); EV_GATE = q.evgate !== undefined ? q.evgate === '1' : process.env.EV_GATE === '1'; // Dec 20 (owner): PAPER ONLY by default (long model failed its walk-forward test, AUC 0.54; shadow gateEdgeR -0.01). The model keeps scoring every alert (shadow). &evgate=1 / env EV_GATE=1 on
   FOL_ON = q.follow !== undefined ? q.follow === '1' : process.env.FOLLOW_SHORT === '1'; // Dec 19 (later): back to PAPER ONLY (followShadow: it blocked 2 shorts, both winners). Shorts are still tagged, so followShadow keeps scoring it. &follow=1 or env FOLLOW_SHORT=1 turns it on
   FOL_CORR = q.folcorr !== undefined && +q.folcorr > 0 && +q.folcorr <= 1 ? +q.folcorr : 0.7;
   FOL_BTC_UP = q.folbtc !== undefined && +q.folbtc >= 0 && +q.folbtc <= 10 ? +q.folbtc : 0.3;
@@ -3490,7 +3495,7 @@ async function handleScan(req, res) {
       bySide: learning.sides, pausedSides: Object.keys(learning.blockSide), btcSplit: { enabled: BTC_SPLIT, upPct: BTC_UP_PCT, minTrades: REGIME_MIN_TRADES, minAvgR: REGIME_MIN_AVGR, bySide: learning.split, openSides: Object.keys(learning.regimeOpen), allowedNow: regimeAllowed }, pausedCoins: Object.keys(learning.blockCoin), byVolume: learning.bucket, basis: learning.basis, ownTrades: learning.ownTrades, byInterval: learning.breakdown.byInterval, byVolRatio: learning.breakdown.byVolRatio } : null,
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
     clusterModel: cmObj ? Object.assign({ liveLongs: CM_LIVE }, cmObj.pub) : { on: CM_ON },
-    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { reinforcedModel: BANDIT_LIVE, pullLong: PULL_LONG, emaStackLong: EMA_STACK_LONG, volMax: VOL_MAX || 'off', btcFollowerShort: FOL_ON, crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT, evGate: EV_GATE ? { on: true, minR: EV_GATE_MIN } : false, structureShort: STRUCT_SHORT, crt1hPassShort: CRT1H_PASS, badPatternShort: BADPAT_SHORT, smallLockLong: require('../lib/smalllock.js').CFG(), unsupervisedLongs: CM_LIVE }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
+    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { htfFlatPaper: HTF_FLAT_PAPER, reinforcedModel: BANDIT_LIVE, pullLong: PULL_LONG, emaStackLong: EMA_STACK_LONG, volMax: VOL_MAX || 'off', btcFollowerShort: FOL_ON, crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT, evGate: EV_GATE ? { on: true, minR: EV_GATE_MIN } : false, structureShort: STRUCT_SHORT, crt1hPassShort: CRT1H_PASS, badPatternShort: BADPAT_SHORT, smallLockLong: require('../lib/smalllock.js').CFG(), unsupervisedLongs: CM_LIVE }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
     tp1ExitShadow: (() => { const fin = allTrades.filter(isFinal), lg = logRaw ? logRaw.filter(r => r.iv === interval) : null;
       return { recentReplay: { ALL: tp1ExitStats(fin), LONG: tp1ExitStats(fin.filter(t => t.side === 'LONG')), SHORT: tp1ExitStats(fin.filter(t => t.side === 'SHORT')) },
         tradeLog: lg ? { ALL: logTp1Exit(lg), LONG: logTp1Exit(lg.filter(r => r.side === 'LONG')), SHORT: logTp1Exit(lg.filter(r => r.side === 'SHORT')) } : null,
