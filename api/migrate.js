@@ -1,6 +1,6 @@
 // migrate.js - one-time copy of the bot's HISTORY from the old Upstash Redis into the current one.
 //
-// Env vars (Vercel): OLD_REDIS_URL, OLD_REDIS_TOKEN (the old database, read-only token is enough), CRON_SECRET.
+// Env vars (Vercel): OLD_REDIS_URL, OLD_REDIS_TOKEN (the old database, read-only token is enough), CRON_SECRET or a temporary MIGRATE_KEY.
 //   /api/migrate?key=SECRET            -> info only: key counts by prefix in both databases + oldest trade / journal entry
 //   /api/migrate?key=SECRET&go=1       -> copies one batch; repeat with &cursor=<next> until done=true
 //
@@ -73,8 +73,9 @@ async function copyKey(k) {
 }
 
 module.exports = async (req, res) => {
-  const q = req.query || {}, secret = process.env.CRON_SECRET;
-  if (!secret || !(req.headers.authorization === `Bearer ${secret}` || q.key === secret)) return res.status(401).json({ error: 'unauthorized' });
+  const q = req.query || {}, secret = process.env.CRON_SECRET, mk = process.env.MIGRATE_KEY;
+  const ok = (secret && (req.headers.authorization === `Bearer ${secret}` || q.key === secret)) || (mk && q.key === mk);
+  if (!ok) return res.status(401).json({ error: 'unauthorized' });
   if (!OLD_URL || !OLD_TOKEN) return res.status(400).json({ error: 'Set OLD_REDIS_URL and OLD_REDIS_TOKEN in Vercel env vars, then redeploy' });
   if (!NEW_URL || !NEW_TOKEN) return res.status(400).json({ error: 'current Redis is not configured' });
   try {
