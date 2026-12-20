@@ -21,7 +21,7 @@ async function redis(cmds) {
     method: 'POST', headers: { Authorization: 'Bearer ' + R_TOKEN, 'Content-Type': 'application/json' },
     body: JSON.stringify(cmds),
   });
-  if (!r.ok) throw new Error('redis HTTP ' + r.status);
+  if (!r.ok) { let why = ''; try { why = String((await r.json()).error || ''); } catch (e) {} throw new Error('redis HTTP ' + r.status + (why ? ': ' + why.replace(/[A-Za-z0-9_-]{30,}/g, '…').slice(0, 160) : '')); }
   return (await r.json()).map(x => x.result);
 }
 
