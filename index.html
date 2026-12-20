@@ -4390,6 +4390,7 @@ function formatPrice(p) {
         ['pointerdown', 'touchstart'].forEach(n => b.addEventListener(n, e => e.stopPropagation(), { passive: true }));
         setInterval(() => { const off = Math.abs(state.panCandles) > 4; if (b.hidden === off) b.hidden = !off; b.style.right = (state.yAxisWidth + 8) + 'px'; }, 250); }
       let tg = null, glideId = 0, lastTap = 0;
+      const PINCH_Y_MIN = 0.5; // candles keep at least about half the chart height when you pinch the price smaller
       const stopGlide = () => { if (glideId) cancelAnimationFrame(glideId); glideId = 0; };
       canvas.addEventListener('touchstart', (e) => {
         stopGlide();
@@ -4398,7 +4399,10 @@ function formatPrice(p) {
           const a = e.touches[0], b = e.touches[1], v = window.__tlfView, st = candleStep();
           state.draggingChart = false; state.draggingAxis = false;
           state.pinchDist = Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
-          tg = { pinch: true, dx: Math.abs(a.clientX - b.clientX), dy: Math.abs(a.clientY - b.clientY), w: state.candleWidth, ys: state.yScaleMult,
+          const pdx = Math.abs(a.clientX - b.clientX), pdy = Math.abs(a.clientY - b.clientY);
+          // Dec 21 (owner's video: a slanted pinch squashed the candles into a thin strip): ONE axis per pinch. Fingers clearly one above the
+          // other = price scale; anything else (sideways or slanted, the usual pinch) = candle width only, the price keeps fitting the candles.
+          tg = { pinch: true, mode: pdy > 30 && pdy > pdx * 1.7 ? 'y' : 'x', dx: pdx, dy: pdy, w: state.candleWidth, ys: state.yScaleMult,
                  cx: (a.clientX + b.clientX) / 2 - rect.left, pan: state.panCandles, step: st, base: v ? v.rightCandleX - state.panCandles * st : 0, hasView: !!v };
         } else if (e.touches.length === 1) {
           const x = e.touches[0].clientX - rect.left, y = e.touches[0].clientY - rect.top;
@@ -4418,14 +4422,14 @@ function formatPrice(p) {
         if (e.touches.length === 2 && tg && tg.pinch) {
           const a = e.touches[0], b = e.touches[1];
           const dx = Math.abs(a.clientX - b.clientX), dy = Math.abs(a.clientY - b.clientY);
-          if (tg.dx > 30) { // sideways pinch: candle width, keeping the candle under your fingers in place
+          if (tg.mode === 'x' && tg.dx > 10) { // sideways pinch: candle width, keeping the candle under your fingers in place
             state.candleWidth = Math.max(minCandleW(), Math.min(34, tg.w * dx / tg.dx));
             if (tg.hasView) {
               const k = (tg.base + tg.pan * tg.step - tg.cx) / tg.step, st = candleStep();
               state.panCandles = clampPan((tg.cx + k * st - tg.base) / st);
             }
           }
-          if (tg.dy > 30) state.yScaleMult = Math.max(0.25, Math.min(6.0, tg.ys * dy / tg.dy)); // up/down pinch: price scale
+          if (tg.mode === 'y') state.yScaleMult = Math.max(Math.min(PINCH_Y_MIN, tg.ys), Math.min(6.0, tg.ys * dy / tg.dy)); // up/down pinch: price scale, never squashed below half height
         } else if (e.touches.length === 1) {
           const x = e.touches[0].clientX - rect.left, y = e.touches[0].clientY - rect.top;
           state.mouseX = x; state.mouseY = y;
