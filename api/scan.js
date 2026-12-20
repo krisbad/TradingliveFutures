@@ -1833,12 +1833,12 @@ function patternShadow(trades) {
 }
 
 // ---- BLOCKED-SETUP SHADOW (Dec 20, paper only, nothing is filtered or sent). Replays the loaded candles and follows every SMA20-cross / DI-cross
-// setup that the basic entry filters BLOCKED (falling ADX, weak ADX, weak volume, against SMA50, against the DI direction, stop too wide)
+// setup that the basic entry filters BLOCKED (falling ADX, weak ADX, weak volume, against SMA50, against the DI direction, stop too wide, no breakout when the break rule is on)
 // as if it had been taken, and scores it the same way as the setups that PASSED those filters, so the two can be compared.
 // Same entry (signal close), swing stop, TP1/TP2/TP3 in thirds, stop moves and time stop as the live plan; net R after fees.
-// Setups that the HTF trend, the BTC SMA50 long rule or the rally rule would block anyway are left out (loosening this filter would not let them through).
+// Since Dec 20 every live entry filter is a tested reason (nothing is left out), so 'passed' = setups the live scan would really have taken.
 // One setup per coin and side at a time. Recomputed on every scan from the loaded candles (~5 days on 15m), so it needs no waiting.
-function blockedReplay(sym, h, l, c, v, ct, dm, n, useTrend, volX, htf, btc) {
+function blockedReplay(sym, h, l, c, v, ct, dm, n, useTrend, volX, htf, btc, op, btcMom, barMs, emaS) {
   const out = [], P = 14, A = new Array(c.length).fill(null);
   let run = 0;
   for (let k = 1; k <= P && k < c.length; k++) run += Math.max(h[k] - l[k], Math.abs(h[k] - c[k - 1]), Math.abs(l[k] - c[k - 1]));
@@ -1855,18 +1855,23 @@ function blockedReplay(sym, h, l, c, v, ct, dm, n, useTrend, volX, htf, btc) {
       if (dm.pdi[i - 1] >= dm.mdi[i - 1] && dm.pdi[i] < dm.mdi[i]) side = 'SHORT';
     }
     if (!side || i <= busy[side] || !(A[i] > 0)) continue;
-    // filters this shadow does not test: if one of them blocks the setup, loosening the tested filters would not help, so it is not counted
-    if (htf) { const hs = htf.dirAt(ct[i]); if (hs && hs !== side) continue; }
-    if (side === 'LONG' && btc && sym !== 'BTCUSDT' && btc.dirAt(ct[i]) === 'SHORT') continue;
-    if (RALLY_SHORT && side === 'SHORT' && c[i] > c[i - 12]) continue;
     const entry = c[i], a = A[i], dir = side === 'LONG' ? 1 : -1;
     let risk = swingRisk(side, h, l, i, a, entry, STOP_ATR * a);
     if (MIN_STOP_PCT > 0 && risk / entry * 100 < MIN_STOP_PCT) risk = entry * MIN_STOP_PCT / 100;
     const s50 = sma(c, 50, i), a0 = dm.adx[i], a3 = dm.adx[i - 3];
-    const fails = []; // every tested filter this setup fails, in the order the live scan checks them (the first one is the reason the scan reports)
+    const fails = []; // every live filter this setup fails, in the order the live scan checks them (the first one is the reason the scan reports)
+    // Dec 20: every live entry filter is tracked (owner: "any filter that is being used is being tracked"). Same switches as the live scan, so a filter that is off is not counted.
+    if (btcMom && sym !== 'BTCUSDT') { const m = btcMom.stateAt(ct[i]); if (m) {
+      if (BTC_VOL_X > 0 && m.volX !== null && m.volX >= BTC_VOL_X && (BTC_VOL_MODE === 'all' || (side === 'SHORT' && m.ret > 0) || (side === 'LONG' && m.ret < 0) || m.ret === 0)) fails.push('BTC volatility spike');
+      if (side === 'SHORT' && BTC_BOUNCE_PCT > 0 && m.ret >= BTC_BOUNCE_PCT) fails.push('BTC bouncing');
+      if (side === 'SHORT' && BTC_GREEN_ATR > 0 && m.bodyAtr >= BTC_GREEN_ATR) fails.push('BTC strong green candle');
+    } }
+    if (side === 'LONG' && btc && sym !== 'BTCUSDT' && btc.dirAt(ct[i]) === 'SHORT') fails.push('BTC below SMA50');
+    if (htf) { const hs = htf.dirAt(ct[i]); if (hs && hs !== side) fails.push(hs === 'FLAT' ? 'HTF trend flat' : 'against HTF trend'); }
     if (kind === 'SMA') {
       if (useTrend && (side === 'LONG' ? c[i] < s50 : c[i] > s50)) fails.push('against SMA50');
       if (v && volX > 0) { const av = v.slice(i - 20, i).reduce((x, y) => x + y, 0) / 20; if (av > 0 && v[i] < av * volX) fails.push('weak volume'); }
+      if (NR[side].brk && i > BREAKOUT_LOOKBACK && breakGate(side, h, l, c, i)) fails.push('no breakout'); // Dec 20: the lbreak/sbreak rule (close not past the N-candle high/low, or wrong-colour candle)
       if (MAX_STOP_PCT > 0 && risk / entry * 100 > MAX_STOP_PCT) fails.push('stop too wide');
       if (a0 === null) continue;
       if (ADX_DIR && dm.pdi[i] !== null && (side === 'LONG' ? dm.pdi[i] <= dm.mdi[i] : dm.mdi[i] <= dm.pdi[i])) fails.push('against DI direction');
@@ -1876,8 +1881,18 @@ function blockedReplay(sym, h, l, c, v, ct, dm, n, useTrend, volX, htf, btc) {
       if (a0 < DI_ADX_MIN) fails.push('DI weak ADX');
       if (a3 !== null && a0 <= a3) fails.push('DI falling ADX');
       if (useTrend && (side === 'LONG' ? c[i] < s50 : c[i] > s50)) fails.push('against SMA50');
+      if (NR[side].brk && i > BREAKOUT_LOOKBACK && breakGate(side, h, l, c, i)) fails.push('no breakout'); // Dec 20: same break rule as the live DI trigger
       if (MAX_STOP_PCT > 0 && risk / entry * 100 > MAX_STOP_PCT) fails.push('stop too wide');
     }
+    if (RALLY_SHORT && side === 'SHORT' && c[i] > c[i - 12]) fails.push('rally into short');
+    if (FOL_ON && side === 'SHORT' && btcMom && sym !== 'BTCUSDT') { let fo = null; try { fo = btcMom.follow(ct, c, i, FOL_BARS, FOL_BTC_BARS); } catch (e) {} if (fo && fo.bu >= FOL_BTC_UP && fo.corr >= FOL_CORR) fails.push('BTC follower while BTC rises'); }
+    if (VOL_MAX > 0 && v) { const av = v.slice(i - 20, i).reduce((x, y) => x + y, 0) / 20; if (av > 0 && v[i] / av >= VOL_MAX) fails.push('volume spike'); }
+    let pat = []; try { pat = [...patternsAt(side, h, l, c, i, op), ...(barMs ? crtTags(side, h, l, c, ct, i, barMs) : [])]; } catch (e) {}
+    if (side === 'SHORT' && CRT1H_SHORT && !pat.includes('crt1h')) fails.push('no 1h CRT sweep');
+    if (side === 'LONG' && EMA_STACK_LONG && emaS) { const [e1, e2, e3] = emaS; if (i >= 205 && e1[i] !== null && e3[i - 5] !== null && !(c[i] > e1[i] && e1[i] > e2[i] && e2[i] > e3[i] && e1[i] > e1[i - 5] && e2[i] > e2[i - 5] && e3[i] > e3[i - 5])) fails.push('no EMA up-stack'); }
+    if (side === 'SHORT' && NO_CRT4H_SHORT && pat.includes('crt4h')) fails.push('after 4h CRT sweep');
+    if (side === 'SHORT' && BADPAT_SHORT && BAD_SHORT_PATTERNS.some(p => pat.includes(p))) fails.push('bad short pattern');
+    if (side === 'SHORT' && STRUCT_SHORT) { let ms = null; try { ms = structureAt(side, h, l, i); } catch (e) {} if (ms === 0 && !(CRT1H_PASS && pat.includes('crt1h'))) fails.push('no lower highs/lows'); }
     // walk forward: stop first if a candle touches both, thirds at TP1/TP2/TP3, stop moves after TP1/TP2, time stop if no TP1 in time
     const tps = [1, 2, 3].map(k => entry + dir * risk * k);
     let stop = entry - dir * risk, b = 0, r = null, end = n;
@@ -1912,7 +1927,7 @@ function blockedReport(list) {
     return o;
   };
   return { source: 'replay of the loaded candles, recomputed every scan', LONG: side('LONG'), SHORT: side('SHORT'),
-    note: 'paper only, nothing filtered. Every SMA20/DI setup the basic filters blocked, followed as if taken (same entry, swing stop, TP1-3 in thirds, stop moves, time stop, net R after fees). passed = setups that cleared all these filters, scored the same way. byReason = blocked setups grouped by the FIRST filter that blocked them (as in skipSummary); onlyThis = setups blocked by that filter and nothing else, i.e. what switching just that filter off would add. A filter is costing you when its onlyThis avgR is at or above passed avgR past ~100 trades; it protects you when clearly below. Leaves out setups the HTF trend, BTC SMA50 or rally rule would block anyway.' };
+    note: 'paper only, nothing filtered. Every SMA20/DI setup the basic filters blocked, followed as if taken (same entry, swing stop, TP1-3 in thirds, stop moves, time stop, net R after fees). passed = setups that cleared all these filters, scored the same way. byReason = blocked setups grouped by the FIRST filter that blocked them (as in skipSummary); onlyThis = setups blocked by that filter and nothing else, i.e. what switching just that filter off would add. A filter is costing you when its onlyThis avgR is at or above passed avgR past ~100 trades; it protects you when clearly below. Since Dec 20 every live entry filter is tracked (BTC guards, BTC SMA50, HTF trend, SMA50, volume, break rule, stop cap, DI/ADX, rally, BTC follower, volume spike, 1h/4h CRT, EMA stack, bad short patterns, short structure); a filter that is switched off is not counted. Not in here: cooldown, and the send-time gates (EV gate, learning model, paused sides/coins), which have their own reports. no breakout (Dec 20) = the break rule (&lbreak / &sbreak): close not beyond the ' + BREAKOUT_LOOKBACK + '-candle high (long) / low (short), or the candle not green / red; only tested on a side where that rule is on.' };
 }
 
 function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom, light) { // light (Dec 19): every-minute checker; skips the paper tests, which only the main scan's log and reports use
@@ -2098,7 +2113,7 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom, light) { // 
     if (i === n) entry = t;
   }
   // Dec 18: failed-breakout short, flip-a-stopped-long and safe-stop shadows removed (verdicts: -446R, -29.5R, worse for shorts).
-  let blk = null; if (!light) { try { blk = blockedReplay(sym, h, l, c, vols, ct, dm, n, useTrend, volX, htf, btc); } catch (e) {} } // SHADOW ONLY (Dec 20)
+  let blk = null; if (!light) { try { blk = blockedReplay(sym, h, l, c, vols, ct, dm, n, useTrend, volX, htf, btc, op, btcMom, barMs, emaS); } catch (e) {} } // SHADOW ONLY (Dec 20)
   return { sym, trades, entry, filtered, ohlc, n, blk };
 }
 
