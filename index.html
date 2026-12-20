@@ -6362,6 +6362,15 @@ function formatPrice(p) {
     function e(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function shown() { var L = $b('bjList'); return L && L.offsetParent !== null; }
     function rows() { var iv = $b('bjIv') ? $b('bjIv').value : ''; return BJ.filter(function (t) { return !iv || t.iv === iv; }); }
+    function flText(t) { // Dec 20: live filters/models this trade passed when it was posted (api/scan.js journalFilters); older trades have none
+      var f = t.fl; if (!f) return '';
+      var on = (f.on || []).map(function (n) { return n === 'evGate' && f.ev != null ? 'evGate ' + (f.ev >= 0 ? '+' : '') + f.ev + 'R' : n; });
+      if (f.by === 'unsupervised') on.push('taken by unsupervised');
+      if (f.cm) on.push('cluster ' + f.cm.g + ' ' + f.cm.v + (f.cm.live ? '' : ' (paper)'));
+      if (f.stake && f.stake !== 1) on.push('stake ' + f.stake + 'x');
+      on.push(f.stop + ' stop'); if (f.lock) on.push('lock ' + f.lock + 'R');
+      return on.join(' · ');
+    }
     function render() {
       var L = rows(), done = L.filter(function (t) { return t.closed; }), wins = done.filter(function (t) { return t.r > 0.05; }).length;
       var net = done.reduce(function (a, t) { return a + (+t.r || 0); }, 0), open = L.length - done.length;
@@ -6370,8 +6379,10 @@ function formatPrice(p) {
         var r = t.r, col = r == null ? 'var(--text-dim)' : r > 0.05 ? '#10b981' : r < -0.05 ? '#f43f5e' : '#cbd5e1';
         var ev = t.model ? ' · model ' + Math.round(t.model.p * 100) + '% EV ' + (t.model.ev >= 0 ? '+' : '') + t.model.ev + 'R' + (t.model.skip ? ' (skip)' : '') : '';
         var hits = (t.events || []).map(function (v) { return v.type === 'SL' ? 'stop' : v.type === 'TS' ? 'time stop' : v.type; }).join(' → ');
+        var fl = flText(t);
         return '<div class="j-row"><div style="display:flex;justify-content:space-between;"><span><b style="color:' + (t.side === 'LONG' ? '#10b981' : '#f43f5e') + '">' + e(t.side) + '</b> <b style="color:#fff">' + e(t.sym) + '</b> <span style="color:var(--text-dim)">' + e(t.iv) + '</span></span><span style="color:var(--text-dim)">' + new Date(t.posted || t.t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</span></div>' +
           '<div style="color:var(--text-muted)">In ' + e(t.entry) + ' · SL ' + e(t.stop) + ' · TP ' + e(t.tp1) + ' / ' + e(t.tp2) + ' / ' + e(t.tp3) + e(ev) + '</div>' +
+          (fl ? '<div style="color:var(--text-dim);font-size:10px;">🧪 ' + e(fl) + '</div>' : '') +
           '<div style="display:flex;justify-content:space-between;align-items:center;"><span style="color:var(--text-dim)">' + e(t.closed ? t.status : (t.tp ? t.status : 'open')) + (hits ? ' · ' + e(hits) : '') + '</span><b style="color:' + col + '">' + (r == null ? '--' : (r >= 0 ? '+' : '') + r.toFixed(2) + 'R') + '</b></div></div>';
       }).join('') : '<div style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">The next alert the bot posts will show up here.</div>';
     }
@@ -6387,8 +6398,8 @@ function formatPrice(p) {
       $b('bjCsv').addEventListener('click', function () {
         var L = rows(); if (!L.length) return;
         var q = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-        var csv = ['posted,symbol,timeframe,side,entry,stop,tp1,tp2,tp3,model_win,model_ev,status,events,result_R,result_usd_at_1_risk'].concat(L.map(function (t) {
-          return [new Date(t.posted || t.t).toISOString(), t.sym, t.iv, t.side, t.entry, t.stop, t.tp1, t.tp2, t.tp3, t.model ? t.model.p : '', t.model ? t.model.ev : '', t.closed ? t.status : 'open', (t.events || []).map(function (v) { return v.type; }).join(' > '), t.r == null ? '' : t.r, t.r == null ? '' : t.r].map(q).join(',');
+        var csv = ['posted,symbol,timeframe,side,entry,stop,tp1,tp2,tp3,model_win,model_ev,filters,ev_gate_bar,taken_by,cluster,stake,stop_type,small_lock_R,status,events,result_R,result_usd_at_1_risk'].concat(L.map(function (t) {
+          return [new Date(t.posted || t.t).toISOString(), t.sym, t.iv, t.side, t.entry, t.stop, t.tp1, t.tp2, t.tp3, t.model ? t.model.p : '', t.model ? t.model.ev : '', t.fl ? (t.fl.on || []).join('; ') : '', t.fl && t.fl.ev != null ? t.fl.ev : '', t.fl ? t.fl.by : '', t.fl && t.fl.cm ? t.fl.cm.g + ' ' + t.fl.cm.v + (t.fl.cm.live ? '' : ' (paper)') : '', t.fl ? t.fl.stake : '', t.fl ? t.fl.stop : '', t.fl && t.fl.lock != null ? t.fl.lock : '', t.closed ? t.status : 'open', (t.events || []).map(function (v) { return v.type; }).join(' > '), t.r == null ? '' : t.r, t.r == null ? '' : t.r].map(q).join(',');
         })).join('\n');
         var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'bot-trades.csv'; document.body.appendChild(a); a.click(); a.remove();
       });
