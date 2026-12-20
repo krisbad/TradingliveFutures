@@ -2564,6 +2564,10 @@ async function handleScan(req, res) {
         const keep = {}; Object.keys(q).forEach(k => { if (!SKIP.has(k)) keep[k] = String(q[k]); });
         await redis([['SET', 'liveq:' + iv0, JSON.stringify(keep)]]);
       } else if (q.dry === '1' && q.like === 'live') {
+        if (publicDry && q.fresh !== '1') { // Dec 20: answer from the last scheduled scan (no CPU-heavy rescan) when it is under 1.5 candles old
+          const last = JSON.parse((await redis([['GET', 'scanlast:' + iv0]]))[0] || 'null');
+          if (last && Date.now() - last.at < (INTERVAL_MIN[iv0] || 15) * 90000) return res.status(200).json(Object.assign(last, { cached: true }));
+        }
         const saved = JSON.parse((await redis([['GET', 'liveq:' + iv0]]))[0] || '{}');
         Object.keys(saved).forEach(k => { if (q[k] === undefined && !SKIP.has(k)) q[k] = saved[k]; });
         if (publicDry && !(+q.top > 0 && +q.top <= 100)) q.top = '100';
@@ -3226,7 +3230,7 @@ async function handleScan(req, res) {
       await redis(cmds);
     } catch (e) {}
   }
-  res.status(200).json({
+  const body = {
     interval, windowMin, scanned: ok.length, listed, top: explicit ? 'custom list' : top, tooNew, timedOut,
     signals: alerts.map(x => `${x.sym} ${x.side}`),
     signalDetail: alerts.map(x => ({ sym: x.sym, side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, t: x.closeTime, ev: x.model ? x.model.ev : null })),
@@ -3261,7 +3265,20 @@ async function handleScan(req, res) {
     rules: { mode: rulesLive ? 'new (live)' : (envOn.LONG.size || envOn.SHORT.size) ? 'per-timeframe env (live)' : 'old (live)', fromEnv: { LONG: [...envOn.LONG], SHORT: [...envOn.SHORT] }, liveRules: NR, shadowPass: shadowOn }, rulesShadow, rulesShadowNow,
     sent, imageError: lastImageError,
     errors: errors.slice(0, 20), errorCount: errors.length, badData: badData.slice(0, 20), badDataCount: badData.length,
-  });
+  };
+  // Dec 20 (owner: save CPU): every scheduled (keyed, non-dry) scan saves the parts the app's Live Scanner shows, so the app reads
+  // this instead of running its own ~2.5 s CPU scan. Kept 2 candles; the app falls back to a real scan when it is missing or old.
+  if (authed && !dry && HAS_REDIS && !explicit) {
+    try {
+      const m = body.learning && body.learning.model, L = body.learning || {};
+      const lite = { interval, scanned: body.scanned, listed, signals: body.signals, signalDetail: body.signalDetail, skipped, skipSummary: body.skipSummary,
+        btcFilter: body.btcFilter, btcGuard: body.btcGuard, stats, mood, runnerShadow, settingsFrom: 'live job',
+        learning: { model: m ? { active: m.active, auc: m.auc, aucLo90: m.aucLo90, aucHi90: m.aucHi90, reason: m.reason } : null,
+          pausedSides: L.pausedSides, pausedCoins: L.pausedCoins, bySide: L.bySide, pauseSince: L.pauseSince }, at: Date.now() };
+      await redis([['SET', 'scanlast:' + interval, JSON.stringify(lite), 'EX', String(barMin * 120)]]);
+    } catch (e) {}
+  }
+  res.status(200).json(body);
 }
 
 // One scan at a time per server instance. The settings (&minstop=, &stopatr=, rules, fees...) live in module-level variables

@@ -5761,7 +5761,7 @@ function formatPrice(p) {
             const r = await fetch('/api/scan?interval=' + scanTf + '&dry=1&like=live', { credentials: 'same-origin' }); // the login cookie goes along
             let j = null; try { j = await r.json(); } catch (e) {}
             if (!r.ok || !j || j.error) { $('scanStatus').textContent = 'Scan failed: ' + ((j && j.error) || ('HTTP ' + r.status)) + '. Tap ↻ to retry.'; return; }
-            $('scanStatus').textContent = 'Scanned ' + j.scanned + ' of ' + j.listed + ' coins on ' + j.interval + ', ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            $('scanStatus').textContent = (j.cached ? 'Bot scan: ' : 'Scanned ') + j.scanned + ' of ' + j.listed + ' coins on ' + j.interval + ', ' + new Date(j.cached && j.at ? j.at : Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); // Dec 20: cached = the last scheduled scan's result (saves server CPU)
             render(j);
           } catch (e) { $('scanStatus').textContent = 'Scan failed. Check /api/scan is deployed, then tap ↻.'; }
         }
