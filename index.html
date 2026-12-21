@@ -977,6 +977,7 @@
     .pp-c1 .pp-v{margin-left:auto;font:700 17px var(--font-mono)}
     .pp-c2{display:flex;justify-content:space-between;margin-top:3px;font-size:11.5px;color:#7d8aa3}
     .pp-c2 b{font:600 11.5px var(--font-mono);color:#cbd5e1}.pp-c2 .r{font:600 12px var(--font-mono)}
+    .pp-held{margin-left:8px;font:600 11px var(--font-mono);color:#94a3b8;background:rgba(148,163,184,.12);padding:1px 6px;border-radius:6px}
     .pp-bar{position:relative;height:6px;margin:16px 4px 6px;border-radius:999px;background:linear-gradient(90deg,rgba(244,63,94,.55) 0%,rgba(244,63,94,.18) var(--e),rgba(34,197,94,.18) var(--e),rgba(34,197,94,.55) 100%)}
     .pp-bar .mk{position:absolute;top:50%;width:2px;height:12px;margin-left:-1px;transform:translateY(-50%);background:#475569;border-radius:2px}
     .pp-bar .mk.en{background:#cbd5e1;height:14px}
@@ -5253,6 +5254,25 @@ function formatPrice(p) {
         const usd = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
         const markOf = P => P.symbol === state.symbol && state.candles && state.candles.length ? state.candles[state.candles.length - 1].close : +P.markPrice;
         const calc = P => { const amt = +P.positionAmt, ent = +P.entryPrice, mk = markOf(P), pnl = amt * (mk - ent), lev = +P.leverage || 1, im = Math.abs(amt) * ent / lev; return { amt, ent, mk, pnl, lev, im, roi: im > 0 ? pnl / im * 100 : 0 }; };
+        // Dec 21: how long each position has been held. Open time = the fill that opened the current position, found by walking back
+        // through your Binance fills (userTrades) until the position size goes back to zero. Looked up once per position (cached).
+        const openAt = {}, openAtBusy = {};
+        async function findOpenAt(P) {
+          const amt = +P.positionAmt, k = P.symbol + '|' + amt;
+          if (openAt[k] !== undefined || openAtBusy[k]) return; openAtBusy[k] = 1;
+          try {
+            const tr = (await trReq('GET', '/fapi/v1/userTrades', { symbol: P.symbol, limit: 200 })).sort((x, y) => y.time - x.time || y.id - x.id);
+            let pos = amt, t = null;
+            for (const x of tr) { pos -= (x.side === 'BUY' ? 1 : -1) * +x.qty; t = x.time; if (Math.abs(pos) < 1e-9 || (amt > 0 ? pos < 0 : pos > 0)) { openAt[k] = { t, exact: true }; break; } }
+            if (openAt[k] === undefined) { const pl = amv.plans && amv.plans[P.symbol]; openAt[k] = pl && pl.at ? { t: pl.at, exact: true } : t ? { t, exact: false } : null; }
+          } catch (e) { const pl = amv.plans && amv.plans[P.symbol]; openAt[k] = pl && pl.at ? { t: pl.at, exact: true } : null; }
+          delete openAtBusy[k]; paint();
+        }
+        function heldFor(P) {
+          const o = openAt[P.symbol + '|' + (+P.positionAmt)]; if (!o) return '';
+          let m = Math.max(0, Math.floor((Date.now() - o.t) / 60000)); const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); m %= 60;
+          return '⏱ ' + (o.exact ? '' : '>') + (d ? d + 'd ' + h + 'h' : h ? h + 'h ' + m + 'm' : m + 'm');
+        }
         async function poll() {
           if (!TR.key || busyPoll) return; busyPoll = true;
           try {
@@ -5287,6 +5307,7 @@ function formatPrice(p) {
           const tabOpen = panel.querySelector('[data-pt="pos"]'); tabOpen.innerHTML = 'Open' + (P.length ? '<i>' + P.length + '</i>' : '');
           if (!TR.key) { $('ppList').innerHTML = '<div class="pp-empty">Binance is not connected. Open the S menu → Account &amp; Binance login.</div>'; return; }
           let h = P.length || waiting.length ? '' : '<div class="pp-empty">No open positions.</div>';
+          P.forEach(p => { if (TR.key) findOpenAt(p); });
           P.forEach(p => {
             const c = calc(p), my = algos.filter(o => o.symbol === p.symbol), long = c.amt > 0;
             const slN = my.filter(o => /STOP/.test(o.orderType || o.type || '') && !/TAKE/.test(o.orderType || o.type || '')).map(o => +(o.triggerPrice || o.stopPrice)).filter(v => v > 0);
@@ -5311,7 +5332,7 @@ function formatPrice(p) {
             const isOpen = ppMore.has(p.symbol);
             h += `<div class="pp-card">
               <div class="pp-c1"><span class="pp-sym">${p.symbol.replace(/USDT$/, '')}</span><span class="pp-side ${long ? 'l' : 's'}">${long ? 'LONG' : 'SHORT'} ${c.lev}x</span><span class="pp-v ${pc}">${usd(c.pnl)}</span></div>
-              <div class="pp-c2"><span>Mark <b>${formatPrice(c.mk)}</b></span><span class="r ${c.roi >= 0 ? 'pos' : 'neg'}">${c.roi >= 0 ? '+' : ''}${c.roi.toFixed(2)}%</span></div>
+              <div class="pp-c2"><span>Mark <b>${formatPrice(c.mk)}</b>${heldFor(p) ? ' <span class="pp-held" title="Time since this position was opened">' + heldFor(p) + '</span>' : ''}</span><span class="r ${c.roi >= 0 ? 'pos' : 'neg'}">${c.roi >= 0 ? '+' : ''}${c.roi.toFixed(2)}%</span></div>
               ${bar}${lv}
               ${!slN.length ? '<div class="pp-warn">⚠️ No stop on Binance for this trade</div>' : ''}
               ${isOpen ? `<div class="pp-grid"><span>Size<b>${Math.abs(c.amt)}</b></span><span>Margin<b>${c.im.toFixed(2)}</b></span><span>Value<b>${(Math.abs(c.amt) * c.mk).toFixed(2)}</b></span>
