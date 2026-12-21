@@ -2795,6 +2795,19 @@ function formatPrice(p) {
           minP = candles[candles.length - 1].close * 0.985;
           maxP = candles[candles.length - 1].close * 1.015;
         }
+        // Dec 21 (owner: "the chart jumps when I scroll sideways, candles just appear"): the price scale used to snap to the visible
+        // high/low every frame, so a big candle entering or leaving the screen made the whole chart jump. Now it glides there over a
+        // few frames (about 1/4 of the way per frame). A new coin or timeframe, or a jump to the latest candle from far away, still snaps.
+        {
+          const key = state.symbol + '|' + (state.timeframe || '');
+          const sm = state._ySm, tMin = minP, tMax = maxP;
+          if (sm && sm.key === key && !state.fitReq) {
+            const span = Math.max(1e-12, tMax - tMin), dMin = tMin - sm.min, dMax = tMax - sm.max;
+            if (Math.abs(dMin) > span * 0.002 || Math.abs(dMax) > span * 0.002) {
+              sm.min += dMin * 0.25; sm.max += dMax * 0.25; minP = sm.min; maxP = sm.max; state._yEase = (state._yEase || 0) + 1;
+            } else { sm.min = tMin; sm.max = tMax; state._yEase = 0; }
+          } else { state._ySm = { key, min: tMin, max: tMax }; state._yEase = 0; }
+        }
 
         // tall narrow phone chart: leave more room above and below so candles don't look stretched
         const tallChart = mainH > (plotRight - plotLeft) * 1.4, spanK = tallChart ? 1.3 : 1.12; // Dec 11: less empty space above/below the candles (was 1.55 / 1.16)
@@ -4285,7 +4298,7 @@ function formatPrice(p) {
         requestAnimationFrame(animationLoop);
         if (document.hidden) return;
         const minDelta = Math.max(16, REFRESH_OPTIONS[state.refreshIdx].ms);
-        const sig = [state.panCandles, state.candleWidth, state.yScaleMult, state.yPanOffset, state.mouseX, state.mouseY, state.rightMarginPct, state.yAxisWidth, state.fitReq ? 1 : 0].join('|');
+        const sig = [state.panCandles, state.candleWidth, state.yScaleMult, state.yPanOffset, state.mouseX, state.mouseY, state.rightMarginPct, state.yAxisWidth, state.fitReq ? 1 : 0, state._yEase || 0].join('|'); // _yEase: keep drawing while the price scale glides
         const viewChanged = sig !== state.viewSig;
 
         if (viewChanged || now - state.lastRenderTime >= minDelta - 1) {
