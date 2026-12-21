@@ -95,7 +95,20 @@ function patchFetch(data) {
 }
 
 let scan;
+// Dec 21: every finished light run is saved in bt-out/.runs/, keyed by the settings, the candles and the scan.js code.
+// A run that was stopped and started again with the same command skips everything already done and carries on.
+const RUNS = path.join(OUT, '.runs'); fs.mkdirSync(RUNS, { recursive: true });
+const CODE = require('crypto').createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'api', 'scan.js'))).digest('hex').slice(0, 12);
+function runKey(data, q, env) { return require('crypto').createHash('sha1').update(JSON.stringify([IV, DAYS, TOP, data.end, CODE, Object.entries(q).sort(), Object.entries(env || {}).sort()])).digest('hex').slice(0, 20); }
+let reused = 0;
 async function run(data, q, env, light) {
+  const keyFile = light ? path.join(RUNS, runKey(data, q, env) + '.json') : null;
+  if (keyFile && fs.existsSync(keyFile)) { try { reused++; return { body: null, trades: JSON.parse(fs.readFileSync(keyFile, 'utf8')) }; } catch (e) {} }
+  const out = await runFresh(data, q, env, light);
+  if (keyFile && out.trades.length) fs.writeFileSync(keyFile, JSON.stringify(out.trades));
+  return out;
+}
+async function runFresh(data, q, env, light) {
   const saved = {}; Object.entries(env || {}).forEach(([k, v]) => { saved[k] = process.env[k]; process.env[k] = v; });
   process.env.BT_LIGHT = light ? '1' : '0';
   try { fs.unlinkSync(TRADES_FILE); } catch (e) {}
@@ -206,6 +219,7 @@ async function tuneSide(data, sd) { // a change is kept only if the side improve
   fs.writeFileSync(file, JSON.stringify({ interval: IV, side: sd, kept, q: best.q, env: best.env, live, tuned: fs2, patterns: fs2.patterns, kinds: fs2.kinds }, null, 1));
   const pats = Object.entries(fs2.patterns).filter(([k, v]) => k.endsWith(sd) && v.A.n >= 15 && v.B.n >= 8).sort((x, y) => (y[1].A.avgR + y[1].B.avgR) - (x[1].A.avgR + x[1].B.avgR)).slice(0, 6).map(([k, v]) => `${k}: tune ${v.A.n} tr ${v.A.avgR}R/tr, test ${v.B.n} tr ${v.B.avgR}R/tr`).join('\n  ');
   console.log(`\n======== ${sd} SUMMARY (send this) ========`);
+  if (reused) console.log(reused + ' runs reused from an earlier (stopped) run');
   console.log(sideLine('LIVE now', live, sd)); console.log(sideLine('TUNED', fs2, sd));
   console.log('kept: ' + (kept.join(', ') || 'none'));
   console.log('link switches: ' + (Object.entries(best.q).map(([k, v]) => '&' + k + '=' + v).join('') || '-') + (Object.keys(best.env).length ? '  env: ' + JSON.stringify(best.env) : ''));
