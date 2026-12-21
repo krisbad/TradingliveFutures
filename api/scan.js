@@ -2889,6 +2889,46 @@ async function ltfShadowRun(allTrades, interval, deadline) {
   return Object.assign({ source: 'trade log (this timeframe), grows from Dec 21', scoredThisRun: add.length / 2, waiting: todo.length - add.length / 2 }, ltfReport(rows));
 }
 
+// ---- LTF ENTRY ALERTS (Dec 21, owner: "let the 5m send its own setups, without interfering with the other one"). Runs from the every-minute
+// checker. For every 15m alert that was SENT (Redis lastsig), it watches the next LTF_WIN 5m candles with the same rule as the ltfShadow
+// paper test; when the 5m turn comes, ONE extra Telegram message goes out: "5m entry", with the better entry and the tight 5m stop.
+// Information only: no auto-trade, no orders, no change to the 15m alert, its tracking or its stats. Each alert is handled once (Redis ltfa:*).
+// &ltfalerts=0 skips it for a run, env LTF_ALERTS=0 turns it off.
+async function ltfLiveAlerts(send) {
+  const raw = (await redis([['HGETALL', 'lastsig']]))[0] || [], now = Date.now(), out = [];
+  const winMs = (LTF_WIN * 5 + 3) * 60000;
+  for (let k = 0; k < raw.length && out.length < 8; k += 2) {
+    let a; try { a = JSON.parse(raw[k + 1]); } catch (e) { continue; }
+    const sym = raw[k]; if (!a || a.iv !== '15m' || !a.t || now - a.t > winMs || now < a.t) continue;
+    const key = `ltfa:${sym}:${a.t}`;
+    if ((await redis([['EXISTS', key]]))[0]) continue;
+    const r = await mdFetch(`${BASE}/fapi/v1/klines?symbol=${sym}&interval=5m&startTime=${a.t + 1}&limit=${LTF_WIN + 1}`); if (!r.ok) continue;
+    const bars = closedOnly(await r.json()).map(x => ({ o: +x[1], h: +x[2], l: +x[3], c: +x[4] })).slice(0, LTF_WIN);
+    const long = a.side === 'LONG', done = (why) => redis([['SET', key, why, 'EX', '172800']]);
+    let dip = false, ext = long ? Infinity : -Infinity, fill = -1, stopFirst = false;
+    for (let j = 0; j < bars.length; j++) {
+      const b = bars[j]; ext = long ? Math.min(ext, b.l) : Math.max(ext, b.h);
+      if (long ? ext <= a.stop : ext >= a.stop) { stopFirst = true; break; }
+      if (dip && j > 0 && (long ? b.c > bars[j - 1].h : b.c < bars[j - 1].l)) { fill = j; break; }
+      if (long ? b.c < b.o : b.c > b.o) dip = true;
+    }
+    if (stopFirst) { await done('stop'); out.push({ sym, ltf: 'stop hit before the 5m turn' }); continue; }
+    if (fill < 0) { if (bars.length >= LTF_WIN) { await done('miss'); out.push({ sym, ltf: 'no 5m turn in 30 min' }); } continue; }
+    const e = bars[fill].c, Rl = Math.abs(a.entry - a.stop), buf = LTF_BUF_ATR * Rl / 2.5;
+    let st = long ? ext - buf : ext + buf; if (long ? st <= a.stop : st >= a.stop) st = a.stop;
+    if (long ? e >= a.tp1 || e <= st : e <= a.tp1 || e >= st) { await done('late'); out.push({ sym, ltf: 'price already at TP1' }); continue; }
+    const pct = (x) => (Math.abs(x - e) / e * 100).toFixed(2), better = ((long ? a.entry - e : e - a.entry) / a.entry * 100);
+    const msg = `⏱️ <b>5m ENTRY</b> · ${sym} ${long ? '🟢 LONG' : '🔴 SHORT'} · paper test, NOT auto-traded\n` +
+      `From the 15m alert at ${fmt(a.entry)}: the 5m chart turned ${long ? 'up after a dip' : 'down after a bounce'}.\n` +
+      `<b>Entry:</b> ${fmt(e)} (${better >= 0 ? better.toFixed(2) + '% better' : (-better).toFixed(2) + '% worse'} than the alert)\n` +
+      `<b>Stop:</b> ${fmt(st)} (${pct(st)}%, past the 5m ${long ? 'pullback low' : 'bounce high'})${st === a.stop ? ' = alert stop' : ''}\n` +
+      `<b>TP1/TP2/TP3:</b> ${fmt(a.tp1)} / ${fmt(a.tp2)} / ${fmt(a.tp3)} (same as the alert)\n` +
+      `Same $ risk on a tighter stop = a bigger position. Scored in ltfShadow.`;
+    await done('sent'); await send(msg); out.push({ sym, ltf: 'sent', entry: e, stop: st });
+  }
+  return out;
+}
+
 async function handleScan(req, res) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return res.status(500).json({ error: 'Set CRON_SECRET in Vercel env vars' });
@@ -3125,6 +3165,7 @@ async function handleScan(req, res) {
   if (checkerCall && authed && !dry && HAS_REDIS && q.smalllock !== '0' && interval === (process.env.AUTO_TRADE_IV || '15m'))
     bgRun('smallLock', async () => { if (bg.stopMover) await bg.stopMover; if (bg.btcLock) await bg.btcLock; return require('../lib/smalllock.js').runSmallLock(redis, loadKey, (text) => deliver(text)); });
   let priceAlerts = null;
+  if (checkerCall && authed && !dry && HAS_REDIS && interval === '15m' && q.ltfalerts !== '0' && process.env.LTF_ALERTS !== '0') bgRun('ltfAlerts', () => ltfLiveAlerts((text) => deliver(text))); // Dec 21: 5m entry messages (info only)
   if (checkerCall && authed && !dry && HAS_REDIS && q.pricealerts !== '0') bgRun('priceAlerts', () => runPriceAlerts(redis, (text) => deliver(text))); // Telegram price alerts set in the chart app (lib/pricealerts.js)
   if (resultsOnly) {
     if (!HAS_REDIS) return res.status(200).json({ only: 'results', error: 'needs Redis' });
