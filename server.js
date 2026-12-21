@@ -1,8 +1,18 @@
-// Render server: runs the Vercel-style api/*.js handlers on one always-on Node server.
+// Always-on server: runs the Vercel-style api/*.js handlers on one Node server (Render before, the HostKey VPS from Dec 21).
+// .env next to this file is loaded on start. jobs.txt (if present) replaces cron-job.org: see the JOB RUNNER below.
 // Netlify serves index.html and forwards /api/* here (see _redirects), so login cookies keep working.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+
+// Dec 21: read .env (KEY=value per line, # comments) so the VPS needs no other setup. Values already in the environment win.
+try {
+  fs.readFileSync(path.join(__dirname, '.env'), 'utf8').split(/\r?\n/).forEach((l) => {
+    const m = l.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/); if (!m || l.trim().startsWith('#')) return;
+    let v = m[2]; if (/^(['"]).*\1$/.test(v)) v = v.slice(1, -1);
+    if (process.env[m[1]] === undefined) process.env[m[1]] = v;
+  });
+} catch (e) {}
 
 // Keep the server alive if something throws outside a handler
 process.on('unhandledRejection', (e) => console.error('unhandledRejection', e));
@@ -117,4 +127,39 @@ if (process.env.RESET_ACCT) {
   handlers.auth.redis([['DEL', 'acct:' + email]])
     .then((r) => console.log('RESET_ACCT: deleted login for ' + email + ' ->', JSON.stringify(r)))
     .catch((e) => console.error('RESET_ACCT failed', e));
+}
+
+// ---- JOB RUNNER (Dec 21, VPS): replaces cron-job.org. jobs.txt, one job per line:  <when> <url>
+//   <when> = every            -> every minute
+//            0,15,30,45       -> at those minutes of every hour (UTC and local are the same minutes)
+//   <url>  = the same link cron-job.org used (https://empiremainafx.co.ke/api/scan?...); only the /api/... part is used,
+//            it is called on this server. key= is added from CRON_SECRET if the link has none.
+// A job that is still running is skipped, not started twice. Results are logged (pm2 logs bot). # starts a comment.
+const JOBS_FILE = path.join(__dirname, 'jobs.txt');
+if (fs.existsSync(JOBS_FILE)) {
+  const jobs = [];
+  fs.readFileSync(JOBS_FILE, 'utf8').split(/\r?\n/).forEach((l, n) => {
+    l = l.replace(/#.*$/, '').trim(); if (!l) return;
+    const [when, url] = l.split(/\s+/);
+    let u; try { u = new URL(url, 'http://localhost'); } catch (e) { return console.error('jobs.txt line ' + (n + 1) + ': bad link'); }
+    if (!u.searchParams.get('key') && process.env.CRON_SECRET) u.searchParams.set('key', process.env.CRON_SECRET);
+    const mins = when === 'every' ? null : when.split(',').map(Number).filter((x) => x >= 0 && x < 60);
+    jobs.push({ name: (u.searchParams.get('interval') || '') + (u.searchParams.get('only') ? ' ' + u.searchParams.get('only') : '') + ' ' + u.pathname, mins, path: u.pathname + u.search, busy: false });
+  });
+  console.log('JOB RUNNER: ' + jobs.length + ' jobs from jobs.txt: ' + jobs.map((j) => j.name + ' @' + (j.mins ? j.mins.join(',') : 'every min')).join(' | '));
+  let lastMin = -1;
+  setInterval(() => {
+    const d = new Date(), m = d.getUTCMinutes(), stamp = Math.floor(d.getTime() / 60000);
+    if (stamp === lastMin || d.getUTCSeconds() < 2) return; lastMin = stamp; // ~2s after the minute starts, so the candle has closed
+    jobs.forEach((j) => {
+      if (j.mins && !j.mins.includes(m)) return;
+      if (j.busy) return console.log('[job] ' + j.name + ' still running, skipped');
+      j.busy = true; const t0 = Date.now(), ac = new AbortController(), to = setTimeout(() => ac.abort(), 170000);
+      fetch('http://localhost:' + PORT + j.path, { signal: ac.signal })
+        .then(async (r) => { const txt = await r.text(); let sum = ''; try { const o = JSON.parse(txt); sum = ['signals', 'scanned', 'errors', 'error'].filter((k) => o[k] !== undefined).map((k) => k + '=' + (Array.isArray(o[k]) ? o[k].length : typeof o[k] === 'object' ? JSON.stringify(o[k]).slice(0, 80) : o[k])).join(' '); } catch (e) { sum = txt.slice(0, 80); }
+          console.log('[job] ' + j.name + ' ' + r.status + ' ' + ((Date.now() - t0) / 1000).toFixed(1) + 's ' + sum); })
+        .catch((e) => console.error('[job] ' + j.name + ' failed: ' + (e.message || e)))
+        .finally(() => { clearTimeout(to); j.busy = false; });
+    });
+  }, 1000);
 }

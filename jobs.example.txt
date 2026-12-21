@@ -1,0 +1,6 @@
+# Copy to jobs.txt and paste YOUR links from cron-job.org (same order: when, then link). Lines starting with # are ignored.
+# every            = every minute
+# 0,15,30,45       = at those minutes of each hour
+every       https://empiremainafx.co.ke/api/scan?interval=15m&only=results
+0,15,30,45  https://empiremainafx.co.ke/api/scan?interval=15m&top=150&window=5
+0,30        https://empiremainafx.co.ke/api/scan?interval=30m&top=150
