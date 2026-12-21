@@ -4,6 +4,7 @@
 //
 // On the VPS:   cd /opt/bot && git pull && nice -n 19 node --max-old-space-size=320 scripts/backtest.js --interval 30m --days 80 --top 50
 // Options:      --interval 15m|30m|1h   --days 80   --top 50   --tune 0 (only base vs live)   --refresh 1 (download candles again)
+//               --try "sretest=1&di=1|stopatr=1.5"  test these exact sets (| between sets) against live, no tuning (fast)
 // Candles are cached in bt-cache/ (a second run downloads nothing). Full results go to bt-out/<interval>-<time>.json.
 // Send the SUMMARY block it prints at the end.
 'use strict';
@@ -161,6 +162,18 @@ const CANDIDATES = [
   let best = { q: {}, env: {}, name: 'LIVE settings now' };
   let cur = split(data, (await run(data, {}, {}, true)).trades); const live = cur; rows.push(line('LIVE settings now', cur));
   console.log(rows[0]);
+  if (args.try) { // fixed sets only, light runs, no tuning
+    console.log('\n======== TRY (send this) ========');
+    console.log(line('LIVE now', live));
+    for (const set of String(args.try).split('|')) {
+      const q = Object.fromEntries(new URLSearchParams(set.replace(/^&/, '')));
+      const env = {}; Object.keys(q).filter(k => /^[A-Z_]+$/.test(k)).forEach(k => { env[k] = q[k]; delete q[k]; });
+      const s = split(data, (await run(data, q, env, true)).trades);
+      console.log(line(set.slice(0, 30), s));
+      console.log('    by trigger: ' + Object.entries(s.kinds).map(([k, v]) => `${k} A ${v.A.totalR} B ${v.B.totalR}`).join(' | '));
+    }
+    process.exit(0);
+  }
   const kept = [];
   if (TUNE) for (let pass = 1; pass <= 2; pass++) {
     let changed = false;
