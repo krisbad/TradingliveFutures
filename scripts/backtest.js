@@ -3,6 +3,7 @@
 // and checks the result on the last 1/3 (days it was not tuned on). Nothing is sent, traded or written to Redis.
 //
 // On the VPS:   cd /opt/bot && git pull && nice -n 19 node --max-old-space-size=320 scripts/backtest.js --interval 30m --days 80 --top 50
+// Longs only:   --side LONG  (tunes for longs; a change must help both halves of the tune days, and keep 30%+ of the trades)
 // Options:      --interval 15m|30m|1h   --days 80   --top 50   --tune 0 (only base vs live)   --refresh 1 (download candles again)
 //               --try "sretest=1&di=1|stopatr=1.5"  test these exact sets (| between sets) against live, no tuning (fast)
 // Candles are cached in bt-cache/ (a second run downloads nothing). Full results go to bt-out/<interval>-<time>.json.
@@ -16,6 +17,7 @@ const IV = args.interval || '30m';
 const DAYS = +(args.days || 80);
 const TOP = +(args.top || 50);
 const TUNE = args.tune !== '0';
+const SIDE = (args.side || '').toUpperCase() === 'LONG' ? 'LONG' : (args.side || '').toUpperCase() === 'SHORT' ? 'SHORT' : null; // --side LONG: tune for longs only
 const IV_MS = { '15m': 900e3, '30m': 1800e3, '1h': 3600e3 }[IV];
 if (!IV_MS) { console.error('interval must be 15m, 30m or 1h'); process.exit(1); }
 const HTF = { '15m': '1h', '30m': '4h', '1h': '4h' }[IV];
@@ -114,13 +116,16 @@ function stat(list) {
 function split(data, trades) {
   const cut = data.testStart + (data.end - data.testStart) * 2 / 3;
   const inT = trades.filter(t => t.t >= data.testStart);
-  const A = inT.filter(t => t.t < cut), B = inT.filter(t => t.t >= cut);
-  const by = (list) => ({ all: stat(list), LONG: stat(list.filter(t => t.side === 'LONG')), SHORT: stat(list.filter(t => t.side === 'SHORT')) });
+  const A = inT.filter(t => t.t < cut), B = inT.filter(t => t.t >= cut), mid = data.testStart + (cut - data.testStart) / 2;
+  const by = (list) => ({ all: stat(list), LONG: stat(list.filter(t => t.side === 'LONG')), SHORT: stat(list.filter(t => t.side === 'SHORT')),
+    A1: list === A ? by1(A.filter(t => t.t < mid)) : null, A2: list === A ? by1(A.filter(t => t.t >= mid)) : null });
+  const by1 = (list) => ({ all: stat(list), LONG: stat(list.filter(t => t.side === 'LONG')), SHORT: stat(list.filter(t => t.side === 'SHORT')) });
   const kinds = {}; inT.forEach(t => { const k = t.kind + ' ' + t.side; kinds[k] = kinds[k] || { A: [], B: [] }; kinds[k][t.t < cut ? 'A' : 'B'].push(t); });
   const pats = {}; inT.forEach(t => t.pat.forEach(p => { const k = p + ' ' + t.side; pats[k] = pats[k] || { A: [], B: [] }; pats[k][t.t < cut ? 'A' : 'B'].push(t); }));
   const two = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { A: stat(v.A), B: stat(v.B) }]));
   return { A: by(A), B: by(B), kinds: two(kinds), patterns: two(pats) };
 }
+const sideLine = (name, s, sd) => `${name.padEnd(30)} ${sd} tune1 ${s.A.A1[sd].n} tr ${s.A.A1[sd].totalR}R | tune2 ${s.A.A2[sd].n} tr ${s.A.A2[sd].totalR}R | TEST ${s.B[sd].n} tr ${s.B[sd].win}% ${s.B[sd].totalR}R (${s.B[sd].avgR}R/tr)`;
 const line = (name, s) => `${name.padEnd(30)} A(tune): ${String(s.A.all.n).padStart(4)} tr ${String(s.A.all.win).padStart(5)}% ${String(s.A.all.totalR).padStart(7)}R | B(test): ${String(s.B.all.n).padStart(4)} tr ${String(s.B.all.win).padStart(5)}% ${String(s.B.all.totalR).padStart(7)}R   [L A ${s.A.LONG.totalR} B ${s.B.LONG.totalR} | S A ${s.A.SHORT.totalR} B ${s.B.SHORT.totalR}]`;
 
 // candidate changes, one at a time (q = scan link switches, env = env switches); each is kept only if it helps the TUNE days
@@ -152,12 +157,68 @@ const CANDIDATES = [
   { name: 'stop 2.5x ATR', q: { stopatr: '2.5' } },
 ];
 
+const LONG_CANDIDATES = [
+  { name: 'skip long after 12-candle drop', q: { ldrop: '1' } },
+  { name: 'skip long if SMA20 not rising', q: { lsmaflat: '1' } },
+  { name: 'EMA stack for longs', q: { emastack: '1' } },
+  { name: 'HTF against blocks longs', q: { htfagainst: 'block' } },
+  { name: 'flat HTF blocks longs', q: { htfflat: 'block' } },
+  { name: 'BTC below SMA50 blocks longs', q: { btcsma: 'block' } },
+  { name: 'SMA20-cross longs back', q: { smalong: '1' } },
+  { name: 'break rule longs (lbreak)', q: { lbreak: '1' }, env: { PAPER_RULES: 'lmm' } },
+  { name: 'measured-move rule (lmm)', q: { lmm: '1' }, env: { PAPER_RULES: 'lbreak' } },
+  { name: 'pattern stop longs (lstop)', q: { lstop: '1' } },
+  { name: 'strict HTF longs (lhtf)', q: { lhtf: '1' } },
+  { name: 'pullback entry longs', q: { pull: '1' } },
+  { name: 'sweep entry', q: { sweep: '1' } },
+  { name: 'DI cross trigger on', q: { di: '1' } },
+  { name: 'volume gate off', q: { vol: '0' } },
+  { name: 'volume gate 1.1x', q: { volx: '1.1' } },
+  { name: 'volume spike skip (2x)', q: { volmax: '2' } },
+  { name: 'ADX min off', q: { adxmin: '0' } },
+  { name: 'ADX min 25', q: { adxmin: '25' } },
+  { name: 'swing stop on', q: { swingstop: '1' } },
+  { name: 'CRT stop move on', q: { crtstop: '1' } },
+  { name: 'stop 1.5x ATR', q: { stopatr: '1.5' } },
+  { name: 'stop 2.5x ATR', q: { stopatr: '2.5' } },
+];
+async function tuneSide(data, sd) { // a change is kept only if the side improves on the tune days AND neither half of them gets worse, and it keeps 30%+ of the trades
+  let best = { q: {}, env: {} }; const live = split(data, (await run(data, {}, {}, true)).trades); let cur = live; const kept = [];
+  console.log(sideLine('LIVE settings now', live, sd));
+  const list = sd === 'LONG' ? LONG_CANDIDATES : CANDIDATES;
+  for (let pass = 1; pass <= 2; pass++) {
+    let changed = false;
+    for (const c of list) {
+      if (kept.includes(c.name)) continue;
+      const q = Object.assign({}, best.q, c.q), env = Object.assign({}, best.env, c.env || {});
+      const s = split(data, (await run(data, q, env, true)).trades);
+      const ok = s.A[sd].totalR >= cur.A[sd].totalR + 1 && s.A.A1[sd].totalR >= cur.A.A1[sd].totalR - 1 && s.A.A2[sd].totalR >= cur.A.A2[sd].totalR - 1 && s.A[sd].n >= 0.3 * live.A[sd].n;
+      console.log(sideLine((ok ? '+ ' : '  ') + c.name, s, sd));
+      if (ok) { best = { q, env }; cur = s; kept.push(c.name); changed = true; }
+    }
+    if (!changed) break;
+  }
+  const full = await run(data, best.q, best.env, false), fs2 = split(data, full.trades);
+  const file = path.join(OUT, `${IV}-${sd}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`);
+  fs.writeFileSync(file, JSON.stringify({ interval: IV, side: sd, kept, q: best.q, env: best.env, live, tuned: fs2, patterns: fs2.patterns, kinds: fs2.kinds }, null, 1));
+  const pats = Object.entries(fs2.patterns).filter(([k, v]) => k.endsWith(sd) && v.A.n >= 15 && v.B.n >= 8).sort((x, y) => (y[1].A.avgR + y[1].B.avgR) - (x[1].A.avgR + x[1].B.avgR)).slice(0, 6).map(([k, v]) => `${k}: tune ${v.A.n} tr ${v.A.avgR}R/tr, test ${v.B.n} tr ${v.B.avgR}R/tr`).join('\n  ');
+  console.log(`\n======== ${sd} SUMMARY (send this) ========`);
+  console.log(sideLine('LIVE now', live, sd)); console.log(sideLine('TUNED', fs2, sd));
+  console.log('kept: ' + (kept.join(', ') || 'none'));
+  console.log('link switches: ' + (Object.entries(best.q).map(([k, v]) => '&' + k + '=' + v).join('') || '-') + (Object.keys(best.env).length ? '  env: ' + JSON.stringify(best.env) : ''));
+  console.log('by trigger: ' + Object.entries(fs2.kinds).filter(([k]) => k.endsWith(sd)).map(([k, v]) => `${k} tune ${v.A.totalR}R test ${v.B.totalR}R`).join(' | '));
+  console.log('patterns:\n  ' + (pats || '-'));
+  console.log(`BETTER THAN LIVE ON UNSEEN DAYS: ${fs2.B[sd].totalR > live.B[sd].totalR ? 'YES' : 'NO'} (${fs2.B[sd].totalR}R vs ${live.B[sd].totalR}R)`);
+  console.log('full results: ' + file);
+}
+
 (async () => {
   const t0 = Date.now();
   const data = await loadData();
   console.log(`${IV}: ${data.syms.length} coins, test days ${new Date(data.testStart).toISOString().slice(0, 10)} to ${new Date(data.end).toISOString().slice(0, 10)} (tune = first 2/3, test = last 1/3)`);
   patchFetch(data);
   scan = require('../api/scan.js');
+  if (SIDE && !args.try) { await tuneSide(data, SIDE); process.exit(0); }
   const rows = [];
   let best = { q: {}, env: {}, name: 'LIVE settings now' };
   let cur = split(data, (await run(data, {}, {}, true)).trades); const live = cur; rows.push(line('LIVE settings now', cur));
