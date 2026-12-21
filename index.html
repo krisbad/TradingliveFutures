@@ -27,17 +27,45 @@
         const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, sat = 0, l = (mx + mn) / 2;
         if (mx !== mn) { const d = mx - mn; sat = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
           h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
-        if (sat < 0.22 || l < 0.12 || l > 0.9) l = 1 - l;             // greys, near-black backgrounds, white text: swap
+        const swap = sat < 0.22 || l < 0.12 || l > 0.9;
+        if (swap) l = 1 - l;                                           // greys, near-black backgrounds, white text: swap
         else l = Math.min(l, 0.5) * 0.92;                              // colours: same hue, a bit darker for white
-        const q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat, p2 = 2 * l - q;
-        const f = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? p2 + (q - p2) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p2 + (q - p2) * (2 / 3 - t) * 6 : p2; };
-        const R = Math.round((sat ? f(h + 1 / 3) : l) * 255), Gc = Math.round((sat ? f(h) : l) * 255), B = Math.round((sat ? f(h - 1 / 3) : l) * 255);
+        const rgbOf = (L) => { const q = L < 0.5 ? L * (1 + sat) : L + sat - L * sat, p2 = 2 * L - q;
+          const f = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? p2 + (q - p2) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p2 + (q - p2) * (2 / 3 - t) * 6 : p2; };
+          return [sat ? f(h + 1 / 3) : L, sat ? f(h) : L, sat ? f(h - 1 / 3) : L]; };
+        // Dec 21 v3 (owner: "colours are off in white"): cyan, yellow, orange and lime are bright even when darkened the same as red or
+        // blue, so solid ones (lines, text, candles) are darkened until they stand out on white (contrast about 3:1 or more).
+        const lum = (c) => c.reduce((s0, x, i) => s0 + [0.2126, 0.7152, 0.0722][i] * (x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)), 0);
+        if (!swap && a >= 0.5) { let k = 0; while (lum(rgbOf(l)) > 0.27 && k++ < 20) l *= 0.93; }
+        const [R, Gc, B] = rgbOf(l).map(x => Math.round(x * 255));
         v = 'rgba(' + R + ',' + Gc + ',' + B + ',' + a + ')'; if (cache.size > 4000) cache.clear(); cache.set(c, v); return v;
       }
       ['fillStyle', 'strokeStyle', 'shadowColor'].forEach((k) => {
         const d = Object.getOwnPropertyDescriptor(P, k); if (!d || !d.set) return;
         Object.defineProperty(P, k, { configurable: true, enumerable: d.enumerable, get: d.get, set(v) { d.set.call(this, lightColor(v)); } });
       });
+      // Dec 21 v3: white text written ON a coloured box (live price, position/TP tags, pattern labels) stays white; on the chart itself it
+      // still turns dark. The last filled rectangle / rounded box and its original colour are remembered for the text drawn into it.
+      { const fs = Object.getOwnPropertyDescriptor(P, 'fillStyle'); Object.defineProperty(P, 'fillStyle', { configurable: true, enumerable: fs.enumerable, get: fs.get,
+          set(v) { this.__oFill = v; fs.set.call(this, v); } });
+        const info = (c) => { if (typeof c !== 'string') return null; fsD.set.call(sc, '#000'); fsD.set.call(sc, c); const n = fsD.get.call(sc); let m, r, g, b, a = 1;
+          if ((m = /^#([0-9a-f]{6})$/i.exec(n))) { r = parseInt(m[1].slice(0, 2), 16); g = parseInt(m[1].slice(2, 4), 16); b = parseInt(m[1].slice(4, 6), 16); }
+          else if ((m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(n))) { r = +m[1]; g = +m[2]; b = +m[3]; a = m[4] === undefined ? 1 : +m[4]; } else return null;
+          const mx = Math.max(r, g, b) / 255, mn = Math.min(r, g, b) / 255, l = (mx + mn) / 2, d = mx - mn, sat = d ? (l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn)) : 0; return { l, sat, a }; };
+        const box = (ctx, x, y, w, h) => { ctx.__pBox = { x: Math.min(x, x + w), y: Math.min(y, y + h), w: Math.abs(w), h: Math.abs(h) }; };
+        const fr = P.fillRect; P.fillRect = function (x, y, w, h) { this.__box = { x: Math.min(x, x + w), y: Math.min(y, y + h), w: Math.abs(w), h: Math.abs(h), c: this.__oFill }; return fr.apply(this, arguments); };
+        const rc = P.rect; P.rect = function (x, y, w, h) { box(this, x, y, w, h); return rc.apply(this, arguments); };
+        if (P.roundRect) { const rr = P.roundRect; P.roundRect = function (x, y, w, h) { box(this, x, y, w, h); return rr.apply(this, arguments); }; }
+        const bp = P.beginPath; P.beginPath = function () { this.__pBox = null; return bp.apply(this, arguments); };
+        const fl = P.fill; P.fill = function () { if (this.__pBox) this.__box = Object.assign({ c: this.__oFill }, this.__pBox); return fl.apply(this, arguments); };
+        const ft = P.fillText; P.fillText = function (t, x, y) {
+          const bx = this.__box;
+          if (root.classList.contains('light') && bx && x >= bx.x - 2 && x <= bx.x + bx.w && y >= bx.y && y <= bx.y + bx.h + 3) {
+            const ti = info(this.__oFill), bi = info(bx.c);
+            if (ti && bi && ti.l > 0.85 && ti.sat < 0.25 && bi.sat >= 0.22 && bi.a >= 0.5) { const keep = fsD.get.call(this); fsD.set.call(this, '#ffffff'); const r = ft.apply(this, arguments); fsD.set.call(this, keep); return r; }
+          }
+          return ft.apply(this, arguments);
+        }; }
       if (G && G.addColorStop) { const ac = G.addColorStop; G.addColorStop = function (o, c) { return ac.call(this, o, lightColor(c)); }; }
       window.__tlfLightColor = lightColor;
     })();
