@@ -1436,6 +1436,24 @@ function simLeg(long, k, entry, stop, h, l, c, n) { // position opened at the cl
 // is moved past it by CRTS_BUF_ATR x ATR. SAME position size and SAME TP prices as the live trade, so a loss there costs more than 1R.
 // Skipped (live result kept) if the new stop would be wider than MAX_STOP_PCT. Legs: c4 = 4h levels only, c1 = 1h or 4h levels.
 let CRTS_NEAR_R = 0.5, CRTS_BUF_ATR = 0.15; // &crtsnear=<R> &crtsbuf=<ATR>
+// CRT STOP LIVE (Dec 21, owner after ASTERUSDT: short stop sat just below the 4h CRT high). ALL coins, both sides, every alert:
+// when a 1h/4h CRT high (SHORT) / low (LONG) sits beyond the entry and the stop is inside it or within CRTS_NEAR_R x risk short of it,
+// the stop goes CRTS_BUF_ATR x ATR past that level. Same position size (sizeR keeps the old stop distance) and same TP prices.
+// Not moved if the new stop would be wider than MAX_STOP_PCT (old stop kept). &crtstop=0 / env CRT_STOP=0 turns it off.
+let CRT_STOP = process.env.CRT_STOP !== '0';
+function crtStopLive(t, a) {
+  if (!CRT_STOP || !t.crtLv || !(a > 0)) return;
+  const long = t.side === 'LONG', R = Math.abs(t.entry - t.stop); if (!(R > 0)) return;
+  const buf = CRTS_BUF_ATR * a;
+  const lv = Object.values(t.crtLv).flat().filter(x => long
+    ? x < t.entry && t.stop > x - buf && t.stop - (x - buf) <= CRTS_NEAR_R * R + buf
+    : x > t.entry && t.stop < x + buf && (x + buf) - t.stop <= CRTS_NEAR_R * R + buf);
+  if (!lv.length) return;
+  const lvl = long ? Math.min(...lv) : Math.max(...lv), stop = long ? lvl - buf : lvl + buf;
+  if (MAX_STOP_PCT > 0 && Math.abs(t.entry - stop) / t.entry * 100 > MAX_STOP_PCT) { t.crtStop = { skip: 'wide', lvl }; return; }
+  if (!(t.sizeR > 0)) t.sizeR = Math.min(R, t.risk || R);
+  t.crtStop = { from: t.stop, lvl }; t.stop = stop; t.risk = Math.abs(t.entry - stop);
+}
 function crtLevels(side, h, l, ct, i, barMs) {
   const out = {}; if (!barMs || !ct) return out;
   for (const [name, H] of [['h1', 3600000], ['h4', 14400000]]) {
@@ -1554,7 +1572,7 @@ function sweepReport(list, source) { // list of { side, base, sw }; base = live 
     return o; };
   const L = done.filter(x => x.side === 'LONG'), S = done.filter(x => x.side === 'SHORT');
   return { source, finished: done.length, stillOpen: list.length - done.length, LONG: one(L), SHORT: one(S), pumpLONG: pump(L), pumpSHORT: pump(S),
-    settings: { swbars: SW_BARS, swbuf: SW_BUF_ATR, swpad: SW_PAD_ATR, rcbars: RC_BARS, rcbuf: RC_BUF_ATR, wtbars: WT_BARS, wtbuf: WT_BUF_ATR, huntbuf: HUNT_BUF_ATR, huntstop: HUNT_STOP_ATR, swingStopLive: SWING_STOP, crtsnear: CRTS_NEAR_R, crtsbuf: CRTS_BUF_ATR },
+    settings: { swbars: SW_BARS, swbuf: SW_BUF_ATR, swpad: SW_PAD_ATR, rcbars: RC_BARS, rcbuf: RC_BUF_ATR, wtbars: WT_BARS, wtbuf: WT_BUF_ATR, huntbuf: HUNT_BUF_ATR, huntstop: HUNT_STOP_ATR, swingStopLive: SWING_STOP, crtStopLive: CRT_STOP, crtsnear: CRTS_NEAR_R, crtsbuf: CRTS_BUF_ATR },
     note: 'shadow only. liveAvgR = the real alert result after fees. swing = stop under the last ' + SW_BARS + ' lows - ' + SW_BUF_ATR + ' ATR; buf = live stop + ' + SW_PAD_ATR + ' ATR further; conf = enter only if the next candle closes back in the entry zone (else 0R); rc = live trade + re-entry when a stopped trade reclaims the entry within ' + RC_BARS + ' candles. pump = live trades split by 24h move (with the trade side) and stretch from SMA50 in ATRs; a good filter has skipped liveAvgR clearly below kept. A fix is worth going live when diffR stays clearly above 0 past ~100 trades on that side. LONG hunt/pull (Dec 18, Dr. David Paul rules, paper only): hunt = limit buy just under the last ' + SW_BARS + '-candle low, stop ' + HUNT_STOP_ATR + ' ATR under it; pull = buy a red candle that dips to SMA20 but closes above SMA50, stop under its low. Not filled or TP1 ran first = 0R. enteredAvgR = average of the fills only. c4/c1 (Dec 19, CRT stop): when a 4h (c4) or 1h/4h (c1) CRT low/high sits within ' + CRTS_NEAR_R + 'R beyond the live stop, the stop goes ' + CRTS_BUF_ATR + ' ATR past it, same size and TP prices (a loss costs more than 1R). moved = trades it changed; saved = live full stop that the CRT stop survived; costMore = trades where it lost more. Worth going live when diffTotalR stays clearly above 0 past ~100 moved trades.' };
 }
 function fbsReport(list, source) {
@@ -2088,6 +2106,7 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom, light) { // 
     }
     if (cdBars > 0 && i <= blockedUntil[s.side]) { if (i === n) filtered = `${s.side} cooldown (earlier ${s.side} trade on this coin still open or closed < ${COOLDOWN_H}h ago)`; continue; }
     const t = { sym, ...s, idx: i, closeTime: ct[i], events: [], status: 'OPEN', feat: entryFeatures(s, i, op, c, vols, ct, btc, sym, dm, btcMom), pat: [...patternsAt(s.side, h, l, c, i, op), ...crtTags(s.side, h, l, c, ct, i, barMs)], ch24: change24At(c, i, barMs), crtLv: (() => { try { return crtLevels(s.side, h, l, ct, i, barMs); } catch (e) { return {}; } })(), ms: structureAt(s.side, h, l, i), mw: STRUCT_WINDOWS.map(w => structureAt(s.side, h, l, i, w)) };
+    try { crtStopLive(t, t.atr || atr(h.slice(0, i + 1), l.slice(0, i + 1), c.slice(0, i + 1))); } catch (e) {} // Dec 21: stop past a nearby 1h/4h CRT high/low
     if (t.side === 'SHORT' && SHORT_BODY_MAX > 0 && !s.swept && Array.isArray(t.feat) && t.feat[8] > SHORT_BODY_MAX) { if (i === n) filtered = `SHORT after a big red candle (body ${t.feat[8]} ATR, max ${SHORT_BODY_MAX})`; continue; }
     if (VOL_MAX > 0 && Array.isArray(t.feat) && t.feat[3] >= VOL_MAX) { if (i === n) filtered = `${t.side} on a volume spike (${t.feat[3]}x avg, max ${VOL_MAX}x)`; continue; }
     if (t.side === 'SHORT' && CRT1H_SHORT && !t.pat.includes('crt1h')) { if (i === n) filtered = 'SHORT without a 1h CRT sweep'; continue; }
@@ -2467,7 +2486,7 @@ function entryCard(x, ohlc, n, interval, useTrend, opts = {}) { // opts.htf === 
     '',
     `<b>Setup:</b> ${trigger}${useTrend ? ' · SMA50 trend ✓' : ''}`,
     ...(patternLine(x) ? [patternLine(x)] : []),
-    `<b>Stop:</b> ${opts.stopNote ? opts.stopNote : `${x.swept ? (x.side === 'LONG' ? 'under the sweep low' : 'above the sweep high') + ' + ' + WT_BUF_ATR + ' ATR (sweep entry)' : x.kind === 'PULL' ? 'under the pullback candle low' : x.pstop ? (x.kind === 'RETEST' ? (x.side === 'LONG' ? 'just under' : 'just above') + ' the broken level' + (x.pwide ? ', widened to ' + PSTOP_MIN_ATR + 'x ATR' : '') : (x.side === 'LONG' ? 'below the ' + PSTOP_BARS + '-candle low' : 'above the ' + PSTOP_BARS + '-candle high')) : x.sizeR ? (x.side === 'LONG' ? 'below the ' + SW_BARS + '-candle low' : 'above the ' + SW_BARS + '-candle high') + ' (swing stop, same size as a ' + STOP_ATR + 'x ATR stop)' : STOP_ATR + 'x ATR14'} (min ${MIN_STOP_PCT}%)${STOP_MOVE === 0 ? '' : ' · ' + (STOP_MOVE === 1 ? 'entry after TP1, TP1 after TP2' : 'entry after TP1')}`}`,
+    `<b>Stop:</b> ${opts.stopNote ? opts.stopNote : `${x.crtStop && x.crtStop.from ? (x.side === 'LONG' ? 'under the 1h/4h CRT low ' : 'above the 1h/4h CRT high ') + fmt(x.crtStop.lvl) + ' + ' + CRTS_BUF_ATR + ' ATR (same size)' : x.swept ? (x.side === 'LONG' ? 'under the sweep low' : 'above the sweep high') + ' + ' + WT_BUF_ATR + ' ATR (sweep entry)' : x.kind === 'PULL' ? 'under the pullback candle low' : x.pstop ? (x.kind === 'RETEST' ? (x.side === 'LONG' ? 'just under' : 'just above') + ' the broken level' + (x.pwide ? ', widened to ' + PSTOP_MIN_ATR + 'x ATR' : '') : (x.side === 'LONG' ? 'below the ' + PSTOP_BARS + '-candle low' : 'above the ' + PSTOP_BARS + '-candle high')) : x.sizeR ? (x.side === 'LONG' ? 'below the ' + SW_BARS + '-candle low' : 'above the ' + SW_BARS + '-candle high') + ' (swing stop, same size as a ' + STOP_ATR + 'x ATR stop)' : STOP_ATR + 'x ATR14'} (min ${MIN_STOP_PCT}%)${STOP_MOVE === 0 ? '' : ' · ' + (STOP_MOVE === 1 ? 'entry after TP1, TP1 after TP2' : 'entry after TP1')}`}`,
     '',
     `<i>Candle closed ${new Date(x.closeTime).toISOString().slice(11, 16)} UTC · Not financial advice</i>`,
   ].join('\n'); // the chart link is the "Open on chart" button under the message
@@ -2887,6 +2906,7 @@ async function handleScan(req, res) {
   BG_ON = q.bgimg !== undefined ? q.bgimg !== '0' : true;
   MAX_STOP_PCT = q.maxstop !== undefined ? +q.maxstop : DEFAULTS.MAX_STOP_PCT;
   SWING_STOP = q.swingstop !== undefined ? q.swingstop !== '0' : process.env.SWING_STOP !== '0';
+  CRT_STOP = q.crtstop !== undefined ? q.crtstop !== '0' : process.env.CRT_STOP !== '0';
   TIME_STOP_BARS = q.timestop !== undefined ? +q.timestop : DEFAULTS.TIME_STOP_BARS;
   TIME_STOP_GRACE_R = q.tsgrace !== undefined ? +q.tsgrace : DEFAULTS.TIME_STOP_GRACE_R;
   TIME_STOP_EXT = q.tsext !== undefined ? +q.tsext : DEFAULTS.TIME_STOP_EXT;
