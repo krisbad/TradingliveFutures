@@ -163,3 +163,12 @@ if (fs.existsSync(JOBS_FILE)) {
     });
   }, 1000);
 }
+
+// ---- Dec 21: keep the Render market-data server (tradinglive-md, free plan) awake. Free Render services sleep after 15 min
+// without traffic; a sleeping server makes the Vercel app wait ~8 s and then fall back to Binance from Vercel's shared IPs.
+// Pings /health every 10 min. env MD_PING_URL changes the address, MD_PING=0 turns it off.
+if (process.env.MD_PING !== '0') {
+  const pingUrl = process.env.MD_PING_URL || 'https://tradinglive-md.onrender.com/health';
+  const ping = () => fetch(pingUrl, { signal: AbortSignal.timeout(60000) }).then(r => { if (!r.ok) console.log('md ping HTTP ' + r.status); }).catch(e => console.log('md ping failed: ' + e.message));
+  setTimeout(ping, 30000); setInterval(ping, 10 * 60000);
+}
