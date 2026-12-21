@@ -3,7 +3,7 @@
 // and checks the result on the last 1/3 (days it was not tuned on). Nothing is sent, traded or written to Redis.
 //
 // On the VPS:   cd /opt/bot && git pull && nice -n 19 node --max-old-space-size=320 scripts/backtest.js --interval 30m --days 80 --top 50
-// Longs only:   --side LONG  (tunes for longs; a change must help both halves of the tune days, and keep 30%+ of the trades)
+// One side:     --side LONG or --side SHORT; for shorts:  (tunes for longs; a change must help both halves of the tune days, and keep 30%+ of the trades)
 // Options:      --interval 15m|30m|1h   --days 80   --top 50   --tune 0 (only base vs live)   --refresh 1 (download candles again)
 //               --try "sretest=1&di=1|stopatr=1.5"  test these exact sets (| between sets) against live, no tuning (fast)
 // Candles are cached in bt-cache/ (a second run downloads nothing). Full results go to bt-out/<interval>-<time>.json.
@@ -155,6 +155,9 @@ const CANDIDATES = [
   { name: 'BTC-follower short skip', q: { follow: '1' } },
   { name: 'stop 1.5x ATR', q: { stopatr: '1.5' } },
   { name: 'stop 2.5x ATR', q: { stopatr: '2.5' } },
+  { name: 'sell-the-rally shorts', q: { spull: '1' } },
+  { name: 'shorts all out at TP1', q: { stp1: '1' } },
+  { name: 'shorts need 1h CRT sweep (again)', q: { crt1h: '1' } },
 ];
 
 const LONG_CANDIDATES = [
