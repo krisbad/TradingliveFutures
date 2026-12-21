@@ -3165,7 +3165,7 @@ async function handleScan(req, res) {
       // Dec 17: one line per scan in the Vercel logs (no secrets), so runs and sends can be checked there
       try { const b = body || {}, n = a => Array.isArray(a) ? a.length : undefined;
         console.log('[scan]', JSON.stringify({ iv: b.interval, only: b.only, autofull: (checkerCall && !resultsOnly) || undefined, status: res.statusCode, scanned: b.scanned, signals: n(b.signals), sent: n(b.sent) ?? n(b.outcomes), sentTo: Array.isArray(b.sent) ? b.sent.map(x => x && x.sym ? x.sym + ':' + (x.type || '') + ':' + (x.via || '') : String(x)).slice(0, 12) : undefined, error: b.error || b.redisErr || b.imageError || undefined, ms: Date.now() - t0, cpuMs: (c => Math.round((c.user + c.system) / 1000))(process.cpuUsage(cpu0)), auto: b.autoTrade ? (b.autoTrade.error || (b.autoTrade.actions || []).length) : undefined, cpuMain, msMain, md: mdOn ? mdStats.md + ' ok/' + mdStats.fallback + ' fallback' : undefined, bgMs: Object.keys(bgMs).length ? bgMs : undefined })); } catch (e) {}
-      return _json(body);
+      if (res.writableEnded) return; return _json(body); // VPS (Dec 21): a background scan has already answered
     }); }; } // Dec 19: cpuMain/msMain = before the background jobs finish; bgMs = wall ms per background job (which job costs the time)
   const bgRun = (name, fn) => { const s0 = Date.now(); bg[name] = Promise.resolve().then(fn).catch(e => ({ error: String(e.message || e) })).finally(() => { bgMs[name] = Date.now() - s0; }); };
   let stopMover = null;
