@@ -58,6 +58,7 @@ let COOLDOWN_H = 4;     // per coin AND side: no new signal while a trade on tha
 let STOP_MOVE = 1;      // stop after TP1/TP2: 1 = entry after TP1 and TP1 after TP2 (default), 2 = entry after TP1 and stays there, 0 = stop never moves (&stopmove=<0|1|2>)
 let RALLY_SHORT = true;     // rally rule for shorts (&rally=0 / env RALLY_SHORT=0 off)
 // Dec 18 switchable filters, all OFF by default (turn on per link or with the env var):
+let VOL_MAX_SIDE = 'LONG'; // Dec 21: spike skip applies to this side only (&volside=both|long|short / env VOL_MAX_SIDE)
 let VOL_MAX = 0;            // skip entries whose signal candle is >= this x the 20-candle avg volume (&volmax=2 / env VOL_MAX=2). byVolRatio in the learning block is its paper test.
 let CRT1H_SHORT = false;    // shorts only with a 1h CRT sweep (&crt1h=1 / env CRT1H_SHORT=1). patternShadow crt1h SHORT is its paper test; turn on past ~100 trades.
 // Dec 19 LIVE (owner's choice): 15m longs only when EMA20 > EMA50 > EMA200, price above EMA20 and all three rising over 5 candles
@@ -2000,7 +2001,7 @@ function blockedReplay(sym, h, l, c, v, ct, dm, n, useTrend, volX, htf, btc, op,
     if (RALLY_SHORT && side === 'SHORT' && c[i] > c[i - 12]) fails.push('rally into short');
     if (FOL_ON && side === 'SHORT' && btcMom && sym !== 'BTCUSDT') { let fo = null; try { fo = btcMom.follow(ct, c, i, FOL_BARS, FOL_BTC_BARS); } catch (e) {} if (fo && fo.bu >= FOL_BTC_UP && fo.corr >= FOL_CORR) fails.push('BTC follower while BTC rises'); }
     if (side === 'SHORT' && SHORT_BODY_MAX > 0 && op && (op[i] - c[i]) / a > SHORT_BODY_MAX) fails.push('big red candle');
-    if (VOL_MAX > 0 && v) { const av = v.slice(i - 20, i).reduce((x, y) => x + y, 0) / 20; if (av > 0 && v[i] / av >= VOL_MAX) fails.push('volume spike'); }
+    if (VOL_MAX > 0 && v && (VOL_MAX_SIDE === 'BOTH' || side === VOL_MAX_SIDE)) { const av = v.slice(i - 20, i).reduce((x, y) => x + y, 0) / 20; if (av > 0 && v[i] / av >= VOL_MAX) fails.push('volume spike'); }
     let pat = []; try { pat = [...patternsAt(side, h, l, c, i, op), ...(barMs ? crtTags(side, h, l, c, ct, i, barMs) : [])]; } catch (e) {}
     if (side === 'SHORT' && CRT1H_SHORT && !pat.includes('crt1h')) fails.push('no 1h CRT sweep');
     if (side === 'LONG' && EMA_STACK_LONG && emaS) { const [e1, e2, e3] = emaS; if (i >= 205 && e1[i] !== null && e3[i - 5] !== null && !(c[i] > e1[i] && e1[i] > e2[i] && e2[i] > e3[i] && e1[i] > e1[i - 5] && e2[i] > e2[i - 5] && e3[i] > e3[i - 5])) fails.push('no EMA up-stack'); }
@@ -2140,7 +2141,7 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom, light) { // 
     const t = { sym, ...s, idx: i, closeTime: ct[i], events: [], status: 'OPEN', feat: entryFeatures(s, i, op, c, vols, ct, btc, sym, dm, btcMom), pat: [...patternsAt(s.side, h, l, c, i, op), ...crtTags(s.side, h, l, c, ct, i, barMs)], ch24: change24At(c, i, barMs), crtLv: (() => { try { return crtLevels(s.side, h, l, ct, i, barMs); } catch (e) { return {}; } })(), ms: structureAt(s.side, h, l, i), mw: STRUCT_WINDOWS.map(w => structureAt(s.side, h, l, i, w)) };
     try { crtStopLive(t, t.atr || atr(h.slice(0, i + 1), l.slice(0, i + 1), c.slice(0, i + 1))); } catch (e) {} // Dec 21: stop past a nearby 1h/4h CRT high/low
     if (t.side === 'SHORT' && SHORT_BODY_MAX > 0 && !s.swept && Array.isArray(t.feat) && t.feat[8] > SHORT_BODY_MAX) { if (i === n) filtered = `SHORT after a big red candle (body ${t.feat[8]} ATR, max ${SHORT_BODY_MAX})`; continue; }
-    if (VOL_MAX > 0 && Array.isArray(t.feat) && t.feat[3] >= VOL_MAX) { if (i === n) filtered = `${t.side} on a volume spike (${t.feat[3]}x avg, max ${VOL_MAX}x)`; continue; }
+    if (VOL_MAX > 0 && (VOL_MAX_SIDE === 'BOTH' || t.side === VOL_MAX_SIDE) && Array.isArray(t.feat) && t.feat[3] >= VOL_MAX) { if (i === n) filtered = `${t.side} on a volume spike (${t.feat[3]}x avg, max ${VOL_MAX}x)`; continue; }
     if (t.side === 'SHORT' && CRT1H_SHORT && !t.pat.includes('crt1h')) { if (i === n) filtered = 'SHORT without a 1h CRT sweep'; continue; }
     if (t.side === 'LONG' && EMA_STACK_LONG) { const [a, b, d] = emaS; if (i >= 205 && a[i] !== null && d[i - 5] !== null && !(c[i] > a[i] && a[i] > b[i] && b[i] > d[i] && a[i] > a[i - 5] && b[i] > b[i - 5] && d[i] > d[i - 5])) { if (i === n) filtered = 'LONG without an EMA20/50/200 up-stack'; continue; } }
     if (t.side === 'LONG' && LDROP && Array.isArray(t.feat) && t.feat[7] < 0) { if (i === n) filtered = 'LONG after a drop (price lower than 12 candles ago)'; continue; }
@@ -2552,7 +2553,7 @@ function journalFilters(x, iv) {
   if (!L && NO_CRT4H_SHORT) on.push('noCrt4h');
   if (!L && SHORT_BODY_MAX > 0) on.push('shortBody max ' + SHORT_BODY_MAX + ' ATR');
   if (!L && FOL_ON && x.sym !== 'BTCUSDT') on.push('btcFollower');
-  if (VOL_MAX > 0) on.push('volMax ' + VOL_MAX + 'x');
+  if (VOL_MAX > 0 && (VOL_MAX_SIDE === 'BOTH' || (L ? 'LONG' : 'SHORT') === VOL_MAX_SIDE)) on.push('volMax ' + VOL_MAX + 'x');
   if (x.kind === 'PULL') on.push('pullback');
   if (x.swept) on.push('sweep entry');
   if (x.htfFlat) on.push('HTF flat (paper, let through)');
@@ -3089,6 +3090,9 @@ async function handleScan(req, res) {
   SWEEP_ENTRY = q.sweep !== undefined ? q.sweep !== '0' : SWEEP_IVS.includes(interval);
   BANDIT_LIVE = q.bandit !== undefined ? q.bandit !== '0' : process.env.BANDIT_LIVE !== '0';
   VOL_MAX = q.volmax !== undefined ? (+q.volmax > 0 ? +q.volmax : 0) : process.env.VOL_MAX !== undefined ? (+process.env.VOL_MAX > 0 ? +process.env.VOL_MAX : 0) : 0; // Dec 19 (later): back to PAPER ONLY (volCheck last 60: skipped +0.12R avg vs kept -0.20R). volCheck keeps scoring the 2x cut. &volmax=2 or env VOL_MAX=2 turns it on
+  // Dec 21 (owner): spike skip back ON live for 15m LONGS only (trade log: 2x+ volume 128 trades +0.08R avg vs about 0.27R below 2x; last 60: spikes -0.31R avg). &volmax=0 or env VOL_MAX=0 turns it off.
+  if (q.volmax === undefined && process.env.VOL_MAX === undefined && interval === '15m') VOL_MAX = 2;
+  VOL_MAX_SIDE = String(q.volside || process.env.VOL_MAX_SIDE || 'LONG').toUpperCase(); if (!['LONG', 'SHORT', 'BOTH'].includes(VOL_MAX_SIDE)) VOL_MAX_SIDE = 'LONG';
   CRTS_NEAR_R = q.crtsnear !== undefined ? +q.crtsnear : 0.5; CRTS_BUF_ATR = q.crtsbuf !== undefined ? +q.crtsbuf : 0.15;
   CRT1H_SHORT = q.crt1h !== undefined ? q.crt1h === '1' : process.env.CRT1H_SHORT === '1';
   EMA_STACK_LONG = q.emastack !== undefined ? q.emastack === '1' : process.env.EMA_STACK_LONG !== undefined ? process.env.EMA_STACK_LONG === '1' : interval === '15m';
@@ -3726,7 +3730,7 @@ async function handleScan(req, res) {
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
     clusterModel: cmObj ? Object.assign({ liveLongs: CM_LIVE }, cmObj.pub) : { on: CM_ON },
     marketData: { server: mdOn ? 'websocket server (Render)' : 'Binance REST (CANDLES_URL not set)', fromServer: mdStats.md, fellBackToBinance: mdStats.fallback },
-    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, ltfShadow, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { btcSma50Long: BTC_SMA_PAPER ? 'paper' : 'live', sweepEntry: SWEEP_ENTRY, shortBodyMax: SHORT_BODY_MAX || 'off', htfFlatPaper: HTF_FLAT_PAPER, htfAgainstPaper: HTF_AGAINST_PAPER, longDropSkip: LDROP, pullShort: PULL_SHORT, shortTp1All: SHORT_TP1_ALL, longSmaFlatSkip: LSMAFLAT, noSmaLong: NO_SMA_LONG, swingStop: SWING_STOP, crtStop: CRT_STOP, reinforcedModel: BANDIT_LIVE, pullLong: PULL_LONG, emaStackLong: EMA_STACK_LONG, volMax: VOL_MAX || 'off', btcFollowerShort: FOL_ON, crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT, evGate: EV_GATE ? { on: true, minR: EV_GATE_MIN } : false, structureShort: STRUCT_SHORT, crt1hPassShort: CRT1H_PASS, badPatternShort: BADPAT_SHORT, smallLockLong: require('../lib/smalllock.js').CFG(), unsupervisedLongs: CM_LIVE }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
+    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, ltfShadow, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { btcSma50Long: BTC_SMA_PAPER ? 'paper' : 'live', sweepEntry: SWEEP_ENTRY, shortBodyMax: SHORT_BODY_MAX || 'off', htfFlatPaper: HTF_FLAT_PAPER, htfAgainstPaper: HTF_AGAINST_PAPER, longDropSkip: LDROP, pullShort: PULL_SHORT, shortTp1All: SHORT_TP1_ALL, longSmaFlatSkip: LSMAFLAT, noSmaLong: NO_SMA_LONG, swingStop: SWING_STOP, crtStop: CRT_STOP, reinforcedModel: BANDIT_LIVE, pullLong: PULL_LONG, emaStackLong: EMA_STACK_LONG, volMax: VOL_MAX ? { x: VOL_MAX, side: VOL_MAX_SIDE } : 'off', btcFollowerShort: FOL_ON, crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT, evGate: EV_GATE ? { on: true, minR: EV_GATE_MIN } : false, structureShort: STRUCT_SHORT, crt1hPassShort: CRT1H_PASS, badPatternShort: BADPAT_SHORT, smallLockLong: require('../lib/smalllock.js').CFG(), unsupervisedLongs: CM_LIVE }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
     tp1ExitShadow: (() => { const fin = allTrades.filter(isFinal), lg = logRaw ? logRaw.filter(r => r.iv === interval) : null;
       return { recentReplay: { ALL: tp1ExitStats(fin), LONG: tp1ExitStats(fin.filter(t => t.side === 'LONG')), SHORT: tp1ExitStats(fin.filter(t => t.side === 'SHORT')) },
         tradeLog: lg ? { ALL: logTp1Exit(lg), LONG: logTp1Exit(lg.filter(r => r.side === 'LONG')), SHORT: logTp1Exit(lg.filter(r => r.side === 'SHORT')) } : null,
