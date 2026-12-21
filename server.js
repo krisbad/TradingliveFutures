@@ -146,6 +146,7 @@ if (fs.existsSync(JOBS_FILE)) {
     const mins = when === 'every' ? null : when.split(',').map(Number).filter((x) => x >= 0 && x < 60);
     jobs.push({ name: (u.searchParams.get('interval') || '') + (u.searchParams.get('only') ? ' ' + u.searchParams.get('only') : '') + ' ' + u.pathname, mins, path: u.pathname + u.search, busy: false });
   });
+  global.__jobsBusy = () => jobs.some((j) => j.busy);
   console.log('JOB RUNNER: ' + jobs.length + ' jobs from jobs.txt: ' + jobs.map((j) => j.name + ' @' + (j.mins ? j.mins.join(',') : 'every min')).join(' | '));
   let lastMin = -1;
   setInterval(() => {
@@ -171,4 +172,30 @@ if (process.env.MD_PING !== '0') {
   const pingUrl = process.env.MD_PING_URL || 'https://tradinglive-md.onrender.com/health';
   const ping = () => fetch(pingUrl, { signal: AbortSignal.timeout(60000) }).then(r => { if (!r.ok) console.log('md ping HTTP ' + r.status); }).catch(e => console.log('md ping failed: ' + e.message));
   setTimeout(ping, 30000); setInterval(ping, 10 * 60000);
+}
+
+// ---- AUTO-UPDATE (Dec 21, VPS): every 5 min checks GitHub main. If there is new code, and nothing on this server was edited
+// by hand, it pulls (fast-forward only), runs npm install if package.json changed, and exits so pm2 restarts the bot on the
+// new code. It waits until no scan/job is running. Log lines start with [update]. AUTO_UPDATE=0 in .env turns it off.
+if (process.env.AUTO_UPDATE !== '0' && fs.existsSync(path.join(__dirname, '.git'))) {
+  const { execFile } = require('child_process');
+  const git = (...a) => new Promise((ok, no) => execFile('git', a, { cwd: __dirname, timeout: 120000 }, (e, out, err) => e ? no(new Error((err || e.message).trim())) : ok(out.trim())));
+  let updating = false;
+  const check = async () => {
+    if (updating) return; updating = true;
+    try {
+      await git('fetch', '-q', 'origin', 'main');
+      const [here, there] = [await git('rev-parse', 'HEAD'), await git('rev-parse', 'origin/main')];
+      if (here === there) return;
+      if (await git('status', '--porcelain', '--untracked-files=no')) return console.log('[update] new code on GitHub, but files here were edited by hand: not updating (run git stash, then git pull)');
+      while ((global.__jobsBusy && global.__jobsBusy()) || scanRunning) await new Promise((r) => setTimeout(r, 5000));
+      const changed = await git('diff', '--name-only', here, there);
+      await git('merge', '--ff-only', '-q', 'origin/main');
+      if (/(^|\n)package\.json$/.test(changed)) await new Promise((r) => execFile('npm', ['install', '--omit=dev'], { cwd: __dirname, timeout: 300000 }, () => r()));
+      console.log('[update] ' + here.slice(0, 7) + ' -> ' + there.slice(0, 7) + ', restarting on the new code');
+      setTimeout(() => process.exit(0), 500); // pm2 starts it again
+    } catch (e) { console.log('[update] check failed: ' + e.message); }
+    finally { updating = false; }
+  };
+  setTimeout(check, 60000); setInterval(check, 5 * 60000);
 }
