@@ -3624,7 +3624,7 @@ async function handleScan(req, res) {
     }
   }
 
-  if (resultsOnly) return res.status(200).json({ only: 'results', interval, stopMover, priceAlerts, btcWarnClose, btcLock, coins: ok.map(x => x.sym), outcomes: sent.map(x => `${x.sym} ${x.type}`), dedupe: 'redis', redisErr, errors: errors.slice(0, 20) });
+  if (resultsOnly) return res.status(200).json({ only: 'results', interval, stopMover, priceAlerts, ltfAlerts: null, btcWarnClose, btcLock, coins: ok.map(x => x.sym), outcomes: sent.map(x => `${x.sym} ${x.type}`), dedupe: 'redis', redisErr, errors: errors.slice(0, 20) });
   // Dec 11: a small summary of every real (cron) scan for the chart app's "Bot performance" card: read cheaply via /api/auth botstats,
   // so the app never has to run a heavy scan itself. Plus one point per hour of the timeframe's running total R for a sparkline.
   if (authed && !dry && HAS_REDIS) {
