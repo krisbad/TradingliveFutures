@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>TradingliveFutures — Scanner Terminal</title>
+  <script>try { if (localStorage.getItem('tlf.theme') === 'light') document.documentElement.classList.add('light'); } catch (e) {}</script>
   <style>
     :root {
       --bg-obsidian: #090d16;
@@ -24,6 +25,12 @@
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     }
 
+    /* Dec 21: white (light) theme. The dark design is flipped in one step (invert + hue-rotate keeps green/red/blue as they are,
+       only light and dark swap), so every panel, the chart canvas and the cards follow without a second colour set.
+       Pictures and emoji icons are flipped back so they keep their real colours. */
+    html.light { background: #ffffff; color-scheme: light; }
+    html.light body { filter: invert(1) hue-rotate(180deg); }
+    html.light body img, html.light body video, html.light body picture, html.light .am-list i, html.light .no-invert { filter: invert(1) hue-rotate(180deg); }
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -1420,6 +1427,7 @@
       <button data-am="journal"><i>📓</i><span>Trade journal<small>Log and review your trades</small></span></button>
       <button data-am-act="alerts"><i>🔔</i><span>Price alerts<small>Get a sound when price hits a level</small></span></button>
       <button data-am-act="notes"><i>📝</i><span>Trade notes</span></button>
+      <button id="amTheme" type="button"><i>🌓</i><span>Theme: <b id="amThemeName">Dark</b><small>Switch between the dark and the white theme</small></span></button>
       <button data-am-act="settings"><i>⚙️</i><span>Chart settings<small>Indicators, layouts, price scale</small></span></button>
       <div class="am-grp">Support</div>
       <button data-am="help"><i>💬</i><span>Customer care<small>Help, questions and contact</small></span></button>
@@ -6479,6 +6487,17 @@ function formatPrice(p) {
     new MutationObserver(function () { tag.hidden = true; busy = false; run(false); }).observe(symEl, { childList: true, characterData: true, subtree: true });
     setInterval(function () { if (!document.hidden) run(true); }, 60000);
     run(false);
+  })();
+</script>
+<script>
+  // Dec 21: dark / white theme switch (More menu → Theme). Saved on this device.
+  (function () {
+    var btn = document.getElementById('amTheme'), nm = document.getElementById('amThemeName'), root = document.documentElement;
+    function show() { var light = root.classList.contains('light'); if (nm) nm.textContent = light ? 'White' : 'Dark';
+      var m = document.querySelector('meta[name="theme-color"]'); if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); } m.content = light ? '#ffffff' : '#090d16'; }
+    if (btn) btn.addEventListener('click', function () { var light = !root.classList.contains('light'); root.classList.toggle('light', light);
+      try { localStorage.setItem('tlf.theme', light ? 'light' : 'dark'); } catch (e) {} show(); });
+    show();
   })();
 </script>
 </body>
