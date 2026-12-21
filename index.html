@@ -5,6 +5,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>TradingliveFutures — Scanner Terminal</title>
   <script>try { if (localStorage.getItem('tlf.theme') === 'light') document.documentElement.classList.add('light'); } catch (e) {}</script>
+  <script>
+    // Dec 21 v2 (owner's screenshot: in the white theme red candles came out pink and green came out teal): the page-wide flip shifts
+    // colours, so the CHART is no longer flipped by CSS. Instead, in the white theme, every colour the chart draws with is converted here:
+    // greys / black / white swap light and dark, real colours (green, red, gold, blue...) keep their exact hue and just get a touch darker
+    // so they read on white. The CSS rule further down cancels the page flip on canvases, so the chart shows these colours as drawn.
+    (function () {
+      const root = document.documentElement, cache = new Map();
+      const sc = document.createElement('canvas').getContext('2d');
+      const P = CanvasRenderingContext2D.prototype, G = window.CanvasGradient && CanvasGradient.prototype;
+      const fsD = Object.getOwnPropertyDescriptor(P, 'fillStyle');
+      function lightColor(c) {
+        if (typeof c !== 'string' || !root.classList.contains('light')) return c;
+        let v = cache.get(c); if (v) return v;
+        fsD.set.call(sc, '#000'); fsD.set.call(sc, c); const n = fsD.get.call(sc); // browser-normalised: #rrggbb or rgba(r, g, b, a)
+        let r, g, b, a = 1, m;
+        if ((m = /^#([0-9a-f]{6})$/i.exec(n))) { r = parseInt(m[1].slice(0, 2), 16); g = parseInt(m[1].slice(2, 4), 16); b = parseInt(m[1].slice(4, 6), 16); }
+        else if ((m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(n))) { r = +m[1]; g = +m[2]; b = +m[3]; a = m[4] === undefined ? 1 : +m[4]; }
+        else { cache.set(c, c); return c; }
+        r /= 255; g /= 255; b /= 255;
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, sat = 0, l = (mx + mn) / 2;
+        if (mx !== mn) { const d = mx - mn; sat = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+          h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+        if (sat < 0.22 || l < 0.12 || l > 0.9) l = 1 - l;             // greys, near-black backgrounds, white text: swap
+        else l = Math.min(l, 0.5) * 0.92;                              // colours: same hue, a bit darker for white
+        const q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat, p2 = 2 * l - q;
+        const f = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? p2 + (q - p2) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p2 + (q - p2) * (2 / 3 - t) * 6 : p2; };
+        const R = Math.round((sat ? f(h + 1 / 3) : l) * 255), Gc = Math.round((sat ? f(h) : l) * 255), B = Math.round((sat ? f(h - 1 / 3) : l) * 255);
+        v = 'rgba(' + R + ',' + Gc + ',' + B + ',' + a + ')'; if (cache.size > 4000) cache.clear(); cache.set(c, v); return v;
+      }
+      ['fillStyle', 'strokeStyle', 'shadowColor'].forEach((k) => {
+        const d = Object.getOwnPropertyDescriptor(P, k); if (!d || !d.set) return;
+        Object.defineProperty(P, k, { configurable: true, enumerable: d.enumerable, get: d.get, set(v) { d.set.call(this, lightColor(v)); } });
+      });
+      if (G && G.addColorStop) { const ac = G.addColorStop; G.addColorStop = function (o, c) { return ac.call(this, o, lightColor(c)); }; }
+      window.__tlfLightColor = lightColor;
+    })();
+  </script>
   <style>
     :root {
       --bg-obsidian: #090d16;
@@ -30,7 +67,7 @@
        Pictures and emoji icons are flipped back so they keep their real colours. */
     html.light { background: #ffffff; color-scheme: light; }
     html.light body { filter: invert(1) hue-rotate(180deg); }
-    html.light body img, html.light body video, html.light body picture, html.light .am-list i, html.light .no-invert { filter: invert(1) hue-rotate(180deg); }
+    html.light body img, html.light body video, html.light body picture, html.light body canvas, html.light .am-list i, html.light .no-invert { filter: invert(1) hue-rotate(180deg); } /* canvas: the chart draws its own white-theme colours (see the colour converter at the top) */
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
