@@ -43,7 +43,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
   - Backtest (longs): the old tight stop −0.058R; 2.5 ATR +0.053R.
 - **Long filters:**
   - trend and structure: SMA50, 1h HTF, ADX/DI direction, EMA20/50/200 stack;
-  - volume: volume ≥0.8×. The volume-spike skip is OFF again since Dec 22 (`VOL_MAX=2` / `&volmax=2` on);
+  - volume: code default ≥0.8×, but the live 15m link in the VPS `jobs.txt` sets `volx=0.3`. The volume-spike skip is OFF again since Dec 22 (`VOL_MAX=2` / `&volmax=2` on);
   - BTC volatility gate;
   - EV gate ≥0R.
 - **Short filters:**
@@ -111,3 +111,10 @@ This file is the shared memory for Claude sessions. Update it when something imp
 - **Stop variants (swing/buf):** worse than the current stop in the recent replay.
 - **Cluster model:** AVOID trades 15 at +0.80R. Moving the skip to paper was right.
 - **Supervised model:** LONG walk-forward AUC 0.37, worse than chance, so it stays off. SHORT is collecting data (152/200).
+
+## 80-day backtest of the removed long filters (VPS, 15m, top 40 coins, Oct 3 - Dec 22; A = first 2/3, B = last 1/3)
+Longs only (shorts are the same in every row: A +95.1R, B +26.4R). Filters are still OFF; the owner decides.
+- Live: A -99.1R, B +8.2R. `htfflat=block`: A -65.4, B +19.8. `ldrop=1`: A -84.3, B +13.1. These two help in both periods.
+- `btcsma=block`: A -70, B -5.7. `lsmaflat=1`: A -94.8, B +3.3. `lretest=0`: A -50, B +5.3. These three make B worse.
+- btcsma + htfflat + lretest=0: A -12.7, B +14.1. The same + ldrop: A +1.7, B +14.6.
+- Not tested: htfflat + ldrop without btcsma. B has been looked at in several runs, so it is no longer a clean unseen test.
