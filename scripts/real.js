@@ -68,7 +68,7 @@ module.exports = { positions, replay, match, explain, report, ruleAt, SPLIT_AT }
 if (require.main === module) (async () => {
   const args = {}; process.argv.slice(2).forEach((a, i, all) => { if (a.startsWith('--')) args[a.slice(2)] = all[i + 1]; });
   const days = Math.max(1, Math.min(30, +(args.days || 7))), now = Date.now(), from = now - days * 864e5, nap = ms => new Promise(r => setTimeout(r, ms));
-  try { fs.readFileSync(path.join(ROOT, '.env'), 'utf8').split('\n').forEach(l => { const m = l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/); if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^["']|["']$/g, ''); }); } catch (e) {}
+  try { fs.readFileSync(path.join(ROOT, '.env'), 'utf8').split('\n').forEach(l => { const m = l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/); if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^["']|["']$/g, ''); }); } catch (e) {}
   const { redis, loadKey } = require('../api/auth.js'), { client } = require('../lib/stopmove.js');
   const users = (await redis([['SMEMBERS', 'aut:on']]))[0] || []; if (!users.length) throw new Error('nobody has auto-trade switched on');
   const [ks] = await redis([['ZRANGEBYSCORE', 'jrz', String(from - 2 * 3600e3), '+inf']]); const js = ks && ks.length ? (await redis([['HMGET', 'jr', ...ks]]))[0] : [];

@@ -30,7 +30,7 @@ const CACHE = path.join(ROOT, 'bt-cache'); const OUT = path.join(ROOT, 'bt-out')
 fs.mkdirSync(CACHE, { recursive: true }); fs.mkdirSync(OUT, { recursive: true });
 
 // ---- settings: the bot's own .env, minus anything that could send, trade or write
-try { fs.readFileSync(path.join(ROOT, '.env'), 'utf8').split('\n').forEach(line => { const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/); if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^["']|["']$/g, ''); }); } catch (e) {}
+try { fs.readFileSync(path.join(ROOT, '.env'), 'utf8').split('\n').forEach(line => { const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/); if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^["']|["']$/g, ''); }); } catch (e) {}
 Object.keys(process.env).forEach(k => { if (/REDIS|^KV_|TELEGRAM|^TG_|CANDLES_|TRADE_|BINANCE|OLD_REDIS|MIGRATE/.test(k)) delete process.env[k]; });
 process.env.CRON_SECRET = 'backtest'; process.env.SCAN_BUDGET_MS = String(1e9);
 const TRADES_FILE = path.join(OUT, '.trades.json'); process.env.BT_TRADES_FILE = TRADES_FILE;
