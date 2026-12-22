@@ -15,6 +15,7 @@
 //               --ml portfolio  the live cap (2 per side) against other limits on open trades (scripts/portfolio.js)
 //               --ml report   performance report at 5% and 3% risk with the live limits, and what the next 80 days could look like (scripts/report.js)
 //               --ml gate     volume gate 0.3x against 0.8x, and the 1.5x stake on double-bottom longs (scripts/gate.js)
+//               --ml longs    where the longs lose: entries, endings, other exits (scripts/longs.js)
 //               --ml split    volume gate 0.5x on both sides against shorts 0.3x + longs 0.8x (scripts/split.js)
 //               --ml pairs    pairs trading: two coins whose gap closes again, own strategy, only needs the candles (scripts/pairs.js)
 //               --ml 1      test two models (nearest neighbours, boosted trees with transfer learning), see scripts/ml.js
@@ -296,7 +297,15 @@ async function tuneSide(data, sd) { // a change is kept only if the side improve
     const WIDE = { lretest: '2', sretest: '1', di: '1', lbreak: '0', lmm: '0', lhtf: '0', htfflat: 'paper', htfagainst: 'paper', btcsma: 'paper', ldrop: '0', lsmaflat: '0', emastack: '0', vol: '0', volmax: '0', adxmin: '0', rally: '0', sbody: '0', badpat: '0', structshort: '0', nocrt4h: '0', crt1h: '0', follow: '0', cooldown: '0' };
     // 8 coins at a time, so the server's 512 MB is enough next to the live bot; each batch is saved, a stopped run carries on
     const all = data.syms, batched = async (q, name) => { let out = []; for (let i = 0; i < all.length; i += 8) { data.syms = all.slice(i, i + 8); const r = (await run(data, q, {}, true)).trades;
-      for (const t of r) if (t.t >= data.testStart) out.push({ t: t.t, e: t.e, side: t.side, sym: t.sym, kind: t.kind, r: t.r, f: t.f, pat: (t.pat || []).includes('crt1h') ? ['crt1h'] : [], db: (t.pat || []).includes('double') ? 1 : 0 }); if (global.gc) global.gc(); console.log(`${name}: ${Math.min(i + 8, all.length)}/${all.length} coins, ${out.length} trades`); } data.syms = all; return out; };
+      for (const t of r) if (t.t >= data.testStart) out.push({ t: t.t, e: t.e, side: t.side, sym: t.sym, kind: t.kind, r: t.r, f: t.f, pat: (t.pat || []).includes('crt1h') ? ['crt1h'] : [], db: (t.pat || []).includes('double') ? 1 : 0, ...(args.ml === 'longs' ? { tp: t.tp, st: t.st } : {}) }); if (global.gc) global.gc(); console.log(`${name}: ${Math.min(i + 8, all.length)}/${all.length} coins, ${out.length} trades`); } data.syms = all; return out; };
+    if (args.ml === 'longs') { // where the 15m longs lose: by entry, by how they end, and with other exits
+      const G = require('./longs.js'), sets = {};
+      for (const [i, g] of G.RUNS.entries()) sets[g.name] = await batched({ vol: '1', volx: '0.5', ...g.q }, `${i + 1}/${G.RUNS.length} ${g.name}`);
+      for (const k of Object.keys(data.k)) if (!k.endsWith(':' + IV)) delete data.k[k];
+      const paths = G.paths(sets[G.RUNS[0].name], data.k, IV_MS), pn = require('./alphas.js').panel(data.k, ['BTCUSDT', ...data.syms], IV, IV_MS); data.k = {}; if (global.gc) global.gc();
+      console.log('long exits in the live link: time stop ' + (LINK.ltimestop ?? 'default') + ', stop move ' + (LINK.lstopmove ?? 'default'));
+      console.log('\n======== LONGS (send this) ========\n' + G.report(sets, pn, paths, data.syms, data.testStart, data.end).lines.join('\n')); process.exit(0);
+    }
     if (args.ml === 'split') { // 0.5x on both sides (the owner's choice) against shorts 0.3x + longs 0.8x
       const G = require('./split.js'), sets = {};
       for (const [i, g] of G.GATES.entries()) sets[g.name] = await batched({ vol: '1', volx: g.short, volxl: g.long, volxs: g.short }, `${i + 1}/${G.GATES.length} ${g.name}`);
