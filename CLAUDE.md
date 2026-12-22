@@ -30,8 +30,8 @@ This file is the shared memory for Claude sessions. Update it when something imp
     - No limit: 916 tr +244.6R, fall 20.1R, up to 21 open. The only PASS (beyond luck).
     - 4 per side +61.1R / fall 16.1R; 6 per side +94.4R / 19.2R; BTC weight of 4 average coins per side +71.0R / fall 12.1R, 9 open. More R in all 3 periods, but could be luck.
     - Pause a side after 2 losses in a row: no gain, idea dropped. **Owner chose the BTC weight limit LIVE on Dec 22 (see below).**
-  - `report.js` (`--ml report`, Dec 22): the live-rule trades with the live limits (BTC weight 4.8 and 6 per side) at 5% and 3% risk: weeks, losing runs, time under water, and 4,000 random versions of the next 80 days (whole weeks redrawn, also with half the edge). No real result yet: run it on the VPS.
-  - `pairs.js` (`--ml pairs`, Dec 22): pairs trading as a separate strategy, candles only (no replay). Engle-Granger on 27 past days, 10 best pairs traded in the next 13-day block, 4 walk-forward tests, 3 entry levels luck-corrected, random pairs as the benchmark. Checks: 0 false passes in 25 random sets, finds planted pairs, no future data. No real result yet: run it on the VPS. Live would need new code to open and close both legs together.
+  - `report.js` (`--ml report`, Dec 22): the live-rule trades with the live limits (BTC weight 4.8 and 6 per side) at 5% and 3% risk: weeks, losing runs, time under water, and 4,000 random versions of the next 80 days (whole weeks redrawn, also with half the edge). **VPS result Dec 22:** 544 tr +70.4R (longs +9.2, shorts +61.2), 8 of 11 weeks up, 11 losses in a row, worst fall 12.1R. With half the edge: 5% = 98% chance to lose half on the way, 3% = 43%. The bandit stake is not in these numbers.
+  - `pairs.js` (`--ml pairs`, Dec 22): pairs trading as a separate strategy, candles only (no replay). Engle-Granger on 27 past days, 10 best pairs traded in the next 13-day block, 4 walk-forward tests, 3 entry levels luck-corrected, random pairs as the benchmark. Checks: 0 false passes in 25 random sets, finds planted pairs, no future data. **VPS result Dec 22: FAIL**, 79 trades, -0.97% each, negative in all 4 tests, no better than random pairs. Dropped. Live would need new code to open and close both legs together.
   - `real.js`: real account vs plan, read only.
 
 ## Working rules
@@ -42,7 +42,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
 - Never print or decrypt CRON_SECRET, Redis tokens, TRADE_KEY_SECRET or Binance keys. The owner's email stays private.
 - Live auto-trading is authorized by the owner. Recommend Binance API keys with withdrawals OFF.
 - Don't create PRs unless asked.
-- **Never switch a removed filter back on without telling the owner first** that it was removed and why (owner's rule, Dec 22). Off by the owner's choice on 15m longs: BTC below SMA50 (`btcsma`). Flat HTF, 12-candle drop and no-retest-longs were turned back ON for 15m longs by the owner on Dec 22 (see the backtest section).
+- **Never switch a removed filter back on without telling the owner first** that it was removed and why (owner's rule, Dec 22). Off by the owner's choice on 15m longs: BTC below SMA50 (`btcsma`). Also off: the 12-candle drop (`ldrop`), switched off again by the owner on Dec 22 at 16:56. Flat HTF and no-retest-longs are ON for 15m longs (owner, Dec 22).
 - Every new rule starts as a paper ("shadow") test. Trust it only past ~100 trades in the bucket you're judging (blocked, kept, with or without). Read the R figures as gross or net exactly as each note in the JSON says.
 - From this container, fapi.binance.com is geo-blocked. Use `data-api.binance.vision` (spot) with `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`.
 
@@ -54,7 +54,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
 - **Long filters:**
   - trend and structure: SMA50, 1h HTF, ADX/DI direction, EMA20/50/200 stack;
   - volume: code default ≥0.8×, but the live 15m link in the VPS `jobs.txt` sets `volx=0.3` (owner confirmed Dec 22: intended, do not raise it). The volume-spike skip is OFF again since Dec 22 (`VOL_MAX=2` / `&volmax=2` on);
-  - 15m only, on since Dec 22: flat 1h trend blocks (`&htfflat=paper` / env `HTF_FLAT_PAPER=LONG` off), price lower than 12 candles ago blocks (`&ldrop=0` / `LDROP_IVS=none` off), no RETEST longs (`lretest` is in the default PAPER_RULES on 15m, so it beats `lretest=1` in the live link; `&lretest=2` forces retests on, env `PAPER_RULES=lbreak,lmm` turns them back on);
+  - 15m only, on since Dec 22: flat 1h trend blocks (`&htfflat=paper` / env `HTF_FLAT_PAPER=LONG` off), no RETEST longs (`lretest` is in the default PAPER_RULES on 15m, so it beats `lretest=1` in the live link; `&lretest=2` forces retests on, env `PAPER_RULES=lbreak,lmm` turns them back on);
   - BTC volatility gate;
   - EV gate: paper by default since Dec 20 (`EV_GATE=1` on).
 - **Short filters:**
@@ -74,7 +74,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
   - long switch `&lsmaflat=1`;
   - short switch `&spull=1` (sell the rally);
   - per-side exits `sstopmove`/`lstopmove`/`stimestop`/`ltimestop`.
-- **Stake:** reinforced (bandit) stake 0.5–1.5× per trade kind.
+- **Stake:** reinforced (bandit) stake 0.5–1.5× per trade kind (about 1.33-1.35× on Dec 22, so a 3% setting really risks ~4%). 15m longs with a double bottom get 1.5× since Dec 22 (owner; nothing is filtered; `&dbstake=0` / env `DB_STAKE=0` off). Trade log then: 64 longs +0.42R vs +0.14R without; recheck past 100.
 
 ## Changes by date
 - **Dec 19:**
@@ -122,13 +122,13 @@ This file is the shared memory for Claude sessions. Update it when something imp
 - **Rally rule (shorts; stays ON, the 80-day backtest outweighs this):** blocked-only trades 27 at +0.21R vs passed shorts +0.10R; recheck at 100. Bad-pattern veto: 9 blocked trades at +0.66R; tiny sample.
 - **"BTC below SMA50" (paper long filter):** it would block 23 longs at +0.50R, so don't turn it on.
 - **Small-profit lock and early partial:** both worse than the plan (lock trigger +0.21R vs plan +0.40R on 1,083 longs), so off is right.
-- **5m entry (ltfShadow):** worse than the live entry on both sides.
+- **5m entry (ltfShadow):** worse than the live entry on both sides (316 longs -0.1R vs +33.9R, 116 shorts +17.7R vs +21.6R). Its Telegram messages are OFF since Dec 22 (`LTF_ALERTS=1` on).
 - **Stop variants (swing/buf):** worse than the current stop in the recent replay.
 - **Cluster model:** AVOID trades 15 at +0.80R. Moving the skip to paper was right.
 - **Supervised model:** LONG walk-forward AUC 0.37, worse than chance, so it stays off. SHORT is collecting data (152/200).
 
 ## 80-day backtest of the removed long filters (VPS, 15m, top 40 coins, Oct 3 - Dec 22; A = first 2/3, B = last 1/3)
-Longs only (shorts are the same in every row: A +95.1R, B +26.4R). Owner's decision Dec 22: htfflat + ldrop + no retest longs ON, btcsma OFF.
+Longs only (shorts are the same in every row: A +95.1R, B +26.4R). Owner's decision Dec 22: htfflat + no retest longs ON, btcsma OFF; ldrop was ON until 16:56, then OFF.
 - Live: A -99.1R, B +8.2R. `htfflat=block`: A -65.4, B +19.8. `ldrop=1`: A -84.3, B +13.1. These two help in both periods.
 - `btcsma=block`: A -70, B -5.7. `lsmaflat=1`: A -94.8, B +3.3. `lretest=0`: A -50, B +5.3. These three make B worse.
 - btcsma + htfflat + lretest=0: A -12.7, B +14.1. The same + ldrop: A +1.7, B +14.6.
