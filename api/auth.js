@@ -298,10 +298,10 @@ module.exports = async function handler(req, res) {
     }
     if (action === 'botstats') { // summaries written by the real scans (api/scan.js), for the Bot performance card
       const ivs = ['15m', '30m', '1h'];
-      const r = await redis([...ivs.map(iv => ['GET', 'bs:' + iv]), ...ivs.map(iv => ['LRANGE', 'bsh:' + iv, '0', '167'])]);
+      const r = await redis(ivs.map(iv => ['GET', 'bs:' + iv])); let real = null; try { real = await require('../lib/realstats.js').load(redis); } catch (e) {} // Dec 23: real = posted alerts and their results
       const out = {};
-      ivs.forEach((iv, i) => { let s = null; try { s = JSON.parse(r[i] || 'null'); } catch (e) {} const h = (r[ivs.length + i] || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean).reverse(); if (s || h.length) out[iv] = Object.assign({}, s, { hist: h }); });
-      return res.status(200).json({ ok: true, stats: out });
+      ivs.forEach((iv, i) => { let s = null; try { s = JSON.parse(r[i] || 'null'); } catch (e) {} if (s) out[iv] = s; });
+      return res.status(200).json({ ok: true, stats: out, real });
     }
     if (action === 'journal') { // Dec 16: every posted bot trade with its result, written by api/scan.js (hash 'jr', order in 'jrz')
       const ks = (await redis([['ZREVRANGE', 'jrz', '0', '199']]))[0] || [];

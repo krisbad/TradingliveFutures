@@ -1348,7 +1348,7 @@
       }, function () { return null; });
       api({ action: 'botstats' }).then(function (j) { // a few live facts under the greeting
         if (!j || !j.ok || gone) return; var c = [], S = j.stats['15m'];
-        if (S && S.own && S.own.totalR != null) c.push('<span class="' + (S.own.totalR >= 0 ? 'up' : 'dn') + '">15m bot ' + (S.own.totalR > 0 ? '+' : '') + (+S.own.totalR).toFixed(1) + 'R</span>');
+        var ra = j.real && j.real.byTf && j.real.byTf['15m']; if (ra && ra.closed) c.push('<span class="' + (ra.totalR >= 0 ? 'up' : 'dn') + '">15m alerts, ' + ra.days + ' days: ' + (ra.totalR > 0 ? '+' : '') + ra.totalR.toFixed(1) + 'R</span>');
         return posP.then(function (pos) { if (gone) return;
         if (pos) c.push('<span>' + (pos.length ? pos.length + ' open on Binance' + (pos.length <= 3 ? ': ' + pos.map(function (p) { return p.symbol.replace(/USDT$/, ''); }).join(', ') : '') : 'No open trades on Binance') + '</span>');
         else c.push('<span>Binance positions unavailable</span>');
@@ -1467,7 +1467,7 @@
     <div class="am-list" data-page="home">
       <div class="am-profile"><span class="am-ava" id="amAva">E</span><span><b>Empire Maina</b><small id="amProfileMail">Binance USD-M futures</small></span></div>
       <div class="am-grp">Trading</div>
-      <button data-am="account"><i>💼</i><span>Trade &amp; Binance account<small>API key, close a trade, position size</small></span></button>
+      <button data-am="account"><i>💼</i><span>Binance account<small>API key, balance, close a trade</small></span></button>
       <div class="am-grp">Tools</div>
       <button data-am="journal"><i>📓</i><span>Trade journal<small>Log and review your trades</small></span></button>
       <button data-am-act="alerts"><i>🔔</i><span>Price alerts<small>Get a sound when price hits a level</small></span></button>
@@ -1610,12 +1610,13 @@
       </div>
 
       <div class="sidebar-body">
-        <div class="sd-card bp-card" id="bpCard"><div class="bp-head"><h3>📈 Bot performance</h3><span id="bpAge" class="mute"></span></div><div id="bpBody" class="bp-grid"><div class="mute">Loading the latest real scans…</div></div><div class="bp-sub">This scan, by side</div><table class="bp-tbl"><thead><tr><th></th><th>Closed</th><th>Win</th><th>Total R</th><th>Avg R</th></tr></thead><tbody id="scRes"></tbody></table></div>
+        <div class="sd-card bp-card" id="bpCard"><div class="bp-head"><h3>📈 Bot performance</h3><span id="bpAge" class="mute"></span></div><div id="bpBody" class="bp-grid"><div class="mute">Loading the latest real scans…</div></div><details class="sd-more" style="margin-top:8px;position:relative"><summary>Backtest on the latest candles <small>today's rules, not real trades</small></summary><div id="scResNote" class="mute" style="font-size:11px;margin:4px 0"></div><table class="bp-tbl"><thead><tr><th></th><th>Closed</th><th>Win</th><th>Total R</th><th>Avg R</th></tr></thead><tbody id="scRes"></tbody></table></details></div>
+        <div class="sd-card"><h3>Latest alerts</h3><div class="mute" style="font-size:11px;margin-bottom:6px">Really posted to Telegram, with their result after fees. Tap one to open it on the chart.</div><div id="scLatest"><span class="mute">Loading…</span></div></div>
         <div class="sd-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
           <div><b>Live scanner</b><div id="scanStatus" class="mute" style="font-size:11px">Not scanned yet</div></div>
-          <div style="display:flex;gap:5px"><button class="btn sc-i" data-i="15m">15m</button><button class="btn sc-i btn-active" data-i="30m">30m</button><button class="btn sc-i" data-i="1h">1h</button><button class="btn" id="scanRefresh">↻</button></div>
+          <div style="display:flex;gap:5px"><button class="btn sc-i btn-active" data-i="15m">15m</button><button class="btn sc-i" data-i="30m">30m</button><button class="btn sc-i" data-i="1h">1h</button><button class="btn" id="scanRefresh">↻</button></div>
         </div></div>
-        <div class="sd-card"><h3>New signals</h3><div id="scSignals" class="chips"></div></div>
+        <div class="sd-card"><h3>In the last scan</h3><div id="scSignals" class="chips"></div></div>
       <div class="sd-card"><h3>Market mood</h3><div id="scMood"></div></div>
       <div class="sd-card"><h3>Paused (why it is quiet)</h3><div id="scPaused"></div></div>
       <div class="sd-card"><h3>Bitcoin guard</h3><div id="scBtc"></div></div>
@@ -1627,17 +1628,6 @@
 
         <!-- Dec 15 clean-up: the 7 retired analysis cards were removed; empty hooks keep the old chart code from erroring -->
         <div id="retiredHooks" hidden><span id="boxBestEntry"></span><span id="boxStopLoss"></span><span id="boxTp1"></span><span id="boxTp2"></span><span id="btN"></span><span id="btNetR"></span><span id="btProfitFactor"></span><span id="btRecentTrades"></span><span id="btWinRate"></span><span id="cmpAltInfo"></span><span id="cmpAltPrice"></span><span id="cmpPrimInfo"></span><span id="cmpPrimPrice"></span><span id="cmpReasonText"></span><span id="confList"></span><span id="confScore"></span><span id="inspectAltSrBtn"></span><span id="liveOutcomeBadge"></span><span id="liveOutcomeSummary"></span><span id="matAdx"></span><span id="matAtr"></span><span id="matMacd"></span><span id="matRsi"></span><span id="matStoch"></span><span id="matVwap"></span><span id="planCard"></span><span id="planHeadline"></span><span id="planSteps"></span><span id="planStrength"></span><span id="planWhy"></span><span id="pocQuickTag"></span><span id="setupBiasBadge"></span><span id="sigList"></span><span id="sigRows"></span><span id="srLevelsContainer"></span><span id="structureAndZonesContainer"></span><span id="valBestEntry"></span><span id="valEntryMeta"></span><span id="valRR"></span><span id="valStopLoss"></span><span id="valTp1"></span><span id="valTp2"></span></div>
-        <div class="card">
-          <div class="card-title"><span>Position Size</span><span style="font-size:9px;color:var(--text-dim);">from entry &amp; stop</span></div>
-          <div class="calc-grid">
-            <label>Balance<input id="calcBal" type="number" inputmode="decimal" min="0" step="any"></label>
-            <label>Risk %<input id="calcRisk" type="number" inputmode="decimal" min="0" step="any"></label>
-            <label>Leverage<input id="calcLev" type="number" inputmode="decimal" min="1" step="any"></label>
-          </div>
-          <div id="calcOut" style="margin-top:6px;"></div>
-          <p style="margin:8px 0 0;font-size:9.5px;line-height:1.4;color:var(--text-dim);">Rule-based heuristics, not financial advice. Liquidation is an estimate and ignores fees, funding and Binance margin tiers. Leveraged futures can lose more than you expect.</p>
-        </div>
-
         <div class="card" id="bjCard">
           <div class="card-title"><span>Bot trades (auto)</span><span id="bjStats" style="font-size:9px;color:var(--text-dim);">loading…</span></div>
           <div id="bjRisk" hidden style="font-size:10px;line-height:1.45;color:var(--text-muted);margin:2px 0 8px;"></div>
@@ -1685,7 +1675,7 @@
   <nav id="tabBar" aria-label="App sections">
     <button data-tab="chart" class="on" type="button"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-7"/></svg><span>Chart</span></button>
     <button data-tab="signals" type="button"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0"/><circle cx="12" cy="12" r="1.4"/><path d="M12 13.5V20"/></svg><span>Signals</span><b id="tabSigBadge" hidden></b></button>
-    <button data-tab="trade" type="button"><svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg><span>Trade</span></button>
+    <button data-tab="trade" type="button"><svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg><span>Account</span></button>
     <button data-tab="positions" type="button"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 15v-3M12 15V9M16 15v-5"/></svg><span>Positions</span></button>
     <button data-tab="more" type="button"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/></svg><span>More</span></button>
   </nav>
@@ -1905,7 +1895,7 @@ function formatPrice(p) {
 
       function saveSettings() {
         try {
-          localStorage.setItem('smcpro.v2', JSON.stringify({ symbol: state.symbol, tf: state.timeframe, layers: state.layers, margin: state.rightMarginPct, calc: state.calc }));
+          localStorage.setItem('smcpro.v2', JSON.stringify({ symbol: state.symbol, tf: state.timeframe, layers: state.layers, margin: state.rightMarginPct }));
         } catch (e) {}
       }
       function readSettings() {
@@ -1956,32 +1946,6 @@ function formatPrice(p) {
         document.getElementById('confList').innerHTML =
           s.factors.map(f => `<div class="conf-row"><span style="color:var(--text-muted)">${f.label}</span><b style="color:${f.bull ? '#10b981' : '#f43f5e'}">${f.bull ? '▲ UP' : '▼ DOWN'}</b></div>`).join('') +
           warn.map(w => `<div class="conf-row" style="color:var(--gold)">Warning: ${w}</div>`).join('');
-      }
-
-      function updateCalc() {
-        const an = state.analysis, out = document.getElementById('calcOut');
-        if (!an || !out || !state.calc) return;
-        const { bal, risk, lev } = state.calc, s = an.setup;
-        if (!(bal > 0 && risk > 0 && lev >= 1)) { out.innerHTML = '<span style="font-size:10px;color:var(--text-dim);">Enter balance, risk % and leverage.</span>'; return; }
-        const stopDist = Math.abs(s.bestEntry - s.sl);
-        const riskAmt = bal * risk / 100;
-        const qty = riskAmt / Math.max(1e-12, stopDist);
-        const notional = qty * s.bestEntry;
-        const margin = notional / lev;
-        const liqDist = s.bestEntry * Math.max(0, 1 / lev - 0.005);
-        const liq = s.isBull ? s.bestEntry - liqDist : s.bestEntry + liqDist;
-        const liqFirst = liqDist <= stopDist;
-        const row = (k, v, c) => `<div class="conf-row"><span style="color:var(--text-muted)">${k}</span><b style="color:${c || '#fff'}">${v}</b></div>`;
-        out.innerHTML =
-          row('Risk amount', '$' + riskAmt.toFixed(2)) +
-          row('Size', `${qty < 1 ? qty.toPrecision(3) : qty.toFixed(2)} (${s.direction})`) +
-          row('Profit at TP1', '+$' + (qty * Math.abs(s.tp1 - s.bestEntry)).toFixed(2) + ' (' + s.rr + 'R)', '#6ee7b7') +
-          row('Profit at TP2', '+$' + (qty * Math.abs(s.tp2 - s.bestEntry)).toFixed(2) + ' (' + s.rrTp2 + 'R)', '#a7f3d0') +
-          row('Notional', '$' + notional.toFixed(2)) +
-          row('Margin needed', '$' + margin.toFixed(2), margin > bal ? '#f43f5e' : '#fff') +
-          row('Est. liquidation', formatPrice(liq), liqFirst ? '#f43f5e' : '#fff') +
-          (liqFirst ? '<div class="conf-row" style="color:#fda4af">Liquidation comes before the stop. Lower the leverage.</div>' : '') +
-          (margin > bal ? '<div class="conf-row" style="color:#fda4af">Margin exceeds your balance. Raise leverage or cut risk %.</div>' : '');
       }
 
       function safeAnalyze() {
@@ -3790,7 +3754,6 @@ function formatPrice(p) {
           });
         });
         renderConf();
-        updateCalc();
       }
 
       // =========================================================================
@@ -4855,14 +4818,6 @@ function formatPrice(p) {
       const startSymbol = state.tgAlert ? state.tgAlert.sym : 'BTCUSDT'; // opened directly (no alert link): always start on BTCUSDT, not the last saved coin
       if (!state.allPairs.some(p => p.symbol === startSymbol)) state.allPairs.unshift({ symbol: startSymbol, name: startSymbol.replace('USDT', ''), base: 10, market: 'BOTH', hasSpot: true, hasFutures: true });
       document.querySelectorAll('.tf-btn').forEach(b => b.classList.toggle('btn-active', b.getAttribute('data-tf') === startTf));
-      state.calc = Object.assign({ bal: 1000, risk: 3, lev: 25 }, saved.calc || {});
-      if (!state.calc.v2) { state.calc.risk = 3; state.calc.lev = 25; state.calc.v2 = 1; } // Dec 9: new defaults 3% risk, 25x
-      [['calcBal', 'bal'], ['calcRisk', 'risk'], ['calcLev', 'lev']].forEach(([id, key]) => {
-        const el = document.getElementById(id);
-        el.value = state.calc[key];
-        el.addEventListener('input', () => { state.calc[key] = parseFloat(el.value) || 0; updateCalc(); saveSettings(); });
-      });
-
       // ---- BINANCE TRADING (USD-M futures, testnet/live) ----
       const TR = { key: '', sec: '', off: 0, info: {}, proxy: false }; // proxy: the saved key is used through the server (/api/auth action bx), the secret never reaches this page
       const trEl = id => document.getElementById(id);
@@ -4910,11 +4865,9 @@ function formatPrice(p) {
         const u = bal.find(b => b.asset === 'USDT');
         const pos = (await trReq('GET', '/fapi/v2/positionRisk', { symbol: state.symbol })).find(p => +p.positionAmt !== 0);
         const avail = u ? parseFloat(u.availableBalance) : 0;
-        trEl('calcBal').value = (u ? parseFloat(u.balance) : 0).toFixed(2);
-        state.calc.bal = parseFloat(trEl('calcBal').value) || 0; updateCalc(); saveSettings();
         trEl('trStatus').textContent = (trEl('trNet').value === 'live' ? 'LIVE' : 'TESTNET') + ' connected';
         trEl('trStatus').style.color = trEl('trNet').value === 'live' ? '#f43f5e' : '#10b981';
-        trLog(`USDT available ${avail.toFixed(2)}` + (pos ? ` | ${state.symbol}: ${pos.positionAmt} @ ${pos.entryPrice}, uPnL ${(+pos.unRealizedProfit).toFixed(2)}` : ` | no ${state.symbol} position`));
+        trLog(`Balance ${(u ? parseFloat(u.balance) : 0).toFixed(2)} USDT | free for new trades ${avail.toFixed(2)}` + (pos ? ` | ${state.symbol}: ${pos.positionAmt} @ ${pos.entryPrice}, uPnL ${(+pos.unRealizedProfit).toFixed(2)}` : ` | no ${state.symbol} position`));
       }
       async function trConnectWith(key, sec, viaServer) {
         TR.key = key; TR.sec = sec; TR.proxy = !!viaServer;
@@ -5390,7 +5343,7 @@ function formatPrice(p) {
         if (trCard) $('amAccountSlot').appendChild(trCard);
         if ($('bjCard')) $('amJournalSlot').appendChild($('bjCard'));
         if (jCard) $('amJournalSlot').appendChild(jCard);
-        const cCard = $('calcBal') && $('calcBal').closest('.card'); if (cCard) $('amAccountSlot').appendChild(cCard); // Dec 15: position size moves to the Trade page
+
         const page = p => menu.querySelectorAll('[data-page]').forEach(el => { el.hidden = el.dataset.page !== p; });
         const open = on => { menu.hidden = !on; back.hidden = !on; btn.setAttribute('aria-expanded', on); if (on) { page('home'); menu.scrollTop = 0; } };
         btn.addEventListener('click', () => open(menu.hidden));
@@ -5450,11 +5403,11 @@ function formatPrice(p) {
         const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
         const clean = t => String(t).replace(/\(#[^)]*\)/g, '').replace(/#/g, '').replace(/\s+/g, ' ').trim();
         const rc = v => +v > 0 ? 'pos' : +v < 0 ? 'neg' : '';
-        let scanTf = '30m';
+        let scanTf = '15m';
         function render(j) {
           const sg = $('scSignals'); sg.replaceChildren();
           const list = j.signals || [];
-          if (!list.length) sg.append(mk('span', 'mute', 'Nothing new this scan.'));
+          if (!list.length) sg.append(mk('span', 'mute', 'No new signal in the last scan.'));
           else sg.append(mk('div', 'mute', 'Tap a coin to open it with entry, stop and targets. ' + (j.settingsFrom === 'live job' ? 'Same filters as the Telegram bot; it sends these on its next scheduled run if they still qualify.' : 'Preview only: not sent to Telegram.')));
           list.forEach(x => { const [sy, side] = String(x).split(' '); const c = mk('button', 'chip ' + side, sy + ' ' + String(side).toLowerCase());
             const d = (j.signalDetail || []).find(z => z.sym === sy && z.side === String(side).toUpperCase());
@@ -5467,6 +5420,7 @@ function formatPrice(p) {
           const hits = (j.skipped || []).filter(x => /BTC/.test(x)).length, ok = g.loaded && j.btcFilter === 'on';
           b.append(mk('div', ok ? (hits ? 'warn' : 'pos') : 'neg', !ok ? 'Not loaded: Bitcoin guards are off' : hits ? hits + ' entries blocked by Bitcoin' : 'Calm: nothing blocked by Bitcoin'));
           if (ok) b.append(mk('div', 'mute', 'Shorts blocked if BTC gains ' + g.bounce + '% in ' + g.bars + ' candles or prints a ' + g.green + ' ATR green candle. All entries pause above ' + g.vol + 'x BTC volatility. ' + (g.weightCap > 0 ? 'Open trades per side: up to a BTC weight of ' + g.weightCap + ' (about ' + Math.round(g.weightCap / 1.2) + ' average coins).' : 'Max ' + g.maxSameSide + ' per side.')));
+          $('scResNote').textContent = 'The ' + (j.interval || scanTf) + ' rules replayed on ' + (j.scanned || '?') + ' coins, no limit on open trades. It always looks better than the real results above.';
           const st = j.stats || {}, rb = $('scRes'); rb.replaceChildren();
           [['All', st], ['Long', st.long], ['Short', st.short]].forEach(([n, v]) => { if (!v) return; const tr = mk('tr');
             tr.append(mk('td', '', n), mk('td', '', v.closed ?? '-'), mk('td', '', v.winRate ?? '-'), mk('td', rc(v.totalR), (v.totalR > 0 ? '+' : '') + (v.totalR ?? '-')), mk('td', rc(v.avgR), v.avgR ?? '-')); rb.append(tr); });
@@ -5480,7 +5434,7 @@ function formatPrice(p) {
           // ---- Market mood ----
           if (j.mood) window.__lastMood = { m: j.mood, at: new Date() };
           const lm = window.__lastMood, mo = lm && lm.m, mm = $('scMood'); mm.replaceChildren();
-          if (!mo) mm.append(mk('div', 'mute', 'No mood data this scan.'));
+          if (!mo) mm.append(mk('div', 'mute', 'Read by the 15m scan, not loaded yet.'));
           else {
             const d = mo.detail || {};
             mm.append(mk('div', mo.mood === 'FEARFUL' ? 'neg' : mo.mood === 'GREEDY' ? 'pos' : 'warn', 'Mood: ' + mo.mood + (mo.warn ? ' · ' + String(mo.warn).replace(/_/g, ' ').toLowerCase() : '')));
@@ -5524,24 +5478,32 @@ function formatPrice(p) {
           if (!j || !j.ok) return;
           const num = v => typeof v === 'string' ? parseFloat(v) : v, sg = v => (v > 0 ? '+' : '') + (+v).toFixed(1);
           const cls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : 'mute';
-          const spark = (h) => { if (!h || h.length < 2) return ''; const ys = h.map(p => p.r), lo = Math.min(...ys), hi = Math.max(...ys), w = 140, ht = 28, sp = hi - lo || 1;
-            const pts = ys.map((y, i) => (i / (ys.length - 1) * w).toFixed(1) + ',' + (ht - 3 - (y - lo) / sp * (ht - 6)).toFixed(1)).join(' '), up = ys[ys.length - 1] >= ys[0], c = up ? '#34d399' : '#f43f5e';
+          const spark = (ys) => { if (!ys || ys.length < 2) return ''; const lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), w = 140, ht = 28, sp = hi - lo || 1;
+            const pts = ys.map((y, i) => (i / (ys.length - 1) * w).toFixed(1) + ',' + (ht - 3 - (y - lo) / sp * (ht - 6)).toFixed(1)).join(' '), c = ys[ys.length - 1] >= 0 ? '#34d399' : '#f43f5e';
             return `<svg class="bp-spark" viewBox="0 0 ${w} ${ht}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/></svg>`; };
+          const real = (j.real && j.real.byTf) || {};
           let html = '', newest = 0;
           ['15m', '30m'].forEach(iv => {
-            const S = j.stats[iv]; if (!S) { html += `<div class="bp-tf"><div class="bp-t">${iv}</div><div class="mute" style="margin-top:6px">No real scan yet</div></div>`; return; }
-            newest = Math.max(newest, S.at || 0);
-            const own = S.own || {}, wr = num(own.winRate) || 0, tr = num(own.totalR) || 0, off = String(S.sides).toUpperCase() === 'NONE';
-            const pill = off ? '<span class="bp-pill mid">alerts off</span>' : tr > 0 ? '<span class="bp-pill ok">earning</span>' : '<span class="bp-pill bad">losing</span>';
-            const side = (n, v) => v ? `<div class="bp-side"><span>${n}${(S.pausedSides || []).includes(n) ? ' ⏸' : ''}</span><span class="${cls(num(v.avgR))}">${v.winRate != null ? num(v.winRate).toFixed(0) + '% ' : ''}${v.avgR != null ? (num(v.avgR) > 0 ? '+' : '') + num(v.avgR).toFixed(2) + 'R' : ''}</span></div>` : '';
+            const S = j.stats[iv] || {}, a = real[iv]; newest = Math.max(newest, S.at || 0);
+            if (!a) { html += `<div class="bp-tf"><div class="bp-t">${iv}</div><div class="mute" style="margin-top:6px">No alerts in the last 14 days</div></div>`; return; }
+            const off = String(S.sides).toUpperCase() === 'NONE', pill = off ? '<span class="bp-pill mid">alerts off</span>' : !a.closed ? '<span class="bp-pill mid">no results yet</span>' : a.closed < 30 ? '<span class="bp-pill mid">too few</span>' : a.totalR > 0 ? '<span class="bp-pill ok">earning</span>' : '<span class="bp-pill bad">losing</span>';
+            const side = (n, v) => `<div class="bp-side"><span>${n}${(S.pausedSides || []).includes(n) ? ' ⏸' : ''} ${v.closed}</span><span class="${cls(v.totalR)}">${v.closed ? v.winRate + '% ' + sg(v.totalR) + 'R' : '-'}</span></div>`;
             html += `<div class="bp-tf"><div class="bp-t">${iv}${pill}</div>
-              <div class="bp-row"><div class="bp-ring" style="--p:${wr.toFixed(0)}"><span>${wr.toFixed(0)}%</span></div><div class="bp-big"><b class="${cls(tr)}">${sg(tr)}R</b><small>${own.trades || 0} trades</small></div></div>
-              ${spark(S.hist)}${side('LONG', S.window && S.window.LONG)}${side('SHORT', S.window && S.window.SHORT)}
-              <div class="bp-side"><span>Now</span><span class="${cls(num(S.live && S.live.totalR))}">${S.live ? sg(num(S.live.totalR) || 0) + 'R · ' + (S.live.open || 0) + ' open' : '--'}</span></div></div>`;
+              <div class="bp-row"><div class="bp-ring" style="--p:${a.winRate || 0}"><span>${a.closed ? a.winRate + '%' : '-'}</span></div><div class="bp-big"><b class="${cls(a.totalR)}">${sg(a.totalR)}R</b><small>${a.closed} closed</small></div></div>
+              ${spark(a.curve)}${side('LONG', a.LONG)}${side('SHORT', a.SHORT)}
+              <div class="bp-side"><span>Today</span><span class="${cls(a.today.totalR)}">${a.today.closed ? sg(a.today.totalR) + 'R' : '-'} · ${a.open} open</span></div></div>`;
           });
           const S15 = j.stats['15m'] || {}, md = S15.mood || {};
-          html += `<div class="bp-foot">${md.fng != null ? `<span>😨 Fear &amp; Greed ${md.fng}${md.fngLabel ? ' · ' + md.fngLabel : ''}</span>` : ''}${S15.model ? `<span>🧠 Model ${S15.model.active ? 'on' : 'off'}${S15.model.auc ? ' · AUC ' + (+S15.model.auc).toFixed(2) : ''}</span>` : ''}${md.warn ? `<span style="color:#fbbf24">⚠️ ${String(md.warn).replace(/_/g, ' ').toLowerCase()}</span>` : ''}${(S15.signals || []).length ? `<span style="color:#60a5fa">📡 ${S15.signals.join(', ')}</span>` : ''}</div>`;
+          const ds = Math.max(0, ...Object.values(real).map(a => a.days)); html += `<div class="mute" style="grid-column:1/-1;font-size:11px">Every alert posted in the last ${ds || 14} days, after fees. Days run from 3am Nairobi. Your own account: Positions → History.</div>`;
+          if (md.mood && !(window.__lastMood && window.__lastMood.m.detail)) window.__lastMood = { m: { mood: md.mood, warn: md.warn, detail: { fng: md.fng, fngLabel: md.fngLabel } }, at: new Date(S15.at || Date.now()) };
+          html += `<div class="bp-foot">${md.fng != null ? `<span>😨 Fear &amp; Greed ${md.fng}${md.fngLabel ? ' · ' + md.fngLabel : ''}</span>` : ''}${md.warn ? `<span style="color:#fbbf24">⚠️ ${md.warn === 'SHORTS_DANGEROUS' ? 'BTC rising, shorts are riskier' : md.warn === 'LONGS_DANGEROUS' ? 'BTC falling, longs are riskier' : String(md.warn).replace(/_/g, ' ').toLowerCase()}</span>` : ''}${(S15.signals || []).length ? `<span style="color:#60a5fa">📡 ${S15.signals.join(', ')}</span>` : ''}</div>`;
           $('bpBody').innerHTML = html;
+          const lb = $('scLatest'), rec = (j.real && j.real.recent) || []; lb.replaceChildren(); if (!rec.length) lb.append(mk('div', 'mute', 'No alerts posted yet.'));
+          rec.forEach(x => { const row = mk('button', 'bp-side'); row.type = 'button'; row.style.cssText = 'width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;text-align:left;padding:8px 0;cursor:pointer;font-size:12px';
+            const nm = { open: 'open', stopped: 'stopped', breakeven: 'breakeven', tp3: 'full win' }[x.status] || x.status, when = new Date(x.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+            const l = mk('span', ''), b = mk('span', x.r === null ? 'mute' : cls(x.r), x.r === null ? nm : nm + ' ' + (x.r > 0 ? '+' : '') + x.r.toFixed(2) + 'R'); l.append(mk('span', x.side === 'LONG' ? 'pos' : 'neg', x.side === 'LONG' ? '▲ ' : '▼ '), document.createTextNode(x.sym.replace(/USDT$/, '') + ' ' + x.iv + ' '), mk('span', 'mute', when + (x.only ? ' · alert only' : '')));
+            row.append(l, b); row.onclick = () => { state.tgAlert = { sym: x.sym, tf: x.iv, side: x.side, px: x.entry, elo: x.entry * 0.998, ehi: x.entry * 1.002, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, t: x.t, needFit: true };
+              $('workspaceRoot').classList.add('sidebar-hidden'); $('togglePanelLabel').textContent = 'Show Panel'; document.querySelectorAll('.tf-btn').forEach(q => q.classList.toggle('btn-active', q.getAttribute('data-tf') === x.iv)); loadMarketSymbol(x.sym, x.iv); }; lb.append(row); });
           $('bpAge').textContent = newest ? 'updated ' + new Date(newest).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
         }
         setTimeout(loadBotStats, 2500);
