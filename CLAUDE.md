@@ -30,6 +30,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
     - No limit: 916 tr +244.6R, fall 20.1R, up to 21 open. The only PASS (beyond luck).
     - 4 per side +61.1R / fall 16.1R; 6 per side +94.4R / 19.2R; BTC weight of 4 average coins per side +71.0R / fall 12.1R, 9 open. More R in all 3 periods, but could be luck.
     - Pause a side after 2 losses in a row: no gain, idea dropped. **Owner chose the BTC weight limit LIVE on Dec 22 (see below).**
+  - `report.js` (`--ml report`, Dec 22): the live-rule trades with the live limits (BTC weight 4.8 and 6 per side) at 5% and 3% risk: weeks, losing runs, time under water, and 4,000 random versions of the next 80 days (whole weeks redrawn, also with half the edge). No real result yet: run it on the VPS.
   - `real.js`: real account vs plan, read only.
 
 ## Working rules

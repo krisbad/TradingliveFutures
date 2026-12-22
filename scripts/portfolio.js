@@ -6,10 +6,10 @@
 'use strict';
 const { barOf } = require('./alphas.js'), { build } = require('./factor.js'), { range } = require('./vol.js');
 const DAY = 864e5, sum = a => a.reduce((s, v) => s + v, 0), f1 = v => (v >= 0 ? '+' : '') + v.toFixed(1), AVG_BETA = 1.2;
-const LIVE = { name: 'LIVE: 2 per side', cap: 2 };
+const LIVE = { name: '2 per side (live until Dec 22)', cap: 2 };
 const PLANS = [
   { name: '1 per side', cap: 1 }, { name: '3 per side', cap: 3 }, { name: '4 per side', cap: 4 }, { name: '6 per side', cap: 6 }, { name: 'no limit', cap: Infinity },
-  { name: 'BTC weight of 2 average coins per side', beta: 2 * AVG_BETA }, { name: 'BTC weight of 4 average coins per side', beta: 4 * AVG_BETA },
+  { name: 'BTC weight of 2 average coins per side', beta: 2 * AVG_BETA }, { name: 'BTC weight of 4 average coins per side (LIVE since Dec 22)', beta: 4 * AVG_BETA },
   { name: '2 per side + pause that side 4 h after 2 losses in a row', cap: 2, pause: 2 }, { name: '4 per side + pause that side 4 h after 2 losses in a row', cap: 4, pause: 2 },
 ];
 function sim(T, P, w) { // T sorted by entry time, then volume; uses only what was known at each entry
@@ -39,6 +39,6 @@ function report(own, pn, syms, start, end) {
   show(live, '');
   for (const x of R) { const o = day(x.took), rows = []; for (let d = Math.floor(start / DAY); d <= Math.floor(end / DAY); d++) rows.push([d * DAY, (o[d] || 0) - (base[d] || 0), true]); const g = range(rows, s => s[0] / s[1], PLANS.length), more = x.p.every((v, i) => v > live.p[i]), rd = q => q.drop > 0 ? q.tot / q.drop : 0, eff = rd(x) >= rd(live);
     const v = more && g && g.lo > 0 ? (eff ? 'PASS: more R, and worth its risk' : 'MORE R, but the drops grow faster than the profit') : more ? 'more R in all 3 periods, but could be luck' : x.tot >= 0.9 * live.tot && x.drop <= 0.8 * live.drop && live.tot > 0 ? 'SAFER: about the same R, smaller drops (not checked for luck)' : x.p.every((q, i) => q < live.p[i]) ? 'FAIL, less R in every period' : 'NO CLEAR GAIN'; if (/^(PASS|SAFER)/.test(v)) good.push(`${x.P.name} (${v.split(':')[0]})`); show(x, ` -> ${v}`); }
-  L.push('', `WORTH A CLOSER LOOK: ${good.join('; ') || 'none'}`, `What the live limit leaves out: ${f1(sum(T.map(t => t.r)) - live.tot)}R of the ${f1(sum(T.map(t => t.r)))}R that every trade together made.`, `At $1 a trade the live plan's worst fall was about $${live.drop.toFixed(0)}. PASS = more R in all 3 periods, beyond luck (${PLANS.length} tries), and at least as much R per drop.`); return { lines: L, live, R, good };
+  L.push('', `WORTH A CLOSER LOOK: ${good.join('; ') || 'none'}`, `What the 2 per side limit leaves out: ${f1(sum(T.map(t => t.r)) - live.tot)}R of the ${f1(sum(T.map(t => t.r)))}R that every trade together made.`, `At $1 a trade its worst fall was about $${live.drop.toFixed(0)}. PASS = more R in all 3 periods, beyond luck (${PLANS.length} tries), and at least as much R per drop.`); return { lines: L, live, R, good };
 }
 module.exports = { report, sim, risk, PLANS, LIVE };
