@@ -22,7 +22,8 @@ This file is the shared memory for Claude sessions. Update it when something imp
 - `scripts/`: offline tools that place no trades and write nothing to Redis.
   - `backtest.js`: 80-day replay of scan.js; tunes on the first 2/3 and tests on the last 1/3; `--try`, `--exits`, `--side`, `--ml`.
   - `ml.js`, `sessions.js`.
-  - `alphas.js` (`--ml alphas`, Dec 22): 25 of the "101 Formulaic Alphas" one by one (side and stop size taken out, luck-corrected), then as extra inputs to the transfer-learning trees in 4 purged walk-forward tests, plus exact SHAP. Checks: 0 false winners in 10 sets of random prices, finds a planted signal, no future data. No real result yet: run it on the VPS.
+  - `alphas.js` (`--ml alphas`, Dec 22): 25 of the "101 Formulaic Alphas" one by one (side and stop size taken out, luck-corrected), then as extra inputs to the transfer-learning trees in 4 purged walk-forward tests, plus exact SHAP. Checks: 0 false winners in 10 sets of random prices, finds a planted signal, no future data. **VPS result Dec 22 (15m, 80 days, 40 coins): 0 of 25 formulas passed; model FAIL (take all 600 tr +177.5R, model +166.2R, better in 1 of 4 tests).** SHAP: `short` leads by far (+0.162R); btcVol high = worse, trend and rising ADX = better in every test. Don't add any of the formulas.
+  - `vol.js` (`--ml vol`, Dec 22): 2-hour volatility forecast (HAR regression, walk-forward) against the current ATR; 4 skip rules and a 1.4x wider stop per side, 14 tries luck-corrected. Checks: 0 false passes in 8 random sets, finds planted effects, no future data. No real result yet: run it on the VPS.
   - `real.js`: real account vs plan, read only.
 
 ## Working rules

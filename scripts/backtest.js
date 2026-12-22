@@ -10,6 +10,7 @@
 //               --ml rules    funding / premium as simple skip rules on the live rules' trades
 //               --ml funding  the same models with funding rate + premium added (downloads them once)
 //               --ml alphas   25 published signal formulas one by one, then in the model, with SHAP (scripts/alphas.js)
+//               --ml vol      volatility forecast: skip rules and a wider stop when a wild move is coming (scripts/vol.js)
 //               --ml 1      test two models (nearest neighbours, boosted trees with transfer learning), see scripts/ml.js
 //               --try "sretest=1&di=1|stopatr=1.5"  test these exact sets (| between sets) against live, no tuning (fast)
 // Candles are cached in bt-cache/ (a second run downloads nothing). Full results go to bt-out/<interval>-<time>.json.
@@ -290,6 +291,12 @@ async function tuneSide(data, sd) { // a change is kept only if the side improve
       if (IV !== '15m') { console.error('--ml sessions needs --interval 15m'); process.exit(1); }
       for (const k of Object.keys(data.k)) if (!k.endsWith(':15m')) delete data.k[k]; if (global.gc) global.gc();
       const rep = require('./sessions.js').report(own, data.k, data.syms, data.testStart, data.end, scan.__test.crtAt); console.log('\n======== SESSIONS + CRT (send this) ========\n' + rep.lines.join('\n')); process.exit(0);
+    }
+    if (args.ml === 'vol') { // one extra replay with a 1.4x wider stop, then scripts/vol.js
+      const wider = await batched(Object.assign({}, EX, { stopatr: String(+(1.4 * +(LINK.stopatr || (IV === '15m' ? 2.5 : 2))).toFixed(2)) }), 'wider stop');
+      for (const k of Object.keys(data.k)) if (!k.endsWith(':' + IV)) delete data.k[k];
+      const pn = require('./alphas.js').panel(data.k, ['BTCUSDT', ...data.syms], IV, IV_MS); data.k = {}; if (global.gc) global.gc(); console.log('forecasting...');
+      console.log('\n======== VOLATILITY (send this) ========\n' + require('./vol.js').report(own, wide, wider, pn, data.testStart, data.end).lines.join('\n')); process.exit(0);
     }
     if (args.ml === 'alphas') { // 25 formulas alone, then as model inputs in 4 walk-forward tests, plus SHAP
       for (const k of Object.keys(data.k)) if (!k.endsWith(':' + IV)) delete data.k[k];
