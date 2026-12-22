@@ -3307,6 +3307,9 @@ async function handleScan(req, res) {
   // ---------- fetch + analyse with limited concurrency ----------
   const deadline = Date.now() + TIME_BUDGET_MS;
   const results = [], shadowResults = [];
+  // Dec 22: MIDDAY SWEEP SHORT messages (lib/midsweep.js): Telegram only, never traded. Keeps the candles of the 40 biggest coins for the end of the run.
+  const midOn = authed && !dry && HAS_REDIS && !resultsOnly && !explicit && haveTick && interval === '15m' && q.midsweep !== '0' && process.env.MID_SWEEP !== '0';
+  const midRaw = new Map(midOn ? pairs.filter(x => x !== 'BTCUSDT').sort((a, b) => (tick[b] ? tick[b].vol : 0) - (tick[a] ? tick[a].vol : 0)).slice(0, 40).map(x => [x, null]) : []);
   let next = 0;
   const worker = async () => {
     while (next < pairs.length) {
@@ -3315,7 +3318,7 @@ async function handleScan(req, res) {
       try {
         const r = await mdFetch(`${BASE}/fapi/v1/klines?symbol=${sym}&interval=${interval}&limit=${candles}`);
         if (!r.ok) { results.push({ sym, error: 'HTTP ' + r.status }); continue; }
-        const raw = await r.json();
+        const raw = await r.json(); if (midRaw.has(sym)) midRaw.set(sym, raw);
         let htf = null, htfRaw = null;
         if (useHtf && htfInt) {
           try {
@@ -3730,6 +3733,13 @@ async function handleScan(req, res) {
       await redis([['SET', 'scanlast:' + interval, JSON.stringify(lite), 'EX', '7200']]);
     } catch (e) {}
   }
+  let midSweep = null; // after the alerts, orders and saves, so it can never hold them up
+  if (midOn) { try {
+    for (const [k, v] of midRaw) if (!v || !v.length) midRaw.delete(k);
+    midSweep = await require('../lib/midsweep.js').run({ redis, raws: midRaw, send: (text) => deliver(text), fmt,
+      fetchRaw: async (sym, t) => getJSON(`${BASE}/fapi/v1/klines?symbol=${sym}&interval=15m&startTime=${t}&limit=200`),
+      link: (g) => escAttr(terminalLink({ sym: g.sym, side: 'SHORT', zoneLo: g.entry, zoneHi: g.entry, entry: g.entry, stop: g.stop, tp1: g.target, tp2: g.target, tp3: g.target, closeTime: g.t }, '15m')) });
+  } catch (e) { midSweep = { error: String(e.message || e) }; console.error('[midsweep]', e); } }
   // Dec 20: cron-job.org fails a run whose reply is too big ("output too large"); the full report keeps growing with paper tests.
   // Calls from cron-job.org (by User-Agent) or with &brief=1 get a short summary; the scan itself is identical. &brief=0 forces the full report.
   const briefCall = q.brief === '1' || (q.brief !== '0' && /cron-job\.org/i.test(String((req.headers && req.headers['user-agent']) || '')));
@@ -3753,7 +3763,7 @@ async function handleScan(req, res) {
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
     clusterModel: cmObj ? Object.assign({ liveLongs: CM_LIVE }, cmObj.pub) : { on: CM_ON },
     marketData: { server: mdOn ? 'websocket server (Render)' : 'Binance REST (CANDLES_URL not set)', fromServer: mdStats.md, fellBackToBinance: mdStats.fallback },
-    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, ltfShadow, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { btcSma50Long: BTC_SMA_PAPER ? 'paper' : 'live', sweepEntry: SWEEP_ENTRY, shortBodyMax: SHORT_BODY_MAX || 'off', htfFlatPaper: HTF_FLAT_PAPER, htfAgainstPaper: HTF_AGAINST_PAPER, exits: { LONG: { stopMove: smOf('LONG'), timeStop: tsOf('LONG'), onAccount: exitText('LONG') || 'old exits' }, SHORT: { stopMove: smOf('SHORT'), timeStop: tsOf('SHORT'), onAccount: exitText('SHORT') || 'old exits' } }, longDropSkip: LDROP, pullShort: PULL_SHORT, shortTp1All: SHORT_TP1_ALL, longSmaFlatSkip: LSMAFLAT, noSmaLong: NO_SMA_LONG, swingStop: SWING_STOP, crtStop: CRT_STOP, reinforcedModel: BANDIT_LIVE, pullLong: PULL_LONG, emaStackLong: EMA_STACK_LONG, volMax: VOL_MAX ? { x: VOL_MAX, side: VOL_MAX_SIDE } : 'off', btcFollowerShort: FOL_ON, crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT, evGate: EV_GATE ? { on: true, minR: EV_GATE_MIN } : false, structureShort: STRUCT_SHORT, crt1hPassShort: CRT1H_PASS, badPatternShort: BADPAT_SHORT, smallLockLong: require('../lib/smalllock.js').CFG(), unsupervisedLongs: CM_LIVE }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
+    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, midSweep, ltfShadow, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { btcSma50Long: BTC_SMA_PAPER ? 'paper' : 'live', sweepEntry: SWEEP_ENTRY, shortBodyMax: SHORT_BODY_MAX || 'off', htfFlatPaper: HTF_FLAT_PAPER, htfAgainstPaper: HTF_AGAINST_PAPER, exits: { LONG: { stopMove: smOf('LONG'), timeStop: tsOf('LONG'), onAccount: exitText('LONG') || 'old exits' }, SHORT: { stopMove: smOf('SHORT'), timeStop: tsOf('SHORT'), onAccount: exitText('SHORT') || 'old exits' } }, longDropSkip: LDROP, pullShort: PULL_SHORT, shortTp1All: SHORT_TP1_ALL, longSmaFlatSkip: LSMAFLAT, noSmaLong: NO_SMA_LONG, swingStop: SWING_STOP, crtStop: CRT_STOP, reinforcedModel: BANDIT_LIVE, pullLong: PULL_LONG, emaStackLong: EMA_STACK_LONG, volMax: VOL_MAX ? { x: VOL_MAX, side: VOL_MAX_SIDE } : 'off', btcFollowerShort: FOL_ON, crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT, evGate: EV_GATE ? { on: true, minR: EV_GATE_MIN } : false, structureShort: STRUCT_SHORT, crt1hPassShort: CRT1H_PASS, badPatternShort: BADPAT_SHORT, smallLockLong: require('../lib/smalllock.js').CFG(), unsupervisedLongs: CM_LIVE }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
     tp1ExitShadow: (() => { const fin = allTrades.filter(isFinal), lg = logRaw ? logRaw.filter(r => r.iv === interval) : null;
       return { recentReplay: { ALL: tp1ExitStats(fin), LONG: tp1ExitStats(fin.filter(t => t.side === 'LONG')), SHORT: tp1ExitStats(fin.filter(t => t.side === 'SHORT')) },
         tradeLog: lg ? { ALL: logTp1Exit(lg), LONG: logTp1Exit(lg.filter(r => r.side === 'LONG')), SHORT: logTp1Exit(lg.filter(r => r.side === 'SHORT')) } : null,
