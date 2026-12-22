@@ -142,6 +142,7 @@ const { sessionEmail, loadKey } = require('./auth.js');
 const { runStopMover, closeOnBtcWarn } = require('../lib/stopmove.js');
 const { runAutoTrade } = require('../lib/autotrade.js');
 const { runBtcLock } = require('../lib/btclock.js');
+const { tgRetry, notConnected } = require('../lib/tg.js'); // try again when Telegram can't be reached
 const { runPriceAlerts } = require('../lib/pricealerts.js'); // chart-page accounts: logged-in users may run read-only scans
 const R_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const R_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
@@ -2784,7 +2785,7 @@ async function deliver(caption, png, replyTo, linkUrl, take) { // take: add the 
   const { TG_TOKEN, TG_CHAT_ID, DISCORD_WEBHOOK } = process.env;
   if (TG_TOKEN && TG_CHAT_ID) {
     let web = process.env.TG_WEBAPP !== '0' && +TG_CHAT_ID > 0 && !!linkUrl && /^https:/.test(linkUrl);
-    const call = (usePhoto) => {
+    const callOnce = (usePhoto) => {
       if (usePhoto) {
         const fd = new FormData();
         fd.append('chat_id', TG_CHAT_ID); fd.append('caption', caption); fd.append('parse_mode', 'HTML');
@@ -2798,6 +2799,8 @@ async function deliver(caption, png, replyTo, linkUrl, take) { // take: add the 
         body: JSON.stringify({ chat_id: TG_CHAT_ID, text: caption, parse_mode: 'HTML', ...(linkUrl ? { reply_markup: keyboard(linkUrl, take, web) } : {}), ...(replyTo ? { reply_to_message_id: +replyTo, allow_sending_without_reply: true } : {}) }),
       });
     };
+    const call = (usePhoto) => tgRetry(() => callOnce(usePhoto));
+    try {
     let r = await call(!!png);
     if (r.status === 400 && web) { web = false; r = await call(!!png); } // Telegram refused the Mini App button: send plain link buttons
     if (r.status === 429) { // rate limited: wait what Telegram asks, retry once
@@ -2810,6 +2813,11 @@ async function deliver(caption, png, replyTo, linkUrl, take) { // take: add the 
     try { msgId = (await r.clone().json()).result.message_id; } catch (e) {}
     tgOk = r.ok;
     out.push('telegram:' + r.status);
+    } catch (e) { // still no connection: report "not sent" (the caller frees the key so a later scan can send it) instead of stopping the whole scan
+      if (!notConnected(e)) throw e;
+      tgOk = false; out.push('telegram:no connection');
+      console.error('[telegram] not sent, no connection after 3 tries');
+    }
   }
   if (DISCORD_WEBHOOK) {
     let r;

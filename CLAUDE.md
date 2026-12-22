@@ -95,6 +95,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
   - `scripts/ml.js` (KNN/boosted trees, funding/premium; backtest only).
   - `scripts/real.js`.
   - Midday sweep short (paper only).
+  - `lib/tg.js`: Telegram sends that can't connect are tried again after 1 s and 3 s (scan cards, auto-trade and stop-mover messages). Only connection failures, so no duplicates. If all 3 fail, `deliver` returns ok=false and the scan carries on.
   - 15m longs after a 4h CRT sweep against them: paper tag + log only (`crtAgainstLong` in the scan JSON, Redis `crtag:15m`). Backtest 311 trades, -40.3R, not beyond luck.
 
 ## Paper-test findings to watch (from the 15m scan JSON, Dec 22)
