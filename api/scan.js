@@ -808,6 +808,9 @@ function swingRisk(side, h, l, i, a, entry, risk) {
   const r = side === 'LONG' ? entry - (ext - SW_BUF_ATR * a) : (ext + SW_BUF_ATR * a) - entry;
   return r > risk ? r : risk;
 }
+// Dec 22: a volume gate per side, OFF unless the link has &volxl= (longs) or &volxs= (shorts); a side without its own number uses volx.
+let VOL_BY = {};
+const gateOf = (side, volX) => VOL_BY[side] ?? volX;
 function signalAt(h, l, c, i, useTrend, v, volX) {
   if (i < 50) return null;
   const smaNow = sma(c, 20, i), smaPrev = sma(c, 20, i - 1);
@@ -820,6 +823,7 @@ function signalAt(h, l, c, i, useTrend, v, volX) {
     if ((side === 'LONG' && c[i] < s50) || (side === 'SHORT' && c[i] > s50))
       return { side: null, filtered: `${side} against SMA50 trend` };
   }
+  volX = gateOf(side, volX);
   if (v && volX > 0) { // volume confirmation: signal candle volume must beat the previous 20-candle average
     const avg = v.slice(i - 20, i).reduce((x, y) => x + y, 0) / 20;
     if (avg > 0 && v[i] < avg * volX) return { side: null, filtered: `${side} on weak volume (${(v[i] / avg).toFixed(1)}x avg, need ${volX}x)` };
@@ -2030,7 +2034,7 @@ function blockedReplay(sym, h, l, c, v, ct, dm, n, useTrend, volX, htf, btc, op,
     if (NO_SMA_LONG && side === 'LONG' && kind === 'SMA') fails.push('SMA cross long (off on this timeframe)');
     if (kind === 'SMA') {
       if (useTrend && (side === 'LONG' ? c[i] < s50 : c[i] > s50)) fails.push('against SMA50');
-      if (v && volX > 0) { const av = v.slice(i - 20, i).reduce((x, y) => x + y, 0) / 20; if (av > 0 && v[i] < av * volX) fails.push('weak volume'); }
+      const vx = gateOf(side, volX); if (v && vx > 0) { const av = v.slice(i - 20, i).reduce((x, y) => x + y, 0) / 20; if (av > 0 && v[i] < av * vx) fails.push('weak volume'); }
       if (NR[side].brk && i > BREAKOUT_LOOKBACK && breakGate(side, h, l, c, i)) fails.push('no breakout'); // Dec 20: the lbreak/sbreak rule (close not past the N-candle high/low, or wrong-colour candle)
       if (pWide || (MAX_STOP_PCT > 0 && risk / entry * 100 > MAX_STOP_PCT)) fails.push('stop too wide');
       if (mmFail) fails.push('measured move too small');
@@ -3128,6 +3132,7 @@ async function handleScan(req, res) {
   if (publicDry && !(top > 0 && top <= 100)) top = 100; // also caps a TOP_PAIRS env value of 0 (= every pair) for anonymous scans
   const maxAlerts = +(q.maxalerts || 20);
   const maxOut = +(q.maxout || 10);
+  VOL_BY = {}; if (q.vol !== '0') for (const [sd, k] of [['LONG', 'volxl'], ['SHORT', 'volxs']]) if (q[k] !== undefined && q[k] !== '' && +q[k] >= 0) VOL_BY[sd] = +q[k];
   const volX = q.vol === '0' ? 0 : +(q.volx || 0.8); // Dec 18: default 0.8 (was 1.1; trades below 1.0x avg earned +0.16R, 2x+ only +0.03R). volume gate: signal candle must beat the 20-candle average by this factor, same default on every interval (&volx=0.8 to loosen)
   const useHtf = q.htf !== '0';
   const useBtc = q.btc !== '0'; // &btc=0 turns the Bitcoin long filter off

@@ -15,6 +15,7 @@
 //               --ml portfolio  the live cap (2 per side) against other limits on open trades (scripts/portfolio.js)
 //               --ml report   performance report at 5% and 3% risk with the live limits, and what the next 80 days could look like (scripts/report.js)
 //               --ml gate     volume gate 0.3x against 0.8x, and the 1.5x stake on double-bottom longs (scripts/gate.js)
+//               --ml split    volume gate 0.5x on both sides against shorts 0.3x + longs 0.8x (scripts/split.js)
 //               --ml pairs    pairs trading: two coins whose gap closes again, own strategy, only needs the candles (scripts/pairs.js)
 //               --ml 1      test two models (nearest neighbours, boosted trees with transfer learning), see scripts/ml.js
 //               --try "sretest=1&di=1|stopatr=1.5"  test these exact sets (| between sets) against live, no tuning (fast)
@@ -296,6 +297,13 @@ async function tuneSide(data, sd) { // a change is kept only if the side improve
     // 8 coins at a time, so the server's 512 MB is enough next to the live bot; each batch is saved, a stopped run carries on
     const all = data.syms, batched = async (q, name) => { let out = []; for (let i = 0; i < all.length; i += 8) { data.syms = all.slice(i, i + 8); const r = (await run(data, q, {}, true)).trades;
       for (const t of r) if (t.t >= data.testStart) out.push({ t: t.t, e: t.e, side: t.side, sym: t.sym, kind: t.kind, r: t.r, f: t.f, pat: (t.pat || []).includes('crt1h') ? ['crt1h'] : [], db: (t.pat || []).includes('double') ? 1 : 0 }); if (global.gc) global.gc(); console.log(`${name}: ${Math.min(i + 8, all.length)}/${all.length} coins, ${out.length} trades`); } data.syms = all; return out; };
+    if (args.ml === 'split') { // 0.5x on both sides (the owner's choice) against shorts 0.3x + longs 0.8x
+      const G = require('./split.js'), sets = {};
+      for (const [i, g] of G.GATES.entries()) sets[g.name] = await batched({ vol: '1', volx: g.short, volxl: g.long, volxs: g.short }, `${i + 1}/${G.GATES.length} ${g.name}`);
+      for (const k of Object.keys(data.k)) if (!k.endsWith(':' + IV)) delete data.k[k];
+      const pn = require('./alphas.js').panel(data.k, ['BTCUSDT', ...data.syms], IV, IV_MS); data.k = {}; if (global.gc) global.gc();
+      console.log('\n======== SPLIT GATE (send this) ========\n' + G.report(sets, pn, data.syms, data.testStart, data.end).lines.join('\n')); process.exit(0);
+    }
     if (args.ml === 'gate') { // the link's own exits; only the volume gate changes between the runs
       const G = require('./gate.js'), sets = {}; console.log('volume gate in the live link right now: ' + (LINK.vol === '0' ? 'off' : LINK.volx || 'not set (code default 0.8)'));
       for (const g of G.GATES) sets[g] = await batched(g === '0' ? { vol: '0' } : { volx: g, vol: '1' }, G.GATES.indexOf(g) + 1 + '/4 volume gate ' + (g === '0' ? 'off' : g + 'x'));
