@@ -239,7 +239,7 @@ module.exports = async function handler(req, res) {
       for (let f = Math.max(c.upto - 3600000, now - BACK); f < now && c.upto; f += WEEK + 1) wins.push([f, Math.min(f + WEEK, now)]);
       if (!c.upto) wins.push([now - WEEK, now]);
       let older = []; for (let e = (c.upto ? c.from : now - WEEK) - 1; e > now - BACK && older.length < 12; e -= WEEK + 1) older.push([Math.max(e - WEEK, now - BACK), e]);
-      const fetched = await pool([...wins, ...older], 6, async ([a, b]) => { const r = await bxCall(k, 'GET', '/fapi/v1/income', { startTime: a, endTime: b, limit: 1000 }); if (r.status !== 200 || !Array.isArray(r.body)) throw new Error('income ' + r.status); return r.body; });
+      const fetched = await pool([...wins, ...older], 6, async ([a, b]) => { const r = await bxCall(k, 'GET', '/fapi/v1/income', { startTime: a, endTime: b, limit: 1000 }); if (r.status !== 200 || !Array.isArray(r.body)) throw new Error('income ' + r.status); return require('../lib/bnb.js').toUsdt(r.body); });
       if (fetched.slice(0, wins.length).some(x => x === null)) return res.status(502).json({ error: 'Binance did not answer, try again.' });
       fetched.forEach(list => (list || []).forEach(x => { const t = T[x.incomeType]; const id = String(x.tranId) + t + x.symbol; if (!t || !x.symbol || seen.has(id)) return; seen.add(id); c.rows.push([+x.time, x.symbol, t, +(+x.income).toFixed(6), id]); }));
       c.rows.sort((a, b) => a[0] - b[0]); c.upto = now;
