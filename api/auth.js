@@ -242,7 +242,10 @@ module.exports = async function handler(req, res) {
       const done = trades.filter(x => x.closes > 0);
       // 3) volume, margin, side, entry/exit from the fills (cached per trade; userTrades only goes back 6 months)
       const vol = {}; for (let i = 0; i < (vRaw || []).length; i += 2) { try { vol[vRaw[i]] = JSON.parse(vRaw[i + 1]); } catch (e) {} }
-      const need = done.filter(x => !vol[x.sym + '|' + x.start] && now - x.start < 180 * DAY).sort((a, b) => b.start - a.start).slice(0, 40);
+      // Dec 22 FIX: fills were cached the first time a trade showed any PnL and never read again, so a trade still running (or whose last fill
+      // came a moment later) kept a missing exit and too little volume. Re-read when the trade has newer activity, and once after 10 min.
+      const stale = x => { const o = vol[x.sym + '|' + x.start]; if (!o) return true; if (x.end < now - 7 * DAY) return false; return o.end !== x.end || (o.at || 0) < x.end + 600000 && now > x.end + 600000; };
+      const need = done.filter(x => stale(x) && now - x.start < 180 * DAY).sort((a, b) => b.start - a.start).slice(0, 40);
       let lev = {};
       if (need.length) { try { const r = await bxCall(k, 'GET', '/fapi/v2/positionRisk', {}); (Array.isArray(r.body) ? r.body : []).forEach(p => { lev[p.symbol] = +p.leverage || 1; }); } catch (e) {} }
       const newVol = [];
@@ -250,16 +253,16 @@ module.exports = async function handler(req, res) {
         if (Date.now() - T0 > 8000) return;
         const r = await bxCall(k, 'GET', '/fapi/v1/userTrades', { symbol: x.sym, startTime: x.start - 120000, endTime: Math.min(x.end + 120000, x.start - 120000 + WEEK), limit: 1000 });
         if (r.status !== 200 || !Array.isArray(r.body)) return;
-        const f = r.body; if (!f.length) { const o = { n: 0 }; vol[x.sym + '|' + x.start] = o; newVol.push([x.sym + '|' + x.start, JSON.stringify(o)]); return; }
+        const f = r.body; if (!f.length) { const o = { n: 0, end: x.end, at: now }; vol[x.sym + '|' + x.start] = o; newVol.push([x.sym + '|' + x.start, JSON.stringify(o)]); return; }
         const openSide = f[0].side, L = openSide === 'BUY';
         let notional = 0, oq = 0, on = 0, cq = 0, cn = 0;
         f.forEach(t => { const q = +t.qty, n = +t.quoteQty || q * +t.price; notional += n; if (t.side === openSide) { oq += q; on += n; } else { cq += q; cn += n; } });
         const lv = lev[x.sym] || 10;
-        const o = { side: L ? 'LONG' : 'SHORT', vol: +notional.toFixed(2), margin: +(on / lv).toFixed(2), lev: lv, entry: oq ? +(on / oq).toPrecision(6) : 0, exit: cq ? +(cn / cq).toPrecision(6) : 0, qty: +oq.toPrecision(6), n: f.length };
+        const o = { side: L ? 'LONG' : 'SHORT', vol: +notional.toFixed(2), margin: +(on / lv).toFixed(2), lev: lv, entry: oq ? +(on / oq).toPrecision(6) : 0, exit: cq ? +(cn / cq).toPrecision(6) : 0, qty: +oq.toPrecision(6), n: f.length, end: x.end, at: now };
         vol[x.sym + '|' + x.start] = o; newVol.push([x.sym + '|' + x.start, JSON.stringify(o)]);
       });
       if (newVol.length) await redis([['HSET', 'hvol:' + email, ...newVol.flat()]]);
-      const out = done.map(x => Object.assign({ sym: x.sym, start: x.start, end: x.end, pnl: +x.pnl.toFixed(4), fee: +x.fee.toFixed(4), fund: +x.fund.toFixed(4), net: +(x.pnl + x.fee + x.fund).toFixed(4) }, vol[x.sym + '|' + x.start] || {}));
+      const out = done.map(x => Object.assign({}, vol[x.sym + '|' + x.start] || {}, { sym: x.sym, start: x.start, end: x.end, pnl: +x.pnl.toFixed(4), fee: +x.fee.toFixed(4), fund: +x.fund.toFixed(4), net: +(x.pnl + x.fee + x.fund).toFixed(4) }));
       const daily = {}; c.rows.forEach(([t, , ty, v]) => { const d = (daily[Math.floor(t / 3600000)] = daily[Math.floor(t / 3600000)] || [0, 0, 0]); d[ty === 'p' ? 0 : ty === 'c' ? 1 : 2] += v; }); // per hour: the app adds them into its own local days
       const hours = Object.keys(daily).map(h => [+h, ...daily[h].map(v => +v.toFixed(4))]);
       const pending = done.filter(x => !vol[x.sym + '|' + x.start] && now - x.start < 180 * DAY).length;
