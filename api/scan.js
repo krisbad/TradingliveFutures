@@ -72,6 +72,7 @@ let HTF_AGAINST_PAPER = [];
 // Dec 21: two long filters from trendShadow, OFF by default (backtest first): LDROP = skip a long when price is lower than 12 candles ago;
 // LSMAFLAT = skip a long when SMA20 is not rising. &ldrop=1 / &lsmaflat=1, or env LDROP_IVS / LSMAFLAT_IVS (e.g. "30m").
 let LDROP = false, LSMAFLAT = false;
+let LNEAR50 = 0; // Dec 22, OFF by default: skip a long whose close is less than this many ATR above SMA50. &lnear50=1.5
 // Dec 22 (owner): a 15m long with a double bottom gets a bigger stake, nothing is filtered (trade log: with it +0.42R over 64 longs, without +0.14R; under
 // 100 trades, so still early). DB_STAKE = its stake, 1.5 = the most auto-trade allows. Never lowers a stake. &dbstake=0 / env DB_STAKE=0 = normal stake.
 let DB_STAKE = 0;
@@ -2205,6 +2206,7 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom, light) { // 
     if (t.side === 'SHORT' && CRT1H_SHORT && !t.pat.includes('crt1h')) { if (i === n) filtered = 'SHORT without a 1h CRT sweep'; continue; }
     if (t.side === 'LONG' && EMA_STACK_LONG) { const [a, b, d] = emaS; if (i >= 205 && a[i] !== null && d[i - 5] !== null && !(c[i] > a[i] && a[i] > b[i] && b[i] > d[i] && a[i] > a[i - 5] && b[i] > b[i - 5] && d[i] > d[i - 5])) { if (i === n) filtered = 'LONG without an EMA20/50/200 up-stack'; continue; } }
     if (t.side === 'LONG' && LDROP && Array.isArray(t.feat) && t.feat[7] < 0) { if (i === n) filtered = 'LONG after a drop (price lower than 12 candles ago)'; continue; }
+    if (t.side === 'LONG' && LNEAR50 > 0 && Array.isArray(t.feat) && t.feat[5] < LNEAR50) { if (i === n) filtered = `LONG too close to SMA50 (${t.feat[5]} ATR above it, need ${LNEAR50})`; continue; }
     if (t.side === 'LONG' && LSMAFLAT && Array.isArray(t.feat) && t.feat[6] <= 0) { if (i === n) filtered = 'LONG while SMA20 is not rising'; continue; }
     if (t.side === 'SHORT' && NO_CRT4H_SHORT && t.pat.includes('crt4h')) { if (i === n) filtered = 'SHORT after a 4h CRT sweep'; continue; }
     if (t.side === 'SHORT' && BADPAT_SHORT) { const bp = BAD_SHORT_PATTERNS.find(p => t.pat.includes(p)); if (bp) { if (i === n) filtered = `SHORT on a ${bp === 'double' ? 'double top' : bp} pattern (losing short pattern)`; continue; } }
@@ -3150,6 +3152,7 @@ async function handleScan(req, res) {
     PULL_SHORT = q.spull !== undefined ? q.spull === '1' : ivs('PULL_SHORT_IVS'); SHORT_TP1_PCT = q.stp1pct !== undefined ? +q.stp1pct : q.stp1 !== undefined ? (q.stp1 === '1' ? 100 : 0) : process.env.SHORT_TP1_PCT !== undefined ? +process.env.SHORT_TP1_PCT : 60;
     if (!(SHORT_TP1_PCT >= 0 && SHORT_TP1_PCT <= 100)) SHORT_TP1_PCT = 60;
     SHORT_TP1_ALL = SHORT_TP1_PCT >= 100; // Dec 22 (owner): default 60% at TP1, rest to TP3 (was all out at TP1 earlier the same day)
+    LNEAR50 = Math.max(0, +q.lnear50 || 0);
     LDROP = q.ldrop !== undefined ? q.ldrop === '1' : process.env.LDROP_IVS !== undefined ? ivs('LDROP_IVS') : false; /* Dec 22 (owner): OFF again (was back on for a few hours that day after the 80-day backtest). &ldrop=1 / env LDROP_IVS=15m on */ DB_STAKE = interval !== '15m' ? 0 : Math.min(1.5, Math.max(0, +(q.dbstake !== undefined ? q.dbstake : process.env.DB_STAKE !== undefined ? process.env.DB_STAKE : 1.5) || 0)); LSMAFLAT = q.lsmaflat !== undefined ? q.lsmaflat === '1' : ivs('LSMAFLAT_IVS'); }
   TIME_STOP_BARS = q.timestop !== undefined ? +q.timestop : DEFAULTS.TIME_STOP_BARS;
   TIME_STOP_GRACE_R = q.tsgrace !== undefined ? +q.tsgrace : DEFAULTS.TIME_STOP_GRACE_R;

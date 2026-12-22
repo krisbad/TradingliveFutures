@@ -15,6 +15,7 @@
 //               --ml portfolio  the live cap (2 per side) against other limits on open trades (scripts/portfolio.js)
 //               --ml report   performance report at 5% and 3% risk with the live limits, and what the next 80 days could look like (scripts/report.js)
 //               --ml gate     volume gate 0.3x against 0.8x, and the 1.5x stake on double-bottom longs (scripts/gate.js)
+//               --ml near50   skip longs less than 1.5 ATR above SMA50 (scripts/near50.js; all three data sets: scripts/near50.sh)
 //               --ml longs    where the longs lose: entries, endings, other exits (scripts/longs.js)
 //               --ml split    volume gate 0.5x on both sides against shorts 0.3x + longs 0.8x (scripts/split.js)
 //               --ml pairs    pairs trading: two coins whose gap closes again, own strategy, only needs the candles (scripts/pairs.js)
@@ -31,6 +32,8 @@ const IV = args.interval || '30m';
 const DAYS = +(args.days || 80);
 const TOP = +(args.top || 50);
 const TUNE = args.tune !== '0';
+const SKIP = Math.max(0, +(args.skip || 0)), AGO = Math.max(0, +(args.ago || 0)); // --skip 40 = leave out the 40 biggest coins; --ago 80 = end the test 80 days ago
+const TAG = (SKIP ? '-skip' + SKIP : '') + (AGO ? '-ago' + AGO : '');
 const SIDE = (args.side || '').toUpperCase() === 'LONG' ? 'LONG' : (args.side || '').toUpperCase() === 'SHORT' ? 'SHORT' : null; // --side LONG: tune for longs only
 const IV_MS = { '15m': 900e3, '30m': 1800e3, '1h': 3600e3 }[IV];
 if (!IV_MS) { console.error('interval must be 15m, 30m or 1h'); process.exit(1); }
@@ -70,9 +73,9 @@ async function history(sym, iv, fromMs, toMs) { // every candle open in [fromMs,
 }
 
 async function loadData() {
-  const file = path.join(CACHE, `${IV}-${DAYS}d-top${TOP}.json`);
+  const file = path.join(CACHE, `${IV}-${DAYS}d-top${TOP}${TAG}.json`);
   if (fs.existsSync(file) && args.refresh !== '1') { console.log('candles from cache ' + path.basename(file)); return JSON.parse(fs.readFileSync(file, 'utf8')); }
-  const end = Math.floor(Date.now() / IV_MS) * IV_MS;          // last closed candle
+  const end = Math.floor((Date.now() - AGO * 86400e3) / IV_MS) * IV_MS;          // last closed candle
   const testStart = end - DAYS * 86400e3;
   const warm = 260 * IV_MS, htfWarm = 220 * { '1h': 3600e3, '4h': 14400e3 }[HTF];
   console.log('picking coins...');
@@ -80,7 +83,7 @@ async function loadData() {
   const tick = await getJ(`${BASE}/fapi/v1/ticker/24hr`);
   const vol = {}; tick.forEach(t => { vol[t.symbol] = +t.quoteVolume; });
   const pick = info.symbols.filter(s => s.contractType === 'PERPETUAL' && s.status === 'TRADING' && s.quoteAsset === 'USDT' && s.onboardDate < testStart - htfWarm && s.symbol !== 'BTCUSDT')
-    .map(s => s.symbol).sort((a, b) => (vol[b] || 0) - (vol[a] || 0)).slice(0, TOP);
+    .map(s => s.symbol).sort((a, b) => (vol[b] || 0) - (vol[a] || 0)).slice(SKIP, SKIP + TOP);
   const syms = ['BTCUSDT', ...pick], data = { end, testStart, syms: pick, tick: tick.filter(t => syms.includes(t.symbol)), k: {} };
   for (const [n, s] of syms.entries()) {
     process.stdout.write(`\rdownloading ${n + 1}/${syms.length} ${s}        `);
@@ -94,7 +97,7 @@ async function loadData() {
 
 // ---- Dec 22: funding rate + premium index (idea from the crypto case study in stefan-jansen/machine-learning-for-trading, MIT). Own cache file.
 async function loadFunding(data) {
-  const file = path.join(CACHE, `${IV}-${DAYS}d-top${TOP}-funding.json`);
+  const file = path.join(CACHE, `${IV}-${DAYS}d-top${TOP}${TAG}-funding.json`);
   if (fs.existsSync(file)) { const o = JSON.parse(fs.readFileSync(file, 'utf8')); if (o.end === data.end) { console.log('funding from cache'); return o.k; } }
   const from = data.testStart - 21 * 86400e3, k = {}, bad = [];
   for (const [n, s] of data.syms.entries()) {
@@ -150,7 +153,7 @@ const LINK = (() => {
 // A run that was stopped and started again with the same command skips everything already done and carries on.
 const RUNS = path.join(OUT, '.runs'); fs.mkdirSync(RUNS, { recursive: true });
 const CODE = require('crypto').createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'api', 'scan.js'))).digest('hex').slice(0, 12);
-function runKey(data, q, env) { return require('crypto').createHash('sha1').update(JSON.stringify([IV, DAYS, TOP, data.end, CODE, ...(data.syms.length < 9 && args.ml ? [data.syms.join()] : []), Object.entries(Object.assign({}, LINK, q)).sort(), Object.entries(env || {}).sort()])).digest('hex').slice(0, 20); }
+function runKey(data, q, env) { return require('crypto').createHash('sha1').update(JSON.stringify([IV, DAYS, TOP + TAG, data.end, CODE, ...(data.syms.length < 9 && args.ml ? [data.syms.join()] : []), Object.entries(Object.assign({}, LINK, q)).sort(), Object.entries(env || {}).sort()])).digest('hex').slice(0, 20); }
 let reused = 0;
 async function run(data, q, env, light) {
   const keyFile = light ? path.join(RUNS, runKey(data, q, env) + '.json') : null;
@@ -298,6 +301,14 @@ async function tuneSide(data, sd) { // a change is kept only if the side improve
     // 8 coins at a time, so the server's 512 MB is enough next to the live bot; each batch is saved, a stopped run carries on
     const all = data.syms, batched = async (q, name) => { let out = []; for (let i = 0; i < all.length; i += 8) { data.syms = all.slice(i, i + 8); const r = (await run(data, q, {}, true)).trades;
       for (const t of r) if (t.t >= data.testStart) out.push({ t: t.t, e: t.e, side: t.side, sym: t.sym, kind: t.kind, r: t.r, f: t.f, pat: (t.pat || []).includes('crt1h') ? ['crt1h'] : [], db: (t.pat || []).includes('double') ? 1 : 0, ...(args.ml === 'longs' ? { tp: t.tp, st: t.st } : {}) }); if (global.gc) global.gc(); console.log(`${name}: ${Math.min(i + 8, all.length)}/${all.length} coins, ${out.length} trades`); } data.syms = all; return out; };
+    if (args.ml === 'near50') { // skip longs close above SMA50, see scripts/near50.js
+      const G = require('./near50.js'), sets = {};
+      for (const [i, x] of G.LEVELS.entries()) sets[x] = await batched({ vol: '1', volx: '0.5', lnear50: x }, `${i + 1}/${G.LEVELS.length} ${x === '0' ? 'no skip' : 'skip under ' + x + ' ATR'}`);
+      for (const k of Object.keys(data.k)) if (!k.endsWith(':' + IV)) delete data.k[k];
+      const pn = require('./alphas.js').panel(data.k, ['BTCUSDT', ...data.syms], IV, IV_MS); data.k = {}; if (global.gc) global.gc();
+      const day = x => new Date(x).toISOString().slice(0, 10), title = `${args.title || 'NEAR SMA50'}: ${data.syms.length} coins, ${day(data.testStart)} to ${day(data.end)}`;
+      console.log('\n' + G.report(sets, pn, data.syms, data.testStart, data.end, title).lines.join('\n')); process.exit(0);
+    }
     if (args.ml === 'longs') { // where the 15m longs lose: by entry, by how they end, and with other exits
       const G = require('./longs.js'), sets = {};
       for (const [i, g] of G.RUNS.entries()) sets[g.name] = await batched({ vol: '1', volx: '0.5', ...g.q }, `${i + 1}/${G.RUNS.length} ${g.name}`);
