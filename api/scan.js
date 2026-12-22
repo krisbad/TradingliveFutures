@@ -79,6 +79,9 @@ let LDROP = false, LSMAFLAT = false;
 // SHORT_TP1_ALL: shorts take the WHOLE position at TP1 (TP2 = TP3 = TP1). Paper data: shorts gave back most of the move after TP1.
 //   &stp1=1 / env SHORT_TP1_IVS.
 let PULL_SHORT = false, SHORT_TP1_ALL = false;
+// Dec 22 (owner): shorts take SHORT_TP1_PCT % at TP1, the rest rides to TP3 (TP2 dropped: TP2 = TP3), stop to entry after TP1.
+// 100 = all out at TP1, 0 = thirds like longs. &stp1pct= / env SHORT_TP1_PCT (&stp1=1 = 100, &stp1=0 = 0).
+let SHORT_TP1_PCT = 60;
 let NO_SMA_LONG = false;
 const NO_SMA_LONG_IVS = String(process.env.NO_SMA_LONG_IVS ?? '30m').split(',').map(x => x.trim()).filter(Boolean);
 let NO_CRT4H_SHORT = false;
@@ -254,6 +257,11 @@ function tradeRs(t) { // gross R under each scoring rule; null while the trade i
   if (t.status === 'SL' && lastE && lastE.tsp) return { rs: lastE.r, rh: lastE.r, rb: lastE.r }; // stop locked by the time-stop grace: counts its real R
   const b = bestTp(t), tp3 = t.status === 'TP3';
   const m = t.tp3R || 3; // TP3 distance in R (3 unless the measured-move target replaced it)
+  if (t.w1 > 0 && t.w1 < 1) { // Dec 22 short split: w1 at TP1, the rest at TP3 or at the stop (entry after TP1)
+    const sr0 = t.status === 'SL' && lastE && typeof lastE.r === 'number' ? lastE.r : null, w = t.w1;
+    const r = tp3 ? w + (1 - w) * m : b === 0 ? (sr0 !== null ? sr0 : -1) : w + (1 - w) * (sr0 !== null ? sr0 : 0);
+    return { rs: r, rh: r, rb: b > 0 ? (tp3 ? m : 1) : -1 };
+  }
   // stopped: 1/3 booked at each TP reached, the rest closed at the stop's real R (same as slScale/slHold for the normal stop levels,
   // but also right when the stop sat at the +0.3R time-stop lock)
   const sr = t.status === 'SL' && lastE && typeof lastE.r === 'number' ? lastE.r : null;
@@ -2171,6 +2179,7 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom, light) { // 
     if (SWEEP_ENTRY && !s.pulled && !s.swept) { t.src0 = s0; pend = sweepArm(t, h, l, c, i); if (i >= n - WT_BARS) filtered = `${t.side} armed: waiting for a sweep of the ${SW_BARS}-candle ${t.side === 'LONG' ? 'low' : 'high'} that closes back inside (sweep entry)`; continue; }
     if (PULL_SHORT && t.side === 'SHORT' && !s.pulled) { pend = { side: 'SHORT', i0: i, until: i + WT_BARS, tp1: t.tp1 }; if (i >= n - WT_BARS) filtered = 'SHORT armed: waiting for a green rally into SMA20 that closes below SMA50 (sell-the-rally rule)'; continue; }
     if (SHORT_TP1_ALL && t.side === 'SHORT') { t.tp2 = t.tp1; t.tp3 = t.tp1; t.tp1All = 1; }
+    else if (SHORT_TP1_PCT > 0 && t.side === 'SHORT') { t.tp2 = t.tp3; t.w1 = SHORT_TP1_PCT / 100; } // Dec 22: part at TP1, rest rides to TP3
     if (PULL_LONG && t.side === 'LONG' && !s.pulled) { pend = { i0: i, until: i + WT_BARS, tp1: t.tp1 }; if (i >= n - WT_BARS) filtered = 'LONG armed: waiting for a red dip to SMA20 that closes above SMA50 (pullback rule)'; continue; }
     const long = t.side === 'LONG', tps = [t.tp1, t.tp2, t.tp3];
     let tp = 0, tsProt = false, curStop = t.stop; // curStop moves up after TP1/TP2 when smOf(t.side) is on; t.stop stays the stop that was sent
@@ -2527,7 +2536,9 @@ function entryCard(x, ohlc, n, interval, useTrend, opts = {}) { // opts.htf === 
     `<b>Entry</b>  <code>${fmt(x.zoneLo)} – ${fmt(x.zoneHi)}</code>`,
     `<b>Now</b>  <code>${x.live ? fmt(x.live) : 'n/a'}</code>`,
     '',
-    ...(x.tp1 === x.tp3 ? [`<b>TP1</b>  <code>${fmt(x.tp1)}</code>  · 1R · <b>+${usd(RU)}</b> · <b>all out at TP1</b>`] : [ // Dec 22: shorts close fully at TP1
+    ...(x.tp1 === x.tp3 ? [`<b>TP1</b>  <code>${fmt(x.tp1)}</code>  · 1R · <b>+${usd(RU)}</b> · <b>all out at TP1</b>`] : x.w1 > 0 && x.w1 < 1 ? [ // Dec 22: shorts close fully at TP1
+    `<b>TP1</b>  <code>${fmt(x.tp1)}</code>  · 1R · <b>+${usd(RU * x.w1)}</b> · take ${Math.round(x.w1 * 100)}%, stop to entry`,
+    `<b>TP3</b>  <code>${fmt(x.tp3)}</code>  · ${x.tp3R ? +x.tp3R.toFixed(1) : 3}R · <b>+${usd(RU * (x.w1 + (1 - x.w1) * (x.tp3R || 3)))}</b> · the other ${100 - Math.round(x.w1 * 100)}% rides`] : [
     `<b>TP1</b>  <code>${fmt(x.tp1)}</code>  · 1R · <b>+${usd(RU / 3)}</b>`,
     `<b>TP2</b>  <code>${fmt(x.tp2)}</code>  · 2R · <b>+${usd(RU * 2 / 3)}</b>`,
     `<b>TP3</b>  <code>${fmt(x.tp3)}</code>  · ${x.tp3R ? +x.tp3R.toFixed(1) : 3}R · <b>+${usd(RU * (x.tp3R || 3) / 3)}</b>${x.tp3R && x.tp3R !== 3 ? ' (measured move)' : ''}`]),
@@ -3095,7 +3106,9 @@ async function handleScan(req, res) {
     HTF_AGAINST_PAPER = ha.trim().toLowerCase() === 'none' ? [] : ha.toUpperCase().split(/[\s,]+/).filter(x => x === 'LONG' || x === 'SHORT'); }
   NO_SMA_LONG = q.smalong !== undefined ? q.smalong === '0' : NO_SMA_LONG_IVS.includes(interval);
   { const ivs = (k) => String(process.env[k] || '').split(',').map(x => x.trim()).includes(interval);
-    PULL_SHORT = q.spull !== undefined ? q.spull === '1' : ivs('PULL_SHORT_IVS'); SHORT_TP1_ALL = q.stp1 !== undefined ? q.stp1 === '1' : process.env.SHORT_TP1_IVS !== undefined ? ivs('SHORT_TP1_IVS') : true; // Dec 22 (owner): ON by default on every timeframe (trade log 15m: all-at-TP1 +0.131R vs thirds +0.080R, 136 shorts). &stp1=0 or env SHORT_TP1_IVS= (empty) off
+    PULL_SHORT = q.spull !== undefined ? q.spull === '1' : ivs('PULL_SHORT_IVS'); SHORT_TP1_PCT = q.stp1pct !== undefined ? +q.stp1pct : q.stp1 !== undefined ? (q.stp1 === '1' ? 100 : 0) : process.env.SHORT_TP1_PCT !== undefined ? +process.env.SHORT_TP1_PCT : 60;
+    if (!(SHORT_TP1_PCT >= 0 && SHORT_TP1_PCT <= 100)) SHORT_TP1_PCT = 60;
+    SHORT_TP1_ALL = SHORT_TP1_PCT >= 100; // Dec 22 (owner): default 60% at TP1, rest to TP3 (was all out at TP1 earlier the same day)
     LDROP = q.ldrop !== undefined ? q.ldrop === '1' : ivs('LDROP_IVS'); LSMAFLAT = q.lsmaflat !== undefined ? q.lsmaflat === '1' : ivs('LSMAFLAT_IVS'); }
   TIME_STOP_BARS = q.timestop !== undefined ? +q.timestop : DEFAULTS.TIME_STOP_BARS;
   TIME_STOP_GRACE_R = q.tsgrace !== undefined ? +q.tsgrace : DEFAULTS.TIME_STOP_GRACE_R;
@@ -3644,7 +3657,7 @@ async function handleScan(req, res) {
       claimed.push(x);
       // Dec 14: the alert's own levels, kept per coin, so a trade you open BY HAND on this coin is taken over with these exact TP1/TP2/TP3 and stop (lib/stopmove.js adoptManual)
       try { await redis([['HSET', 'lastsig', x.sym, JSON.stringify({ side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, iv: interval, t: x.closeTime, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' })]]); } catch (e) {}
-      if (interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ sigC: x.closeTime, sm: SM_SIDE[x.side], tsb: TS_SIDE[x.side], sym: x.sym, iv: interval, side: x.side, entry: x.entry, stop: x.stop, sizeR: x.sizeR || 0, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, htf: useHtf, stake: x.rl ? x.rl.stake : 0, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' }); // automatic entries (lib/autotrade.js)
+      if (interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ sigC: x.closeTime, sm: SM_SIDE[x.side], tsb: TS_SIDE[x.side], sym: x.sym, iv: interval, side: x.side, entry: x.entry, stop: x.stop, sizeR: x.sizeR || 0, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, w1: x.w1 || 0, htf: useHtf, stake: x.rl ? x.rl.stake : 0, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' }); // automatic entries (lib/autotrade.js)
     }
     if (autoQueue.length && HAS_REDIS && q.autotrade !== '0') {
       bgRun('autoTrade', () => runAutoTrade(redis, loadKey, autoQueue));
