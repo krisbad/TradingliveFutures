@@ -15,6 +15,7 @@
 //               --ml portfolio  the live cap (2 per side) against other limits on open trades (scripts/portfolio.js)
 //               --ml report   performance report at 5% and 3% risk with the live limits, and what the next 80 days could look like (scripts/report.js)
 //               --ml gate     volume gate 0.3x against 0.8x, and the 1.5x stake on double-bottom longs (scripts/gate.js)
+//               --ml regime   both sides by BTC's 7-day trend, and 4 rules on it (all three data sets: scripts/regime.sh)
 //               --ml near50   skip longs less than 1.5 ATR above SMA50 (scripts/near50.js; all three data sets: scripts/near50.sh)
 //               --ml longs    where the longs lose: entries, endings, other exits (scripts/longs.js)
 //               --ml split    volume gate 0.5x on both sides against shorts 0.3x + longs 0.8x (scripts/split.js)
@@ -301,6 +302,13 @@ async function tuneSide(data, sd) { // a change is kept only if the side improve
     // 8 coins at a time, so the server's 512 MB is enough next to the live bot; each batch is saved, a stopped run carries on
     const all = data.syms, batched = async (q, name) => { let out = []; for (let i = 0; i < all.length; i += 8) { data.syms = all.slice(i, i + 8); const r = (await run(data, q, {}, true)).trades;
       for (const t of r) if (t.t >= data.testStart) out.push({ t: t.t, e: t.e, side: t.side, sym: t.sym, kind: t.kind, r: t.r, f: t.f, pat: (t.pat || []).includes('crt1h') ? ['crt1h'] : [], db: (t.pat || []).includes('double') ? 1 : 0, ...(args.ml === 'longs' ? { tp: t.tp, st: t.st } : {}) }); if (global.gc) global.gc(); console.log(`${name}: ${Math.min(i + 8, all.length)}/${all.length} coins, ${out.length} trades`); } data.syms = all; return out; };
+    if (args.ml === 'regime') { // both sides by BTC's 7-day trend, see scripts/regime.js. Same replay as near50 'no skip', so its saved runs are reused.
+      const G = require('./regime.js'), list = await batched({ vol: '1', volx: '0.5', lnear50: '0' }, '1/1 live rules'), btc = data.k['BTCUSDT:1h'];
+      for (const k of Object.keys(data.k)) if (!k.endsWith(':' + IV)) delete data.k[k];
+      const pn = require('./alphas.js').panel(data.k, ['BTCUSDT', ...data.syms], IV, IV_MS); data.k = {}; if (global.gc) global.gc();
+      const day = x => new Date(x).toISOString().slice(0, 10), R = G.report(list, pn, btc, data.syms, data.testStart, data.end, `${args.title || 'MARKET MOOD'}: ${day(data.testStart)} to ${day(data.end)}`);
+      if (args.json) fs.writeFileSync(args.json, JSON.stringify(R.out)); console.log('\n' + R.lines.join('\n')); process.exit(0);
+    }
     if (args.ml === 'near50') { // skip longs close above SMA50, see scripts/near50.js
       const G = require('./near50.js'), sets = {};
       for (const [i, x] of G.LEVELS.entries()) sets[x] = await batched({ vol: '1', volx: '0.5', lnear50: x }, `${i + 1}/${G.LEVELS.length} ${x === '0' ? 'no skip' : 'skip under ' + x + ' ATR'}`);
