@@ -2849,9 +2849,9 @@ function reportCaption(rep, dateLabel) {
 // Dec 18 (owner: "one window, not a new browser tab every time"): buttons open the chart as a Telegram Mini App (web_app) inside Telegram,
 // which reuses one window. Private chats only; falls back to normal links in a group chat, if Telegram refuses, or with env TG_WEBAPP=0.
 const btn = (text, url, web) => web ? { text, web_app: { url } } : { text, url };
-const keyboard = (url, take, web) => ({ inline_keyboard: [[btn('📈 Open on chart', url, web), ...(take ? [btn('⚡ Take trade', url + '&take=1', web)] : [])]] });
+const keyboard = (url, take, web) => ({ inline_keyboard: [[btn('📈 Open on chart', url, web)]] });
 const toMd = (s) => s.replace(/<a href="(.*?)">(.*?)<\/a>/g, (m, u, t) => `[${t}](${u.replace(/&amp;/g, '&')})`).replace(/<b>(.*?)<\/b>/g, '**$1**').replace(/<[^>]+>/g, '');
-async function deliver(caption, png, replyTo, linkUrl, take) { // take: add the ⚡ Take trade button (opens the confirm screen on the chart)
+async function deliver(caption, png, replyTo, linkUrl, take) { // Dec 23: the ⚡ Take trade button is gone (owner), take is unused
   const out = [];
   let msgId = null, tgOk = true;
   const { TG_TOKEN, TG_CHAT_ID, DISCORD_WEBHOOK } = process.env;
@@ -3215,7 +3215,7 @@ async function handleScan(req, res) {
   SW_BARS = Math.round(qn('swbars', 8, 2, 50)); SW_BUF_ATR = qn('swbuf', 0.3, 0, 3); SW_PAD_ATR = qn('swpad', 0.5, 0, 3); RC_BARS = Math.round(qn('rcbars', 4, 1, 20)); RC_BUF_ATR = qn('rcbuf', 0.2, 0, 3); WT_BARS = Math.round(qn('wtbars', 8, 2, 40)); WT_BUF_ATR = qn('wtbuf', 0.2, 0, 3); HUNT_BUF_ATR = qn('huntbuf', 0.1, 0, 2); HUNT_STOP_ATR = qn('huntstop', 0.7, 0.1, 3);
   STOP_MOVE = q.stopmove !== undefined && [0, 1, 2].includes(+q.stopmove) ? +q.stopmove : DEFAULTS.STOP_MOVE;
   { const n = (k, ok) => q[k] !== undefined && q[k] !== '' && ok(+q[k]) ? +q[k] : null, sm = (v) => [0, 1, 2].includes(v), ts = (v) => Number.isInteger(v) && v >= 0 && v <= 500;
-    SM_SIDE = { LONG: n('lstopmove', sm), SHORT: n('sstopmove', sm) }; TS_SIDE = { LONG: n('ltimestop', ts) ?? (interval === '15m' ? 0 : null), SHORT: n('stimestop', ts) }; } // Dec 23 (owner): 15m longs have no time stop (LONGS EXIT: +152.6R against +88.9R, could be luck). &ltimestop=12 = 3 h again
+    SM_SIDE = { LONG: n('lstopmove', sm), SHORT: n('sstopmove', sm) }; TS_SIDE = { LONG: interval === '15m' ? (+process.env.LONG_TIME_STOP > 0 ? Math.round(+process.env.LONG_TIME_STOP) : n('ltimestop', ts) === 12 ? 0 : n('ltimestop', ts) ?? 0) : n('ltimestop', ts), SHORT: n('stimestop', ts) }; } // Dec 23 (owner): 15m longs have no time stop (LONGS EXIT: +152.6R against +88.9R, could be luck). The old ltimestop=12 still in the 15m link counts as 0. Env LONG_TIME_STOP=12 = 3 h again
   COOLDOWN_H = q.cooldown !== undefined && +q.cooldown >= 0 ? +q.cooldown : DEFAULTS.COOLDOWN_H;
   RALLY_SHORT = q.rally !== undefined ? q.rally !== '0' : process.env.RALLY_SHORT !== '0'; // Dec 22 (owner): back ON the same day it was switched off (80-day backtest: shorts +109.6R with it, +98.6R without). &rally=0 / env RALLY_SHORT=0 off
   PULL_LONG = q.pull !== undefined ? q.pull !== '0' : PULL_LONG_IVS.includes(interval);
@@ -3721,7 +3721,7 @@ async function handleScan(req, res) {
     const rep = buildReport(posted, interval);
     const dateLabel = new Date(now - 3600000).toISOString().slice(0, 10);
     if (!dry && posted.length) {
-      let riskLine = ''; if (interval === '15m') { try { riskLine = '\n\n🧪 ' + (await require('../lib/riskpaper.js').load(redis)).text; } catch (e) {} } // 3% live against 1% paper
+      let riskLine = ''; if (interval === '15m') { try { riskLine = '\n\n🧪 ' + (await require('../lib/riskpaper.js').load(redis)).text; } catch (e) {} } // 2.5% live against 1% paper
       const cap = reportCaption(rep, dateLabel) + learnLine(learning, modelObj); if ((cap + riskLine).replace(/<[^>]+>/g, '').length > 1000) riskLine = ''; // Telegram's photo caption limit
       const d = await deliver(cap + riskLine, await renderPng(reportCard(rep, dateLabel)));
       return res.status(200).json({ report: 'sent', via: d.via, total: rep.total, wins: rep.wins, breakeven: rep.be, losses: rep.losses, avgR: rep.avgR, open: rep.open, totalR: rep.totalR, imageError: lastImageError });
@@ -3758,7 +3758,7 @@ async function handleScan(req, res) {
     for (const x of claimed) {
       const r = byRes.get(x.sym);
       const { tree, caption } = entryCard(x, r.ohlc, r.n, interval, useTrend);
-      const d = await deliver(caption, await renderPng(tree), undefined, terminalLink(x, interval), true);
+      const d = await deliver(caption, await renderPng(tree), undefined, terminalLink(x, interval));
       if (HAS_REDIS) { const key = eKey(x.sym, interval, x.closeTime); try { await redis([d.ok ? ['SET', key, String(d.msgId || '1'), 'EX', TTL] : ['DEL', key]]); } catch (e) {} }
       if (HAS_REDIS && d.ok) { try { await journalEntry(x, interval); } catch (e) {} } // auto journal
       sent.push({ sym: x.sym, type: 'entry', via: d.via });
