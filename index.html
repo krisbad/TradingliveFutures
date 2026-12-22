@@ -6494,7 +6494,7 @@ function formatPrice(p) {
       var on = (f.on || []).map(function (n) { return n === 'evGate' && f.ev != null ? 'evGate ' + (f.ev >= 0 ? '+' : '') + f.ev + 'R' : n; });
       if (f.by === 'unsupervised') on.push('taken by unsupervised');
       if (f.cm) on.push('cluster ' + f.cm.g + ' ' + f.cm.v + (f.cm.live ? '' : ' (paper)'));
-      if (f.stake && f.stake !== 1) on.push('stake ' + f.stake + 'x');
+      if (f.stake && f.stake !== 1) on.push('stake ' + f.stake + 'x'); if (f.lh) on.push('long at ' + f.lh + 'x stake');
       on.push(f.stop + ' stop'); if (f.lock) on.push('lock ' + f.lock + 'R');
       return on.join(' · ');
     }

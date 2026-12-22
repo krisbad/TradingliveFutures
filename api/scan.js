@@ -1210,6 +1210,9 @@ function near50Report(recs, moodAt) { // recs = trade log records of 15m
 // LIVE since Dec 22 23:55 Nairobi (owner: yes, after COMBO: 320 days +88.9R against +17.9R, better in all 4 stretches, beats 98% of random picks): 15m AUTO-TRADES
 // skip coins under $30M. Alerts, results and the trade log still include them. They get only the slots the big coins leave (capVol), so they never block a
 // traded coin. &vol30=0 / env VOL30_LIVE=0 = trade them again.
+// 15m LONGS AT HALF STAKE (Dec 22, owner): auto-trade risks half on them. RISK test: same total (+87R against +89R), worst fall at 1% risk 25% instead of 38%.
+// Comes on top of the reinforced and double-bottom stake. &lstake=1 / env LONG_STAKE=1 = full stake again.
+let LONG_STAKE = 1; const lhFor = (x) => x.side === 'LONG' && LONG_STAKE < 1 ? LONG_STAKE : 1, stakeOf = (x) => (x.rl ? x.rl.stake : 1) * (x.lh || 1);
 const VOL30 = 3e7, VOL30_SINCE = Date.UTC(2026, 11, 22, 19, 0), VOL30_FROM = Date.UTC(2026, 11, 22, 20, 55); let VOL30_LIVE = false;
 const noAuto = (t) => VOL30_LIVE && !!t.lowVol && t.closeTime >= VOL30_FROM; // earlier small-coin trades were really traded, so they still count
 function capVol(alerts, openT, weightOf, cap, maxN) {
@@ -2588,8 +2591,8 @@ function entryCard(x, ohlc, n, interval, useTrend, opts = {}) { // opts.htf === 
   const lev = CARD_LEV, liqDist = 100 / lev - MMR_PCT;                       // % move to liquidation (isolated margin, approx.)
   const liq = x.side === 'LONG' ? x.entry * (1 - liqDist / 100) : x.entry * (1 + liqDist / 100);
   const liqFirst = stopPct >= liqDist;
-  const K = x.sizeR > 0 && x.sizeR < x.risk ? x.risk / x.sizeR : 1, RU = CARD_USD * K * (x.rl ? x.rl.stake : 1); // swing stop wider than the ATR stop: same size, bigger $ at stop and at each TP
-  const marginUsd = CARD_USD * (x.rl ? x.rl.stake : 1) / (stopPct / K / 100) / lev;                       // margin needed so a stop costs CARD_USD dollars                                       // stop beyond liquidation at this leverage
+  const K = x.sizeR > 0 && x.sizeR < x.risk ? x.risk / x.sizeR : 1, RU = CARD_USD * K * stakeOf(x); // swing stop wider than the ATR stop: same size, bigger $ at stop and at each TP
+  const marginUsd = CARD_USD * stakeOf(x) / (stopPct / K / 100) / lev;                       // margin needed so a stop costs CARD_USD dollars                                       // stop beyond liquidation at this leverage
   const tree = cardTree({
     sym: x.sym, side: x.side, tag: `${x.side} • ${interval.toUpperCase()} • ${x.kind === 'DI' ? 'DI CROSS + ADX' : x.kind === 'RETEST' ? 'BREAK + RETEST' : x.kind === 'PULL' ? 'SMA20 PULLBACK' : 'SMA20 CROSS'}${useTrend ? ' + SMA50' : ''}${opts.htf === false ? '' : ' + HTF'}`,
     rows: levelRows(x, null, RU), ohlc, from: Math.max(0, n - 48), to: n, levels: levelLines(x), mark: x.idx, bg: true, classic: true,
@@ -2620,6 +2623,7 @@ function entryCard(x, ohlc, n, interval, useTrend, opts = {}) { // opts.htf === 
     `24H vol $${fmtVol(x.vol || 0)}${modelLine(x.model)}`,
     ...(x.cm ? [`🧩 <b>Unsupervised model${CM_LIVE && x.side === 'LONG' ? '' : ' (paper)'}:</b> group ${x.cm.group} · <b>${x.cm.verdict}</b>` + (x.cm.n ? ` (${sgn(x.cm.avgR)}R/trade over ${x.cm.n} past trades)` : '')] : []),
     ...(x.rl ? [`🧠 <b>Reinforced model:</b> ${x.rl.arm} · stake <b>${x.rl.stake}x</b>` + (x.rl.db ? ' (raised: double bottom)' : '' ) + (x.rl.trades >= 20 ? ` (recent ${sgn(x.rl.recentAvgR)}R/trade over ${x.rl.trades} trades)` : ' (under 20 trades: 1x)')] : []),
+    ...(x.lh ? [`⚖️ <b>Long at ${x.lh === 0.5 ? 'half' : x.lh + 'x'} stake</b>`] : []),
     '',
     `<b>Setup:</b> ${trigger}${useTrend ? ' · SMA50 trend ✓' : ''}`,
     ...(patternLine(x) ? [patternLine(x)] : []),
@@ -2668,7 +2672,7 @@ function journalFilters(x, iv) {
   if (x.crtAg) on.push('4h CRT sweep against (paper, let through)');
   let lock = null; try { const c = require('../lib/smalllock.js').CFG(); if (c.on && c.sides.includes(x.side) && c.ivs.includes(iv)) lock = c.lockR; } catch (e) {}
   return { on, ev: x.evBar ?? null, by: x.src === 'UNSUPERVISED' ? 'unsupervised' : 'supervised',
-    cm: x.cm ? { g: x.cm.group, v: x.cm.verdict, live: !!(L && CM_LIVE) } : null, stake: x.rl ? x.rl.stake : 1,
+    cm: x.cm ? { g: x.cm.group, v: x.cm.verdict, live: !!(L && CM_LIVE) } : null, stake: x.rl ? x.rl.stake : 1, ...(x.lh ? { lh: x.lh } : {}),
     stop: x.swept ? 'sweep' : x.kind === 'PULL' ? 'pullback' : x.pstop ? (x.pwide ? 'pattern (widened)' : 'pattern') : x.sizeR > 0 && x.sizeR < x.risk ? 'swing' : 'atr',
     lock, pat: pat.slice(0, 6) };
 }
@@ -3211,7 +3215,7 @@ async function handleScan(req, res) {
   SW_BARS = Math.round(qn('swbars', 8, 2, 50)); SW_BUF_ATR = qn('swbuf', 0.3, 0, 3); SW_PAD_ATR = qn('swpad', 0.5, 0, 3); RC_BARS = Math.round(qn('rcbars', 4, 1, 20)); RC_BUF_ATR = qn('rcbuf', 0.2, 0, 3); WT_BARS = Math.round(qn('wtbars', 8, 2, 40)); WT_BUF_ATR = qn('wtbuf', 0.2, 0, 3); HUNT_BUF_ATR = qn('huntbuf', 0.1, 0, 2); HUNT_STOP_ATR = qn('huntstop', 0.7, 0.1, 3);
   STOP_MOVE = q.stopmove !== undefined && [0, 1, 2].includes(+q.stopmove) ? +q.stopmove : DEFAULTS.STOP_MOVE;
   { const n = (k, ok) => q[k] !== undefined && q[k] !== '' && ok(+q[k]) ? +q[k] : null, sm = (v) => [0, 1, 2].includes(v), ts = (v) => Number.isInteger(v) && v >= 0 && v <= 500;
-    SM_SIDE = { LONG: n('lstopmove', sm), SHORT: n('sstopmove', sm) }; TS_SIDE = { LONG: n('ltimestop', ts), SHORT: n('stimestop', ts) }; }
+    SM_SIDE = { LONG: n('lstopmove', sm), SHORT: n('sstopmove', sm) }; TS_SIDE = { LONG: n('ltimestop', ts) ?? (interval === '15m' ? 0 : null), SHORT: n('stimestop', ts) }; } // Dec 23 (owner): 15m longs have no time stop (LONGS EXIT: +152.6R against +88.9R, could be luck). &ltimestop=12 = 3 h again
   COOLDOWN_H = q.cooldown !== undefined && +q.cooldown >= 0 ? +q.cooldown : DEFAULTS.COOLDOWN_H;
   RALLY_SHORT = q.rally !== undefined ? q.rally !== '0' : process.env.RALLY_SHORT !== '0'; // Dec 22 (owner): back ON the same day it was switched off (80-day backtest: shorts +109.6R with it, +98.6R without). &rally=0 / env RALLY_SHORT=0 off
   PULL_LONG = q.pull !== undefined ? q.pull !== '0' : PULL_LONG_IVS.includes(interval);
@@ -3251,6 +3255,7 @@ async function handleScan(req, res) {
   FORMING_STOP = q.formstop !== '0';
   FORMING_TP = q.formtp !== '0';
   MAX_SAME_SIDE = q.maxside !== undefined && +q.maxside >= 0 ? Math.round(+q.maxside) : DEFAULTS.MAX_SAME_SIDE;
+  LONG_STAKE = interval === '15m' ? +(q.lstake !== undefined ? q.lstake : process.env.LONG_STAKE !== undefined ? process.env.LONG_STAKE : 0.5) : 1; if (!(LONG_STAKE >= 0.1 && LONG_STAKE <= 1)) LONG_STAKE = 1;
   VOL30_LIVE = interval === '15m' && q.vol30 !== '0' && process.env.VOL30_LIVE !== '0';
   WEIGHT_CAP = q.weightcap !== undefined && +q.weightcap >= 0 ? +q.weightcap : process.env.WEIGHT_CAP !== undefined && +process.env.WEIGHT_CAP >= 0 ? (interval === '15m' ? +process.env.WEIGHT_CAP : 0) : interval === '15m' ? 4.8 : 0; // 30m and 1h keep 2 per side
   FEE_PCT = q.fee !== undefined ? +q.fee : DEF_FEE;
@@ -3716,7 +3721,7 @@ async function handleScan(req, res) {
     const rep = buildReport(posted, interval);
     const dateLabel = new Date(now - 3600000).toISOString().slice(0, 10);
     if (!dry && posted.length) {
-      let riskLine = ''; if (interval === '15m') { try { riskLine = '\n\n🧪 ' + (await require('../lib/riskpaper.js').load(redis)).text; } catch (e) {} } // 5% live against 3% paper
+      let riskLine = ''; if (interval === '15m') { try { riskLine = '\n\n🧪 ' + (await require('../lib/riskpaper.js').load(redis)).text; } catch (e) {} } // 3% live against 1% paper
       const cap = reportCaption(rep, dateLabel) + learnLine(learning, modelObj); if ((cap + riskLine).replace(/<[^>]+>/g, '').length > 1000) riskLine = ''; // Telegram's photo caption limit
       const d = await deliver(cap + riskLine, await renderPng(reportCard(rep, dateLabel)));
       return res.status(200).json({ report: 'sent', via: d.via, total: rep.total, wins: rep.wins, breakeven: rep.be, losses: rep.losses, avgR: rep.avgR, open: rep.open, totalR: rep.totalR, imageError: lastImageError });
@@ -3727,7 +3732,7 @@ async function handleScan(req, res) {
   // ---------- send ----------
   const sent = [], autoQueue = [];
   if (BANDIT_LIVE && logReports && logReports.bandit) for (const x of alerts) x.rl = banditStake(logReports.bandit, x);
-  for (const x of alerts) { const r = dbStake(x); if (r) x.rl = r; }
+  for (const x of alerts) { const r = dbStake(x); if (r) x.rl = r; const lh = lhFor(x); if (lh < 1) x.lh = lh; }
   let autoTrade = null;
   if (!dry) {
     // Dec 14 (owner: XMRUSDT long alerted at 344.16 but filled ~345.16): ORDER FIRST, ALERT SECOND. Each setup is claimed in Redis
@@ -3744,7 +3749,7 @@ async function handleScan(req, res) {
       claimed.push(x);
       // Dec 14: the alert's own levels, kept per coin, so a trade you open BY HAND on this coin is taken over with these exact TP1/TP2/TP3 and stop (lib/stopmove.js adoptManual)
       try { await redis([['HSET', 'lastsig', x.sym, JSON.stringify({ side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, iv: interval, t: x.closeTime, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' })]]); } catch (e) {}
-      if (interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ ...(noAuto(x) ? { low: x.dv } : {}), sigC: x.closeTime, sm: SM_SIDE[x.side], tsb: TS_SIDE[x.side], sym: x.sym, iv: interval, side: x.side, entry: x.entry, stop: x.stop, sizeR: x.sizeR || 0, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, w1: x.w1 || 0, htf: useHtf, stake: x.rl ? x.rl.stake : 0, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' }); // automatic entries (lib/autotrade.js)
+      if (interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ ...(noAuto(x) ? { low: x.dv } : {}), ...(x.lh ? { lh: x.lh } : {}), sigC: x.closeTime, sm: SM_SIDE[x.side], tsb: TS_SIDE[x.side], sym: x.sym, iv: interval, side: x.side, entry: x.entry, stop: x.stop, sizeR: x.sizeR || 0, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, w1: x.w1 || 0, htf: useHtf, stake: x.rl ? x.rl.stake : 0, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' }); // automatic entries (lib/autotrade.js)
     }
     if (autoQueue.length && HAS_REDIS && q.autotrade !== '0') {
       bgRun('autoTrade', () => runAutoTrade(redis, loadKey, autoQueue));

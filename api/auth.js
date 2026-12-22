@@ -306,7 +306,7 @@ module.exports = async function handler(req, res) {
     if (action === 'journal') { // Dec 16: every posted bot trade with its result, written by api/scan.js (hash 'jr', order in 'jrz')
       const ks = (await redis([['ZREVRANGE', 'jrz', '0', '199']]))[0] || [];
       const vals = ks.length ? (await redis([['HMGET', 'jr', ...ks]]))[0] || [] : [];
-      let riskTest = null; try { riskTest = await require('../lib/riskpaper.js').load(redis); } catch (e) {} // 5% live against 3% paper
+      let riskTest = null; try { riskTest = await require('../lib/riskpaper.js').load(redis); } catch (e) {} // 3% live against 1% paper
       return res.status(200).json({ ok: true, riskTest, trades: vals.map(v => { try { return JSON.parse(v); } catch (e) { return null; } }).filter(Boolean) });
     }
     // Telegram price alerts (lib/pricealerts.js): kept on the server, checked every minute
