@@ -1660,6 +1660,7 @@
 
         <div class="card" id="bjCard">
           <div class="card-title"><span>Bot trades (auto)</span><span id="bjStats" style="font-size:9px;color:var(--text-dim);">loading…</span></div>
+          <div id="bjRisk" hidden style="font-size:10px;line-height:1.45;color:var(--text-muted);margin:2px 0 8px;"></div>
           <div style="display:flex;gap:5px;">
             <select id="bjIv" style="flex:1;height:28px;"><option value="">All timeframes</option><option value="15m">15m</option><option value="30m">30m</option><option value="1h">1h</option></select>
             <button id="bjRefresh" class="btn" style="height:28px;">↻</button>
@@ -6515,7 +6516,7 @@ function formatPrice(p) {
     function load(force) {
       if (busy || !window.tlfApi || (!force && !shown())) return;
       busy = true;
-      window.tlfApi({ action: 'journal' }).then(function (j) { busy = false; if (j && j.ok) { BJ = j.trades || []; render(); } else $b('bjStats').textContent = 'could not load'; }, function () { busy = false; $b('bjStats').textContent = 'could not load'; });
+      window.tlfApi({ action: 'journal' }).then(function (j) { busy = false; if (j && j.ok) { BJ = j.trades || []; render(); var rt = $b('bjRisk'); if (rt) { rt.hidden = !(j.riskTest && j.riskTest.text); rt.textContent = rt.hidden ? '' : '🧪 ' + j.riskTest.text; } } else $b('bjStats').textContent = 'could not load'; }, function () { busy = false; $b('bjStats').textContent = 'could not load'; });
     }
     function init() {
       if (!$b('bjList')) return;

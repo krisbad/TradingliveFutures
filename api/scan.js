@@ -3646,7 +3646,9 @@ async function handleScan(req, res) {
     const rep = buildReport(posted, interval);
     const dateLabel = new Date(now - 3600000).toISOString().slice(0, 10);
     if (!dry && posted.length) {
-      const d = await deliver(reportCaption(rep, dateLabel) + learnLine(learning, modelObj), await renderPng(reportCard(rep, dateLabel)));
+      let riskLine = ''; if (interval === '15m') { try { riskLine = '\n\n🧪 ' + (await require('../lib/riskpaper.js').load(redis)).text; } catch (e) {} } // 5% live against 3% paper
+      const cap = reportCaption(rep, dateLabel) + learnLine(learning, modelObj); if ((cap + riskLine).replace(/<[^>]+>/g, '').length > 1000) riskLine = ''; // Telegram's photo caption limit
+      const d = await deliver(cap + riskLine, await renderPng(reportCard(rep, dateLabel)));
       return res.status(200).json({ report: 'sent', via: d.via, total: rep.total, wins: rep.wins, breakeven: rep.be, losses: rep.losses, avgR: rep.avgR, open: rep.open, totalR: rep.totalR, imageError: lastImageError });
     }
     return res.status(200).json({ report: dry ? 'dry run (not sent)' : 'nothing posted in window', total: rep.total, wins: rep.wins, breakeven: rep.be, losses: rep.losses, avgR: rep.avgR, open: rep.open, totalR: rep.totalR, tp3: rep.tp3.map(t => t.sym), tp2: rep.tp2.map(t => t.sym), tp1: rep.tp1.map(t => t.sym), sl: rep.sl.map(t => t.sym) });

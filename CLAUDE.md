@@ -104,6 +104,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
   - `scripts/real.js`.
   - Midday sweep short (paper only).
   - Auto-trade risk can be a % of the balance: `aut:cfg:<email>` holds `riskPct` (or the old `riskUsd`), set in the app under Positions > Bot by tapping the $ to switch to %. Owner chose **5%** (was $1 on a small account). The reinforced stake (0.5-1.5x) still multiplies it, and a wider swing stop can lose more than the set risk (size comes from the ATR stop). Telegram cards still show $ for a $1 risk.
+  - `lib/riskpaper.js`: PAPER, 3% risk per trade against the live 5% on the same posted 15m alerts since Dec 22 14:00 UTC (growth and worst fall in %, from the journal). Shown on the app's journal page and in the 15m daily report. Changes nothing live.
   - `lib/tg.js`: Telegram sends that can't connect are tried again after 1 s and 3 s (scan cards, auto-trade and stop-mover messages). Only connection failures, so no duplicates. If all 3 fail, `deliver` returns ok=false and the scan carries on.
   - 15m longs after a 4h CRT sweep against them: paper tag + log only (`crtAgainstLong` in the scan JSON, Redis `crtag:15m`). Backtest 311 trades, -40.3R, not beyond luck.
 
