@@ -6,6 +6,7 @@
 // One side:     --side LONG or --side SHORT; for shorts:  (tunes for longs; a change must help both halves of the tune days, and keep 30%+ of the trades)
 // Options:      --interval 15m|30m|1h   --days 80   --top 50   --tune 0 (only base vs live)   --refresh 1 (download candles again)
 //               --exits 1   normal exits vs all-at-TP1 vs TP1 + re-enter, CRT stop move on vs off (2 full runs)
+//               --ml funding  the same models with funding rate + premium added (downloads them once)
 //               --ml 1      test two models (nearest neighbours, boosted trees with transfer learning), see scripts/ml.js
 //               --try "sretest=1&di=1|stopatr=1.5"  test these exact sets (| between sets) against live, no tuning (fast)
 // Candles are cached in bt-cache/ (a second run downloads nothing). Full results go to bt-out/<interval>-<time>.json.
@@ -80,6 +81,24 @@ async function loadData() {
   return data;
 }
 
+// ---- Dec 22: funding rate + premium index (idea from the crypto case study in stefan-jansen/machine-learning-for-trading, MIT). Own cache file.
+async function loadFunding(data) {
+  const file = path.join(CACHE, `${IV}-${DAYS}d-top${TOP}-funding.json`);
+  if (fs.existsSync(file)) { const o = JSON.parse(fs.readFileSync(file, 'utf8')); if (o.end === data.end) { console.log('funding from cache'); return o.k; } }
+  const from = data.testStart - 21 * 86400e3, k = {}, bad = [];
+  for (const [n, s] of data.syms.entries()) {
+    process.stdout.write(`\rfunding ${n + 1}/${data.syms.length} ${s}        `);
+    const f = [], p = [];
+    try {
+      for (let t = from; t < data.end;) { const r = await getJ(`${BASE}/fapi/v1/fundingRate?symbol=${s}&startTime=${t}&endTime=${data.end - 1}&limit=1000`); await sleep(700); r.forEach(x => f.push([+x.fundingTime, +x.fundingRate])); if (r.length < 1000) break; t = +r[r.length - 1].fundingTime + 1; }
+      for (let t = from; t < data.end;) { const r = await getJ(`${BASE}/fapi/v1/premiumIndexKlines?symbol=${s}&interval=1h&startTime=${t}&endTime=${data.end - 1}&limit=1500`); await sleep(400); r.forEach(x => p.push([+x[0] + 3600e3, +x[4]])); if (r.length < 1500) break; t = +r[r.length - 1][0] + 3600e3; } // [close time, close]
+      k[s] = { f, p };
+    } catch (e) { bad.push(s + ' ' + e.message); }
+  }
+  console.log('\nfunding loaded for ' + Object.keys(k).length + '/' + data.syms.length + ' coins' + (bad.length ? '; missing: ' + bad.join(', ').slice(0, 300) : ''));
+  if (!bad.length) fs.writeFileSync(file, JSON.stringify({ end: data.end, k }));
+  return k;
+}
 // ---- serve the history to scan.js in place of Binance (klines + 24h tickers); anything else goes out as normal
 function patchFetch(data) {
   global.fetch = async (url, opts) => {
@@ -265,7 +284,9 @@ async function tuneSide(data, sd) { // a change is kept only if the side improve
       for (const t of r) if (t.t >= data.testStart) out.push({ t: t.t, e: t.e, side: t.side, sym: t.sym, kind: t.kind, r: t.r, f: t.f, pat: (t.pat || []).includes('crt1h') ? ['crt1h'] : [] }); if (global.gc) global.gc(); console.log(`${name}: ${Math.min(i + 8, all.length)}/${all.length} coins, ${out.length} trades`); } data.syms = all; return out; };
     const own = await batched(EX, 'live rules'), wide = await batched(Object.assign({}, WIDE, EX), 'all setups');
     data.k = {}; if (global.gc) global.gc();
-    const rep = require('./ml.js').report(own, wide, data.testStart, data.end);
+    const M = require('./ml.js');
+    if (args.ml === 'funding') { const F = await loadFunding(data), g = M.fundingFeatures(F); for (const l of [own, wide]) l.forEach(t => { t.g = g(t); }); console.log(`trades with funding data: ${own.filter(t => t.g).length}/${own.length} live rules, ${wide.filter(t => t.g).length}/${wide.length} all setups`); }
+    const rep = M.report(own, wide, data.testStart, data.end, args.ml === 'funding');
     console.log('\n======== MODELS (send this) ========\n' + rep.lines.join('\n'));
     process.exit(0);
   }

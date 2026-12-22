@@ -9,7 +9,23 @@
 const FN = ['short', 'stop%', 'atr%', 'volRatio', 'cross', 'trend', 'slope', 'momentum', 'body', 'btcAlign', 'hourSin', 'hourCos', 'adx', 'adxSlope', 'btcRet', 'btcVol', 'retest', 'di', 'crt1h'];
 function row(t) { // t.f = scan.js entryFeatures
   const f = t.f, a = f[10] / 24 * 2 * Math.PI, c = (x, m) => Math.max(-m, Math.min(m, x));
-  return [f[0] ? 0 : 1, f[1], f[2], Math.log(Math.max(0.05, Math.min(20, f[3]))), c(f[4], 5), c(f[5], 8), c(f[6], 4), c(f[7], 10), c(f[8], 4), f[9], Math.sin(a), Math.cos(a), f[11], c(f[12], 15), c(f[13], 5), Math.log(Math.max(0.05, Math.min(20, f[14]))), t.kind === 'RETEST' ? 1 : 0, t.kind === 'DI' ? 1 : 0, (t.pat || []).includes('crt1h') ? 1 : 0];
+  return [f[0] ? 0 : 1, f[1], f[2], Math.log(Math.max(0.05, Math.min(20, f[3]))), c(f[4], 5), c(f[5], 8), c(f[6], 4), c(f[7], 10), c(f[8], 4), f[9], Math.sin(a), Math.cos(a), f[11], c(f[12], 15), c(f[13], 5), Math.log(Math.max(0.05, Math.min(20, f[14]))), t.kind === 'RETEST' ? 1 : 0, t.kind === 'DI' ? 1 : 0, (t.pat || []).includes('crt1h') ? 1 : 0, ...(t.g || [])];
+}
+// Dec 22: funding + premium, seen from the trade's side (+ = in the trade's favour: a short is PAID when funding is positive). Only values already
+// published at the entry candle's close are used. null = this coin has no usable data at that time.
+const GN = ['funding', 'funding3d', 'fundingZ', 'premium', 'premiumZ', 'premiumMove8h', 'marketFunding'];
+FN.push(...GN);
+function fundingFeatures(F) {
+  const last = (a, t) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m][0] <= t) lo = m + 1; else hi = m; } return lo - 1; }; // last item published at or before t
+  const rate8 = (f, i) => { const h = i > 0 ? Math.max(1, Math.min(8, Math.round((f[i][0] - f[i - 1][0]) / 3600e3))) : 8; return f[i][1] * 8 / h; }; // coins settle every 1, 4 or 8 h: put all on 8 h
+  const z = (v, x) => { const m = mean(v), sd = Math.sqrt(mean(v.map(y => (y - m) ** 2))); return sd > 0 ? Math.max(-4, Math.min(4, (x - m) / sd)) : 0; }, c = (x, m) => Math.max(-m, Math.min(m, x));
+  const mk = new Map(), syms = Object.keys(F), market = (t) => { const h = Math.floor(t / 3600e3); if (!mk.has(h)) { const v = []; for (const s of syms) { const i = last(F[s].f, h * 3600e3); if (i > 0) v.push(rate8(F[s].f, i)); } v.sort((a, b) => a - b); mk.set(h, v.length ? v[v.length >> 1] : 0); } return mk.get(h); };
+  return (t) => {
+    const o = F[t.sym]; if (!o) return null; const { f, p } = o, i = last(f, t.t), j = last(p, t.t); if (i < 10 || j < 48 || t.t - f[i][0] > 9 * 3600e3 || t.t - p[j][0] > 3 * 3600e3) return null;
+    const d = t.side === 'LONG' ? -1 : 1, r = rate8(f, i); let sum = 0, a = i; while (a >= 0 && f[a][0] > t.t - 3 * 864e5) sum += f[a--][1];
+    const fh = []; for (let q = i; q >= 0 && f[q][0] > t.t - 14 * 864e5; q--) fh.push(rate8(f, q)); const ph = p.slice(Math.max(0, j - 167), j + 1).map(x => x[1]);
+    return [d * c(r * 1e4, 30), d * c(sum * 1e4, 150), d * z(fh, r), d * c(p[j][1] * 1e4, 60), d * z(ph, p[j][1]), d * c((p[j][1] - p[j - 8][1]) * 1e4, 60), d * c(market(t.t) * 1e4, 15)];
+  };
 }
 const prep = (list) => list.filter(t => Array.isArray(t.f) && t.f.length >= 15 && t.f.every(Number.isFinite) && Number.isFinite(t.r)).map(t => ({ t: t.t, e: t.e || t.t, side: t.side, sym: t.sym, r: t.r, y: Math.max(-1.5, Math.min(2.5, t.r)), x: row(t) }));
 const mean = (a) => a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0;
@@ -57,12 +73,15 @@ function knn(rows) {
 const KS = [15, 25, 50, 100, 200];
 
 function auc(rows, p) { const o = rows.map((r, i) => [p[i], r.r > 0 ? 1 : 0]).sort((a, b) => a[0] - b[0]); let rs = 0, n1 = 0; for (let i = 0; i < o.length;) { let j = i; while (j < o.length && o[j][0] === o[i][0]) j++; const rk = (i + j + 1) / 2; for (; i < j; i++) if (o[i][1]) { rs += rk; n1++; } } const n0 = o.length - n1; return n1 && n0 ? (rs - n1 * (n1 + 1) / 2) / (n1 * n0) : null; }
-function judge(rows, p) { // take = p > 0; edge = avg R taken - avg R skipped, 90% interval by resampling whole DAYS (trades of one day move together)
+// LUCK CORRECTION (Dec 22): every model tried is another chance to win by luck, so the lower end of the range moves out with the number of
+// tries (Bonferroni: 5% shared by TRIES). 3 models without funding + 3 with it = 6. Raise it when more models are tried on these same days.
+let TRIES = 3;
+function judge(rows, p) { // take = p > 0; edge = avg R taken - avg R skipped, range by resampling whole DAYS (trades of one day move together)
   const st = (l) => ({ n: l.length, win: l.length ? Math.round(l.filter(r => r.r > 0).length / l.length * 1000) / 10 : 0, tot: +l.reduce((s, r) => s + r.r, 0).toFixed(1), avg: +mean(l.map(r => r.r)).toFixed(3) });
   const T = rows.filter((_, i) => p[i] > 0), S = rows.filter((_, i) => !(p[i] > 0)), days = {}; rows.forEach((r, i) => { const d = Math.floor(r.t / 864e5); (days[d] = days[d] || []).push([r.r, p[i] > 0]); });
-  const D = Object.values(days), R = rng(7), es = []; for (let b = 0; b < 1000; b++) { let ts = 0, tn = 0, ss = 0, sn = 0; for (let k = 0; k < D.length; k++) for (const [r, t] of D[Math.floor(R() * D.length)]) if (t) { ts += r; tn++; } else { ss += r; sn++; } if (tn && sn) es.push(ts / tn - ss / sn); }
+  const D = Object.values(days), R = rng(7), es = []; for (let b = 0; b < 3000; b++) { let ts = 0, tn = 0, ss = 0, sn = 0; for (let k = 0; k < D.length; k++) for (const [r, t] of D[Math.floor(R() * D.length)]) if (t) { ts += r; tn++; } else { ss += r; sn++; } if (tn && sn) es.push(ts / tn - ss / sn); }
   es.sort((a, b) => a - b); const a = auc(rows, p);
-  return { all: st(rows), take: st(T), skip: st(S), auc: a === null ? null : +a.toFixed(3), lo: es.length > 500 ? +es[Math.floor(es.length * 0.05)].toFixed(2) : null, hi: es.length > 500 ? +es[Math.floor(es.length * 0.95)].toFixed(2) : null };
+  return { all: st(rows), take: st(T), skip: st(S), auc: a === null ? null : +a.toFixed(3), lo: es.length > 1500 ? +es[Math.floor(es.length * 0.05 / TRIES)].toFixed(2) : null, hi: es.length > 1500 ? +es[Math.min(es.length - 1, Math.floor(es.length * (1 - 0.05 / TRIES)))].toFixed(2) : null };
 }
 function fold(own, broad, from, cut, to) {
   const tr = (l) => l.filter(r => r.t >= from && r.e < cut).sort((a, b) => a.t - b.t), O = tr(own), W = tr(broad), test = own.filter(r => r.t >= cut && r.t < to);
@@ -82,10 +101,11 @@ function fold(own, broad, from, cut, to) {
   for (const m of Object.values(out.models)) { m.res = judge(test, m.p); m.side = {}; for (const sd of ['LONG', 'SHORT']) { const ix = test.map((r, i) => r.side === sd ? i : -1).filter(i => i >= 0); if (ix.length) m.side[sd] = judge(ix.map(i => test[i]), ix.map(i => m.p[i])); } }
   return out;
 }
-function report(ownRaw, broadRaw, start, end) {
+function report(ownRaw, broadRaw, start, end, funding) {
+  TRIES = funding ? 6 : 3; if (funding) { ownRaw = ownRaw.filter(t => t.g); broadRaw = broadRaw.filter(t => t.g); }
   const own = prep(ownRaw), broad = prep(broadRaw), th = (end - start) / 3, L = [], pass = {};
   const folds = [fold(own, broad, start, start + th, start + 2 * th), fold(own, broad, start, start + 2 * th, end)];
-  const w = own.filter(r => r.r > 0).length; L.push(`class balance: ${w} wins / ${own.length - w} losses in the live-rule trades, ${broad.length} setups for pre-training`);
+  const w = own.filter(r => r.r > 0).length; L.push(`class balance: ${w} wins / ${own.length - w} losses in the live-rule trades, ${broad.length} setups for pre-training`, `inputs: price, volume, BTC${funding ? ' + FUNDING RATE and PREMIUM' : ''}; range corrected for ${TRIES} models tried`);
   folds.forEach((f, n) => {
     L.push('', `TEST ${n + 1}: ${n ? 'learn on the first 2/3, judged on the LAST 1/3' : 'learn on the first 1/3, judged on the MIDDLE 1/3'}`);
     if (f.few) { L.push('  too few trades: ' + f.few); return; }
@@ -100,4 +120,4 @@ function report(ownRaw, broadRaw, start, end) {
   L.push('', ...Object.entries(nm).map(([k, v]) => { const p = pass[k] || []; return `${v}: ${p.length === 2 && p.every(Boolean) ? 'PASS in both tests -> worth a live paper tag' : p.some(Boolean) ? 'MIXED (passed one test of two) -> not good enough' : 'FAIL -> do not use'}`; }), 'PASS = more total R than taking every trade, AND the whole edge range above 0, in both tests.');
   return { lines: L, folds, pass };
 }
-module.exports = { report, prep, fold, judge, auc, boost, predict, binner, knn, FN };
+module.exports = { fundingFeatures, report, prep, fold, judge, auc, boost, predict, binner, knn, FN };
