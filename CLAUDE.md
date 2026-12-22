@@ -32,6 +32,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
 - Never print or decrypt CRON_SECRET, Redis tokens, TRADE_KEY_SECRET or Binance keys. The owner's email stays private.
 - Live auto-trading is authorized by the owner. Recommend Binance API keys with withdrawals OFF.
 - Don't create PRs unless asked.
+- **Never switch a removed filter back on without telling the owner first** that it was removed and why (owner's rule, Dec 22). Off by the owner's choice on 15m longs: BTC below SMA50 (`btcsma`), flat HTF (`htfflat`), 12-candle drop (`ldrop`), retest longs (`lretest=0`).
 - Every new rule starts as a paper ("shadow") test. Trust it only past ~100 trades in the bucket you're judging (blocked, kept, with or without). Read the R figures as gross or net exactly as each note in the JSON says.
 - From this container, fapi.binance.com is geo-blocked. Use `data-api.binance.vision` (spot) with `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`.
 
@@ -92,6 +93,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
   - `scripts/ml.js` (KNN/boosted trees, funding/premium; backtest only).
   - `scripts/real.js`.
   - Midday sweep short (paper only).
+  - 15m longs after a 4h CRT sweep against them: paper tag + log only (`crtAgainstLong` in the scan JSON, Redis `crtag:15m`). Backtest 311 trades, -40.3R, not beyond luck.
 
 ## Paper-test findings to watch (from the 15m scan JSON, Dec 22)
 - **BTC-warning close:** trade log, gross R, for trades that got the warning.
