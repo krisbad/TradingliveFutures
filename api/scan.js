@@ -3544,7 +3544,7 @@ async function handleScan(req, res) {
   // optimisticAvgR is the old "best target reached = win at that TP" score on the same trades, so you can see how much it overstated.
   const allTrades = ok.flatMap(x => x.trades);
   const closed = allTrades.filter(isFinal);
-  if (process.env.BT_TRADES_FILE) { try { require('fs').writeFileSync(process.env.BT_TRADES_FILE, JSON.stringify(closed.map(t => ({ sym: t.sym, side: t.side, kind: t.kind || 'SMA', t: t.closeTime, r: tradeR(t), pat: t.pat || [] })))); } catch (e) {} } // scripts/backtest.js only
+  if (process.env.BT_TRADES_FILE) { try { require('fs').writeFileSync(process.env.BT_TRADES_FILE, JSON.stringify(closed.map(t => { const r = tradeR(t), x = t.x1, cost = r === null ? 0 : tradeCost(t); return { sym: t.sym, side: t.side, kind: t.kind || 'SMA', t: t.closeTime, r, pat: t.pat || [], x1: x && r !== null ? x.x1 - cost : r, x2: x && r !== null ? (x.x2 === null ? null : x.x2 - cost) : r }; }))); } catch (e) {} } // scripts/backtest.js only
   const scored = scoreList;
   const stats = { candlesPerPair: candles, rMode: rModeName, feePct: FEE_PCT, ...scored(closed), open: allTrades.filter(t => !isFinal(t)).length };
   stats.long = scored(closed.filter(t => t.side === 'LONG'));

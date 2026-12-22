@@ -5,6 +5,7 @@
 // On the VPS:   cd /opt/bot && git pull && nice -n 19 node --max-old-space-size=320 scripts/backtest.js --interval 30m --days 80 --top 50
 // One side:     --side LONG or --side SHORT; for shorts:  (tunes for longs; a change must help both halves of the tune days, and keep 30%+ of the trades)
 // Options:      --interval 15m|30m|1h   --days 80   --top 50   --tune 0 (only base vs live)   --refresh 1 (download candles again)
+//               --exits 1   normal exits vs all-at-TP1 vs TP1 + re-enter, CRT stop move on vs off (2 full runs)
 //               --try "sretest=1&di=1|stopatr=1.5"  test these exact sets (| between sets) against live, no tuning (fast)
 // Candles are cached in bt-cache/ (a second run downloads nothing). Full results go to bt-out/<interval>-<time>.json.
 // Send the SUMMARY block it prints at the end.
@@ -52,7 +53,7 @@ async function history(sym, iv, fromMs, toMs) { // every candle open in [fromMs,
     out.push(...rows); t = rows[rows.length - 1][0] + ms; await sleep(700);
     if (rows.length < 1500) break;
   }
-  return out.map(r => r.slice(0, 12));
+  return out.map(r => [r[0], +r[1], +r[2], +r[3], +r[4], +r[5], r[6]]); // compact: numbers only (memory), expanded when served
 }
 
 async function loadData() {
@@ -85,7 +86,8 @@ function patchFetch(data) {
     if (u && u.hostname === 'fapi.binance.com') {
       if (u.pathname === '/fapi/v1/klines') {
         const rows = data.k[u.searchParams.get('symbol') + ':' + u.searchParams.get('interval')];
-        return rows ? new Response(JSON.stringify(rows), { status: 200, headers: { 'content-type': 'application/json' } }) : new Response('[]', { status: 400 });
+        const full = rows && rows.map(r => typeof r[1] === 'string' ? r : [r[0], String(r[1]), String(r[2]), String(r[3]), String(r[4]), String(r[5]), r[6], '0', 0, '0', '0', '0']);
+        return full ? new Response(JSON.stringify(full), { status: 200, headers: { 'content-type': 'application/json' } }) : new Response('[]', { status: 400 });
       }
       if (u.pathname === '/fapi/v1/ticker/24hr') return new Response(JSON.stringify(data.tick), { status: 200 });
     }
@@ -236,6 +238,19 @@ async function tuneSide(data, sd) { // a change is kept only if the side improve
   patchFetch(data);
   scan = require('../api/scan.js');
   if (SIDE && !args.try) { await tuneSide(data, SIDE); process.exit(0); }
+  if (args.exits) { // --exits 1: normal TP1-3 plan vs close-all-at-TP1 vs close-at-TP1-and-re-enter, with the CRT stop move on and off
+    const cut = data.testStart + (data.end - data.testStart) * 2 / 3;
+    const ex = (list, key) => { const v = list.map(t => t[key]).filter(x => x !== null && x !== undefined && isFinite(x)); const tot = v.reduce((a, b) => a + b, 0); return `${v.length} tr ${tot.toFixed(1)}R (${v.length ? (tot / v.length).toFixed(3) : 0}R/tr)`; };
+    console.log('\n======== EXITS (send this) ========');
+    for (const [name, q] of [['CRT stop move as live now', {}], ['CRT stop move OFF', { crtstop: '0' }]]) {
+      const tr = (await runFresh(data, q, {}, false)).trades.filter(t => t.t >= data.testStart && t.x2 !== null);
+      console.log('\n' + name);
+      for (const sd of ['LONG', 'SHORT']) for (const [pn, pl] of [['tune', tr.filter(t => t.side === sd && t.t < cut)], ['TEST', tr.filter(t => t.side === sd && t.t >= cut)]]) {
+        console.log(`  ${sd} ${pn.padEnd(4)}  normal ${ex(pl, 'r')} | all at TP1 ${ex(pl, 'x1')} | TP1 + re-enter ${ex(pl, 'x2')}`);
+      }
+    }
+    process.exit(0);
+  }
   const rows = [];
   let best = { q: {}, env: {}, name: 'LIVE settings now' };
   let cur = split(data, (await run(data, {}, {}, true)).trades); const live = cur; rows.push(line('LIVE settings now', cur));
