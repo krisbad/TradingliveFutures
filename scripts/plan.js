@@ -31,14 +31,14 @@ function coins(S) {
   const P = (l, i) => thirds(l, era[E[i]][0].start, era[E[i]][0].end).map(sum);
   const G = [['Volume rank that day', t => t.rank <= 20 ? '1-20' : t.rank <= 40 ? '21-40' : t.rank <= 60 ? '41-60' : '61-80'], ['$ volume a day', t => t.v >= 1e8 ? 'a. over 100M' : t.v >= 3e7 ? 'b. 30-100M' : t.v >= 1e7 ? 'c. 10-30M' : 'd. under 10M'], ['Coin speed (ATR of a 15m candle)', t => t.atr < 0.5 ? 'a. under 0.5%' : t.atr < 0.9 ? 'b. 0.5-0.9%' : 'c. over 0.9%']];
   for (const [n, f] of G) { L.push(n); for (const g of [...new Set(T.flat().map(f))].sort()) { const l = T.map(x => x.filter(t => f(t) === g)), p = l.flat(), b = p.length >= 60 ? boot(p, () => true, o => o[1] ? o[0] / o[1] : null, K) : null, few = l.some(x => x.length < 25), bad = l.every(x => sum(x) < 0);
-    const v = few ? 'few' : !full ? '' : bad ? (b && b[1] < 0 ? 'LEAK, beyond luck' : 'loses in both, maybe luck') : l.every(x => sum(x) > 0) ? 'earns in both' : ''; if (/LEAK|loses/.test(v)) leaks.push(`${n}: ${g}`);
+    const v = few ? 'few' : !full ? '' : bad ? (b && b[1] < 0 ? 'LEAK, beyond luck' : 'loses in both, maybe luck') : l.every(x => sum(x) > 0) ? 'earns in both' : ''; if (/LEAK/.test(v)) leaks.push(`${n}: ${g}`);
     L.push(`  ${g}: ${l.map(x => `${x.length} ${x.length ? f2(sum(x) / x.length) : ''}`).join(' | ')}${v ? ' <- ' + v : ''}`); } }
   L.push('', 'WHICH COINS TO TRADE (live limits)'); const rec = T.map(x => record(x, 5));
   const rules = [['all 80 coins', () => true], ['only rank 1-20', t => t.rank <= 20], ['only rank 1-40', t => t.rank <= 40], ['only over $30M a day', t => t.v >= 3e7], ['only over $100M a day', t => t.v >= 1e8], ['skip coins whose last 5 trades lost', (t, i) => rec[i](t)]], base = T.map(x => sim(x, LIVE, wOf)), good = [];
   for (const [n, f] of rules) { const k = T.map((x, i) => sim(x.filter(t => f(t, i)), LIVE, wOf)), d = k.map((x, i) => sum(x) - sum(base[i])), better = k.reduce((s, x, i) => { const a = P(x, i), b = P(base[i], i); return s + a.filter((v, j) => v > b[j]).length; }, 0);
     const v = n === 'all 80 coins' ? '' : !full ? 'sets missing' : d.every(x => x > 0) && better >= 5 ? 'PROMISING in both markets' : d.every(x => x > 0) ? 'more R in both, not steady' : d.every(x => x <= 0) ? 'NO' : 'NOT STEADY'; if (/PROM/.test(v)) good.push(n);
     L.push(`  ${n}: ${k.map(x => `${x.length} tr ${f1(sum(x))}R, fall ${risk(x).drop.toFixed(0)}`).join(' | ')}${v ? ' -> ' + v : ''}`); }
-  L.push('LEAKS: ' + (leaks.join('; ') || 'none loses in both markets'), 'WORTH A CLOSER LOOK: ' + (good.join('; ') || 'none')); return { lines: L, leaks, good };
+  L.push('LEAKS: ' + (leaks.join('; ') || 'none beyond luck'), 'WORTH A CLOSER LOOK: ' + (good.join('; ') || 'none')); return { lines: L, leaks, good };
 }
 module.exports = { pool, rankAll, safer, coins, vol7, record };
 if (require.main === module) { const fs = require('fs'), S = process.argv.slice(3).filter(f => fs.existsSync(f)).map(f => JSON.parse(fs.readFileSync(f, 'utf8'))); if (!S.length) { console.log('no data set finished'); process.exit(1); }
