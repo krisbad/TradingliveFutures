@@ -32,6 +32,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
     - Pause a side after 2 losses in a row: no gain, idea dropped. **Owner chose the BTC weight limit LIVE on Dec 22 (see below).**
   - `report.js` (`--ml report`, Dec 22): the live-rule trades with the live limits (BTC weight 4.8 and 6 per side) at 5% and 3% risk: weeks, losing runs, time under water, and 4,000 random versions of the next 80 days (whole weeks redrawn, also with half the edge). **VPS result Dec 22:** 544 tr +70.4R (longs +9.2, shorts +61.2), 8 of 11 weeks up, 11 losses in a row, worst fall 12.1R. With half the edge: 5% = 98% chance to lose half on the way, 3% = 43%. The bandit stake is not in these numbers.
   - `pairs.js` (`--ml pairs`, Dec 22): pairs trading as a separate strategy, candles only (no replay). Engle-Granger on 27 past days, 10 best pairs traded in the next 13-day block, 4 walk-forward tests, 3 entry levels luck-corrected, random pairs as the benchmark. Checks: 0 false passes in 25 random sets, finds planted pairs, no future data. **VPS result Dec 22: FAIL**, 79 trades, -0.97% each, negative in all 4 tests, no better than random pairs. Dropped. Live would need new code to open and close both legs together.
+  - `gate.js` (`--ml gate`, Dec 22, only on branch `backtest-volume-double`): volume gate and double-bottom stake. **VPS result Dec 22 (15m, 80 days, 40 coins), with the live limits:** 0.8x 454 tr +75.8R (fall 13.6R), 0.5x 577 tr +79.5R (13.8R), 0.3x 642 tr +66.5R (13.2R), off 645 tr +63.0R (15.3R). The differences are small enough to be luck. Every short: 0.8x +128.0R, 0.5x +201.9R, 0.3x +227.3R (0.3x beats 0.8x beyond luck); the longs 0.3x adds lose (261 tr -9.1R). Not tested: shorts 0.3x with longs 0.8x. Double-bottom longs 44 tr +2.0R vs other longs 315 tr -9.0R; the 1.5x stake adds +1.0R, could be luck.
   - `real.js`: real account vs plan, read only.
 
 ## Working rules
@@ -53,7 +54,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
   - Backtest (longs): the old tight stop −0.058R; 2.5 ATR +0.053R.
 - **Long filters:**
   - trend and structure: SMA50, 1h HTF, ADX/DI direction, EMA20/50/200 stack;
-  - volume: code default ≥0.8×, but the live 15m link in the VPS `jobs.txt` sets `volx=0.3` (owner confirmed Dec 22: intended, do not raise it). The volume-spike skip is OFF again since Dec 22 (`VOL_MAX=2` / `&volmax=2` on);
+  - volume: code default ≥0.8×, but the live 15m link in the VPS `jobs.txt` sets it. **Owner chose `volx=0.5` for both sides on Dec 22, 20:31** (was 0.3; he changes `jobs.txt` himself, so check it before assuming). 30m not changed. The volume-spike skip is OFF again since Dec 22 (`VOL_MAX=2` / `&volmax=2` on);
   - 15m only, on since Dec 22: flat 1h trend blocks (`&htfflat=paper` / env `HTF_FLAT_PAPER=LONG` off), no RETEST longs (`lretest` is in the default PAPER_RULES on 15m, so it beats `lretest=1` in the live link; `&lretest=2` forces retests on, env `PAPER_RULES=lbreak,lmm` turns them back on);
   - BTC volatility gate;
   - EV gate: paper by default since Dec 20 (`EV_GATE=1` on).
