@@ -11,6 +11,7 @@
 //               --ml funding  the same models with funding rate + premium added (downloads them once)
 //               --ml alphas   25 published signal formulas one by one, then in the model, with SHAP (scripts/alphas.js)
 //               --ml vol      volatility forecast: skip rules and a wider stop when a wild move is coming (scripts/vol.js)
+//               --ml factor   how hard a coin follows BTC as a number, and 4 skip rules on it (scripts/factor.js)
 //               --ml 1      test two models (nearest neighbours, boosted trees with transfer learning), see scripts/ml.js
 //               --try "sretest=1&di=1|stopatr=1.5"  test these exact sets (| between sets) against live, no tuning (fast)
 // Candles are cached in bt-cache/ (a second run downloads nothing). Full results go to bt-out/<interval>-<time>.json.
@@ -297,6 +298,11 @@ async function tuneSide(data, sd) { // a change is kept only if the side improve
       for (const k of Object.keys(data.k)) if (!k.endsWith(':' + IV)) delete data.k[k];
       const pn = require('./alphas.js').panel(data.k, ['BTCUSDT', ...data.syms], IV, IV_MS); data.k = {}; if (global.gc) global.gc(); console.log('forecasting...');
       console.log('\n======== VOLATILITY (send this) ========\n' + require('./vol.js').report(own, wide, wider, pn, data.testStart, data.end).lines.join('\n')); process.exit(0);
+    }
+    if (args.ml === 'factor') { // no extra replay: uses the saved live-rule trades and all setups
+      for (const k of Object.keys(data.k)) if (!k.endsWith(':' + IV)) delete data.k[k];
+      const pn = require('./alphas.js').panel(data.k, ['BTCUSDT', ...data.syms], IV, IV_MS); data.k = {}; if (global.gc) global.gc();
+      console.log('\n======== BTC FACTOR (send this) ========\n' + require('./factor.js').report(own, wide, pn, data.testStart, data.end).lines.join('\n')); process.exit(0);
     }
     if (args.ml === 'alphas') { // 25 formulas alone, then as model inputs in 4 walk-forward tests, plus SHAP
       for (const k of Object.keys(data.k)) if (!k.endsWith(':' + IV)) delete data.k[k];

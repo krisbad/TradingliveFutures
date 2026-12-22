@@ -45,26 +45,30 @@ const RULES = [
   { name: 'BTC about to be wild (top 20%)', hit: v => v[2] >= 0.8, stop: 1 },
   { name: 'coin about to be dead quiet (bottom 20%)', hit: v => v[0] <= 0.2 },
 ];
-function range(rows, stat) { // rows = [t, value, flag]; range by resampling whole days, widened for all tries
+function range(rows, stat, tries = TRIES) { // rows = [t, value, flag]; range by resampling whole days, widened for all tries
   const D = {}; for (const r of rows) { const d = Math.floor(r[0] / DAY), q = D[d] = D[d] || [0, 0, 0, 0]; if (r[2]) { q[0] += r[1]; q[1]++; } else { q[2] += r[1]; q[3]++; } }
   const L = Object.values(D), tot = l => { const s = [0, 0, 0, 0]; for (const q of l) for (let i = 0; i < 4; i++) s[i] += q[i]; return s; }, R = rng(31), es = []; if (L.length < 10) return null;
   for (let b = 0; b < 4000; b++) { const v = stat(tot(L.map(() => L[Math.floor(R() * L.length)]))); if (Number.isFinite(v)) es.push(v); } if (es.length < 3500) return null;
-  const v = stat(tot(L)), m = mean(es), se = Math.sqrt(mean(es.map(e => (e - m) ** 2)) * L.length / (L.length - 1)), z = tcrit(0.05 / TRIES / 2, Math.min(L.length, L.filter(q => q[1]).length) - 1); return { v, lo: v - z * se, hi: v + z * se };
+  const v = stat(tot(L)), m = mean(es), se = Math.sqrt(mean(es.map(e => (e - m) ** 2)) * L.length / (L.length - 1)), z = tcrit(0.05 / tries / 2, Math.min(L.length, L.filter(q => q[1]).length) - 1); return { v, lo: v - z * se, hi: v + z * se };
 }
 const f1 = v => (v >= 0 ? '+' : '') + v.toFixed(1), f2 = v => (v >= 0 ? '+' : '') + v.toFixed(2);
+// O = live-rule trades, A = all setups; prints what each rule would skip, per side (also used by scripts/factor.js)
+function skipTable(O, A, rules, look, per, tries, L, pass, hint) {
+  for (const sd of ['LONG', 'SHORT']) { const S = O.filter(t => t.side === sd), Q = A.filter(t => t.side === sd); L.push(`${sd}S, no rule: ${per(S).map(p => f1(sum(p.map(t => t.r)))).join(' ')} | ${S.length} tr ${f1(sum(S.map(t => t.r)))}R`);
+    for (const r of rules) { const hit = t => r.hit(look(t)), sk = S.filter(hit), P = per(sk).map(p => sum(p.map(t => t.r))), edge = s => s[0] / s[1] - s[2] / s[3], a = range(S.map(t => [t.t, t.r, hit(t)]), edge, tries), w = range(Q.map(t => [t.t, t.r, hit(t)]), edge, tries), all3 = P.every(v => v < 0), few = sk.length < 20 || per(sk).some(p => p.length < 4);
+      const v = few ? 'TOO FEW trades' : all3 && a && a.hi < 0 ? 'PASS' : all3 && w && w.hi < 0 ? 'PROMISING: also bad on all setups' : sum(P) >= 0 ? 'FAIL, it skips winners' : all3 ? 'loses in all 3 periods, but could be luck' : 'FAIL, not steady'; if (v === 'PASS') pass.push(`skip ${sd}: ${r.name}`); if (/^PROM/.test(v)) hint.push(`skip ${sd}: ${r.name}`);
+      L.push(`  ${r.name}`, `    ${P.map(f1).join(' ')} | ${sk.length} tr ${f1(sum(P))}R (${sk.length ? f2(sum(P) / sk.length) : 0}R/tr) | all setups: skipped ${w ? f2(w.v) + 'R/tr against kept' : 'n/a'} -> ${v}`); } }
+}
 function report(own, wide, wider, pn, start, end) {
   const F = forecast(pn, start, end), from = start + (end - start) / 6, th = (end - from) / 3, L = [], ok = t => t.t >= from && Number.isFinite(t.r) && F.look(t), O = own.filter(ok), A = wide.filter(ok), per = l => [0, 1, 2].map(n => l.filter(t => t.t >= from + n * th && (n === 2 || t.t < from + (n + 1) * th)));
   const better = F.skill.filter(s => s.f > s.a).length, sf = mean(F.skill.map(s => s.f)), sa = mean(F.skill.map(s => s.a));
   L.push(`${O.length} live-rule trades and ${A.length} setups (all filters loosened) from ${new Date(from).toISOString().slice(5, 10)} on; the first 13 days are only for learning`, '', 'PART 1: CAN WE FORECAST THE NEXT 2 HOURS?', `  share of the ups and downs explained on unseen days (100% = perfect): forecast ${(sf * 100).toFixed(0)}%, current ATR ${(sa * 100).toFixed(0)}%`, `  forecast better than ATR in ${better} of 5 blocks -> ${better >= 4 && sf > sa ? 'YES, it adds something' : 'NO, ATR is as good'}`);
   L.push('', 'PART 2: SKIP THE TRADE?', 'R of the trades each rule would skip: 3 periods | total. A good rule skips trades that LOSE.'); const pass = [], hint = [];
-  for (const sd of ['LONG', 'SHORT']) { const S = O.filter(t => t.side === sd), Q = A.filter(t => t.side === sd); L.push(`${sd}S, no rule: ${per(S).map(p => f1(sum(p.map(t => t.r)))).join(' ')} | ${S.length} tr ${f1(sum(S.map(t => t.r)))}R`);
-    for (const r of RULES) { const hit = t => r.hit(F.look(t)), sk = S.filter(hit), P = per(sk).map(p => sum(p.map(t => t.r))), edge = s => s[0] / s[1] - s[2] / s[3], a = range(S.map(t => [t.t, t.r, hit(t)]), edge), w = range(Q.map(t => [t.t, t.r, hit(t)]), edge), all3 = P.every(v => v < 0), few = sk.length < 20 || per(sk).some(p => p.length < 4);
-      const v = few ? 'TOO FEW trades' : all3 && a && a.hi < 0 ? 'PASS' : all3 && w && w.hi < 0 ? 'PROMISING: also bad on all setups' : sum(P) >= 0 ? 'FAIL, it skips winners' : all3 ? 'loses in all 3 periods, but could be luck' : 'FAIL, not steady'; if (v === 'PASS') pass.push(`skip ${sd}: ${r.name}`); if (/^PROM/.test(v)) hint.push(`skip ${sd}: ${r.name}`);
-      L.push(`  ${r.name}`, `    ${P.map(f1).join(' ')} | ${sk.length} tr ${f1(sum(P))}R (${sk.length ? f2(sum(P) / sk.length) : 0}R/tr) | all setups: skipped ${w ? f2(w.v) + 'R/tr against kept' : 'n/a'} -> ${v}`); } }
+  skipTable(O, A, RULES, F.look, per, TRIES, L, pass, hint);
   const wk = new Map(wider.map(t => [t.sym + t.t + t.side, t.r])), M = O.filter(t => Number.isFinite(wk.get(t.sym + t.t + t.side))).map(t => ({ ...t, d: wk.get(t.sym + t.t + t.side) - t.r }));
   L.push('', 'PART 3: WIDER STOP (1.4x, same money at risk) WHEN IT IS ABOUT TO BE WILD?', `R gained or lost against the normal stop, on the ${M.length} trades both runs have: 3 periods | total`);
   for (const sd of ['LONG', 'SHORT']) { const S = M.filter(t => t.side === sd); L.push(`${sd}S, wider on EVERY trade: ${per(S).map(p => f1(sum(p.map(t => t.d)))).join(' ')} | ${S.length} tr ${f1(sum(S.map(t => t.d)))}R (for comparison, not a rule)`);
     for (const r of RULES.filter(r => r.stop)) { const h = S.filter(t => r.hit(F.look(t))), P = per(h).map(p => sum(p.map(t => t.d))), a = range(h.map(t => [t.t, t.d, true]), s => s[0] / s[1]), few = h.length < 20 || per(h).some(p => p.length < 4), up = P.every(v => v > 0), v = few ? 'TOO FEW trades' : up && a && a.lo > 0 ? 'PASS' : sum(P) <= 0 ? 'FAIL, worse than the normal stop' : up ? 'better in all 3 periods, but could be luck' : 'FAIL, not steady'; if (v === 'PASS') pass.push(`wider stop ${sd}: ${r.name}`); L.push(`  ${r.name}`, `    ${P.map(f1).join(' ')} | ${h.length} tr ${f1(sum(P))}R -> ${v}`); } }
   L.push('', `PASSED: ${pass.join('; ') || 'none'}`, `PROMISING: ${hint.join('; ') || 'none'}`, `PASS = right in all 3 periods AND beyond luck (corrected for ${TRIES} tries).`); return { lines: L, pass, hint, F };
 }
-module.exports = { report, forecast, volSeries, RULES };
+module.exports = { skipTable, report, forecast, volSeries, RULES };
