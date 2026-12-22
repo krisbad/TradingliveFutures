@@ -2527,9 +2527,10 @@ function entryCard(x, ohlc, n, interval, useTrend, opts = {}) { // opts.htf === 
     `<b>Entry</b>  <code>${fmt(x.zoneLo)} – ${fmt(x.zoneHi)}</code>`,
     `<b>Now</b>  <code>${x.live ? fmt(x.live) : 'n/a'}</code>`,
     '',
+    ...(x.tp1 === x.tp3 ? [`<b>TP1</b>  <code>${fmt(x.tp1)}</code>  · 1R · <b>+${usd(RU)}</b> · <b>all out at TP1</b>`] : [ // Dec 22: shorts close fully at TP1
     `<b>TP1</b>  <code>${fmt(x.tp1)}</code>  · 1R · <b>+${usd(RU / 3)}</b>`,
     `<b>TP2</b>  <code>${fmt(x.tp2)}</code>  · 2R · <b>+${usd(RU * 2 / 3)}</b>`,
-    `<b>TP3</b>  <code>${fmt(x.tp3)}</code>  · ${x.tp3R ? +x.tp3R.toFixed(1) : 3}R · <b>+${usd(RU * (x.tp3R || 3) / 3)}</b>${x.tp3R && x.tp3R !== 3 ? ' (measured move)' : ''}`,
+    `<b>TP3</b>  <code>${fmt(x.tp3)}</code>  · ${x.tp3R ? +x.tp3R.toFixed(1) : 3}R · <b>+${usd(RU * (x.tp3R || 3) / 3)}</b>${x.tp3R && x.tp3R !== 3 ? ' (measured move)' : ''}`]),
     `<b>Stop</b>  <code>${fmt(x.stop)}</code>  · ${stopPct.toFixed(1)}% away · <b>−${usd(RU)}</b>`,
     '',
     `⚙️ <b>${lev}x</b> · Liq ≈ <code>${fmt(liq)}</code> (${liqDist.toFixed(1)}% away) · stop = ${Math.round(stopPct * lev)}% of margin`,
@@ -3094,7 +3095,7 @@ async function handleScan(req, res) {
     HTF_AGAINST_PAPER = ha.trim().toLowerCase() === 'none' ? [] : ha.toUpperCase().split(/[\s,]+/).filter(x => x === 'LONG' || x === 'SHORT'); }
   NO_SMA_LONG = q.smalong !== undefined ? q.smalong === '0' : NO_SMA_LONG_IVS.includes(interval);
   { const ivs = (k) => String(process.env[k] || '').split(',').map(x => x.trim()).includes(interval);
-    PULL_SHORT = q.spull !== undefined ? q.spull === '1' : ivs('PULL_SHORT_IVS'); SHORT_TP1_ALL = q.stp1 !== undefined ? q.stp1 === '1' : ivs('SHORT_TP1_IVS');
+    PULL_SHORT = q.spull !== undefined ? q.spull === '1' : ivs('PULL_SHORT_IVS'); SHORT_TP1_ALL = q.stp1 !== undefined ? q.stp1 === '1' : process.env.SHORT_TP1_IVS !== undefined ? ivs('SHORT_TP1_IVS') : true; // Dec 22 (owner): ON by default on every timeframe (trade log 15m: all-at-TP1 +0.131R vs thirds +0.080R, 136 shorts). &stp1=0 or env SHORT_TP1_IVS= (empty) off
     LDROP = q.ldrop !== undefined ? q.ldrop === '1' : ivs('LDROP_IVS'); LSMAFLAT = q.lsmaflat !== undefined ? q.lsmaflat === '1' : ivs('LSMAFLAT_IVS'); }
   TIME_STOP_BARS = q.timestop !== undefined ? +q.timestop : DEFAULTS.TIME_STOP_BARS;
   TIME_STOP_GRACE_R = q.tsgrace !== undefined ? +q.tsgrace : DEFAULTS.TIME_STOP_GRACE_R;
@@ -3119,14 +3120,14 @@ async function handleScan(req, res) {
   { const n = (k, ok) => q[k] !== undefined && q[k] !== '' && ok(+q[k]) ? +q[k] : null, sm = (v) => [0, 1, 2].includes(v), ts = (v) => Number.isInteger(v) && v >= 0 && v <= 500;
     SM_SIDE = { LONG: n('lstopmove', sm), SHORT: n('sstopmove', sm) }; TS_SIDE = { LONG: n('ltimestop', ts), SHORT: n('stimestop', ts) }; }
   COOLDOWN_H = q.cooldown !== undefined && +q.cooldown >= 0 ? +q.cooldown : DEFAULTS.COOLDOWN_H;
-  RALLY_SHORT = q.rally !== undefined ? q.rally !== '0' : process.env.RALLY_SHORT !== '0';
+  RALLY_SHORT = q.rally !== undefined ? q.rally !== '0' : process.env.RALLY_SHORT === '1'; // Dec 22 (owner): OFF by default (paper: the shorts it alone blocked made +0.21R vs +0.10R passed, 27 trades). &rally=1 / env RALLY_SHORT=1 on
   PULL_LONG = q.pull !== undefined ? q.pull !== '0' : PULL_LONG_IVS.includes(interval);
   SHORT_BODY_MAX = q.sbody !== undefined ? Math.max(0, +q.sbody || 0) : SHORT_BODY_IVS.includes(interval) ? (+(process.env.SHORT_BODY_ATR || 1) || 1) : 0;
   SWEEP_ENTRY = q.sweep !== undefined ? q.sweep !== '0' : SWEEP_IVS.includes(interval);
   BANDIT_LIVE = q.bandit !== undefined ? q.bandit !== '0' : process.env.BANDIT_LIVE !== '0';
   VOL_MAX = q.volmax !== undefined ? (+q.volmax > 0 ? +q.volmax : 0) : process.env.VOL_MAX !== undefined ? (+process.env.VOL_MAX > 0 ? +process.env.VOL_MAX : 0) : 0; // Dec 19 (later): back to PAPER ONLY (volCheck last 60: skipped +0.12R avg vs kept -0.20R). volCheck keeps scoring the 2x cut. &volmax=2 or env VOL_MAX=2 turns it on
   // Dec 21 (owner): spike skip back ON live for 15m LONGS only (trade log: 2x+ volume 128 trades +0.08R avg vs about 0.27R below 2x; last 60: spikes -0.31R avg). &volmax=0 or env VOL_MAX=0 turns it off.
-  if (q.volmax === undefined && process.env.VOL_MAX === undefined && interval === '15m') VOL_MAX = 2;
+  // Dec 22 (owner: "vol spike longs off"): default OFF again (paper: the longs it alone blocked made +0.24R vs +0.145R passed). &volmax=2 / env VOL_MAX=2 turns it on.
   VOL_MAX_SIDE = String(q.volside || process.env.VOL_MAX_SIDE || 'LONG').toUpperCase(); if (!['LONG', 'SHORT', 'BOTH'].includes(VOL_MAX_SIDE)) VOL_MAX_SIDE = 'LONG';
   CRTS_NEAR_R = q.crtsnear !== undefined ? +q.crtsnear : 0.5; CRTS_BUF_ATR = q.crtsbuf !== undefined ? +q.crtsbuf : 0.15;
   CRT1H_SHORT = q.crt1h !== undefined ? q.crt1h === '1' : process.env.CRT1H_SHORT === '1';
@@ -3135,7 +3136,7 @@ async function handleScan(req, res) {
   const on15 = (qk, ek) => q[qk] !== undefined ? q[qk] === '1' : process.env[ek] !== undefined ? process.env[ek] === '1' : interval === '15m';
   STRUCT_WINDOWS = q.structw ? String(q.structw).split(',').map(x => Math.round(+x)).filter(x => x >= 3 && x <= 60).slice(0, 6) : [8, 12, 16, 20]; if (!STRUCT_WINDOWS.length) STRUCT_WINDOWS = [8, 12, 16, 20];
   EV_GATE_MIN = q.evmin !== undefined && isFinite(+q.evmin) ? +q.evmin : process.env.EV_GATE_MIN !== undefined && isFinite(+process.env.EV_GATE_MIN) ? +process.env.EV_GATE_MIN : 0;
-  CM_LIVE = q.cmlive !== undefined ? q.cmlive === '1' : process.env.CM_LIVE === '1'; // Dec 21 (owner: "stop it for now"): OFF by default. 15m walk-forward: AVOID longs 34 trades +0.52R/trade vs TAKE 268 at -0.04R (edge -0.52). Still tags every alert (paper). &cmlive=1 / env CM_LIVE=1 on
+  CM_LIVE = q.cmlive !== undefined ? q.cmlive === '1' : process.env.CM_LIVE !== '0'; // Dec 22 (owner): back ON as TAKE-override + tag only: AVOID longs are still alerted and traded // Dec 21 (owner: "stop it for now"): OFF by default. 15m walk-forward: AVOID longs 34 trades +0.52R/trade vs TAKE 268 at -0.04R (edge -0.52). Still tags every alert (paper). &cmlive=1 / env CM_LIVE=1 on
   CM_ON = q.cm !== '0' && process.env.CLUSTER_MODEL !== '0'; CM_K = q.cmk && +q.cmk >= 3 && +q.cmk <= 16 ? Math.round(+q.cmk) : 8;
   BTC_SMA_PAPER = q.btcsma !== undefined ? q.btcsma !== 'block' : process.env.BTC_SMA_PAPER !== '0';
   STRUCT_SHORT = q.structshort !== undefined ? q.structshort === '1' : process.env.STRUCT_SHORT === '1'; // Dec 20 (owner): PAPER ONLY by default (blockedShadow: it blocked 9 shorts, all winners, +0.64R avg); blockedShadow paperFilters keeps scoring it. &structshort=1 / env STRUCT_SHORT=1 on
@@ -3473,12 +3474,7 @@ async function handleScan(req, res) {
       }
       const bar = forceEv && !(useModel && modelObj.pub.active) ? EV_GATE_MIN : MIN_EV; // EV gate bar (0R) unless the model itself passed its test
       x.evBar = m && gateX ? bar : null; // journal tag: the EV gate checked this trade at this bar
-      if (cmL === 'AVOID') { // unsupervised: losing-group long
-        if (m) x.model = { p: +m.p.toFixed(3), ev: +m.ev.toFixed(2), shadow: true, skip: true };
-        skipped.push(`${x.sym}: LONG in an AVOID group of the unsupervised model (${x.cm.group}, ${sgn(x.cm.avgR)}R/trade over ${x.cm.n})`);
-        if (skipAlerts) { x.model = Object.assign(x.model || { p: 0, ev: 0 }, { skipped: true, by: 'unsupervised' }); modelSkips.push(x); }
-        continue;
-      }
+      // Dec 22 (owner): AVOID-group longs are alerted AND traded like any other (tag only on the card); TAKE groups still pass the EV gate below
       if (cmL === 'TAKE' && m && gateX && m.ev < bar) { x.src = 'UNSUPERVISED'; keep.push(x); continue; } // its own entry: the EV gate would have skipped it
       if (m && gateX && m.ev < bar) {
         skipped.push(`${x.sym}: model expects ${sgn(m.ev)}R (< ${bar}R), P(win) ${Math.round(m.p * 100)}%`);

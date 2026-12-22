@@ -43,25 +43,25 @@ This file is the shared memory for Claude sessions. Update it when something imp
   - Backtest (longs): the old tight stop −0.058R; 2.5 ATR +0.053R.
 - **Long filters:**
   - trend and structure: SMA50, 1h HTF, ADX/DI direction, EMA20/50/200 stack;
-  - volume: volume ≥0.8×, and the volume-spike skip (2×+, longs only, back on Dec 21; `VOL_MAX=0` off);
+  - volume: volume ≥0.8×. The volume-spike skip is OFF again since Dec 22 (`VOL_MAX=2` / `&volmax=2` on);
   - BTC volatility gate;
   - EV gate ≥0R.
 - **Short filters:**
-  - rally rule;
+  - (rally rule OFF since Dec 22; `RALLY_SHORT=1` / `&rally=1` on)
   - BTC bounce and BTC green-candle blocks;
   - structure rule with a 1h-CRT pass;
   - bad-pattern veto (double/triangle/rectangle);
   - NO_CRT4H_SHORT=1 (no shorts after a 4h CRT sweep);
   - EV gate.
-- **Exits:** TP1/TP2/TP3 in thirds for both sides; model-KEEP gets ¼/¼/½. After TP1 the stop moves to breakeven, then to TP1 after TP2. The CRT guard moves a profit-locked stop past a nearby 1h/4h CRT level (`CRT_GUARD_LOCKED=0` off).
+- **Exits:** longs TP1/TP2/TP3 in thirds. **Shorts all out at TP1 since Dec 22** (TP1 = TP2 = TP3, one TP order; `&stp1=0` or env `SHORT_TP1_IVS=` empty → thirds); model-KEEP gets ¼/¼/½. After TP1 the stop moves to breakeven, then to TP1 after TP2. The CRT guard moves a profit-locked stop past a nearby 1h/4h CRT level (`CRT_GUARD_LOCKED=0` off).
 - **Off or paper by default:**
   - small-profit lock (`SMALL_LOCK=1` on, since Dec 22);
-  - cluster-model AVOID skip (paper since Dec 21, `CM_LIVE=1` on);
+  - cluster model: ON again Dec 22 (`CM_LIVE=0` off), as tag + TAKE override only. AVOID longs are still alerted AND auto-traded (owner's choice); TAKE groups pass longs the EV gate would skip;
   - supervised model (walk-forward AUC <0.5);
   - BTC-warning close (default NONE; set by env/link `BTC_WARN_CLOSE` / `&bwclose=`);
   - midday sweep short (Telegram + paper only, never traded; `MID_SWEEP=0` off);
   - long switches `&ldrop=1` and `&lsmaflat=1`;
-  - short switches `&spull=1` (sell the rally) and `&stp1=1` (all out at TP1);
+  - short switch `&spull=1` (sell the rally);
   - per-side exits `sstopmove`/`lstopmove`/`stimestop`/`ltimestop`.
 - **Stake:** reinforced (bandit) stake 0.5–1.5× per trade kind.
 
@@ -85,6 +85,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
   - Long volume-spike skip back on.
   - New off-by-default long and short switches.
 - **Dec 22:**
+  - Owner: shorts all out at TP1 (default on), rally rule off, long volume-spike skip off, cluster model back on as tag + TAKE override (AVOID longs still alerted and traded). Alert cards show one "all out at TP1" line for shorts. If the VPS link or `.env` sets `rally`/`volmax`/`stp1`/`cmlive`, that wins over these defaults.
   - Trade safety fixes: keep the plan on better fills, honest emergency close, stop-mover outside the scan queue, call timeouts (45 s on the VPS), no trade when day PnL is unreadable.
   - Checker and backup scan now use the saved real settings (`liveq:<iv>`).
   - CRT guard measured from the original stop.
@@ -102,8 +103,8 @@ This file is the shared memory for Claude sessions. Update it when something imp
 - **TP1 exit, trade log:**
   - Longs (1,085 trades): TP1 + re-enter +0.385R vs thirds +0.305R vs all-at-TP1 +0.199R. The recent replay (269 trades) favours thirds (0.172 vs 0.157), so confirm with `backtest.js --exits` before changing.
   - Shorts (136 trades): all-at-TP1 +0.131R vs thirds +0.080R (`&stp1=1` exists).
-- **Long volume-spike skip:** blocked-only trades 52 at +0.24R vs passed longs +0.145R. It may be skipping winners; recheck at 100.
-- **Rally rule (shorts):** blocked-only trades 27 at +0.21R vs passed shorts +0.10R; recheck at 100. Bad-pattern veto: 9 blocked trades at +0.66R; tiny sample.
+- **Long volume-spike skip (turned OFF Dec 22 on this):** blocked-only trades 52 at +0.24R vs passed longs +0.145R. It may be skipping winners; recheck at 100.
+- **Rally rule (shorts, turned OFF Dec 22 on this):** blocked-only trades 27 at +0.21R vs passed shorts +0.10R; recheck at 100. Bad-pattern veto: 9 blocked trades at +0.66R; tiny sample.
 - **"BTC below SMA50" (paper long filter):** it would block 23 longs at +0.50R, so don't turn it on.
 - **Small-profit lock and early partial:** both worse than the plan (lock trigger +0.21R vs plan +0.40R on 1,083 longs), so off is right.
 - **5m entry (ltfShadow):** worse than the live entry on both sides.
