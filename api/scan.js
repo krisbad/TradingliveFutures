@@ -3810,7 +3810,7 @@ async function handleScan(req, res) {
     for (const [k, v] of midRaw) if (!v || !v.length) midRaw.delete(k);
     midSweep = await require('../lib/midsweep.js').run({ redis, raws: midRaw, send: (text) => deliver(text), fmt,
       fetchRaw: async (sym, t) => getJSON(`${BASE}/fapi/v1/klines?symbol=${sym}&interval=15m&startTime=${t}&limit=200`),
-      link: (g) => escAttr(terminalLink({ sym: g.sym, side: 'SHORT', zoneLo: g.entry, zoneHi: g.entry, entry: g.entry, stop: g.stop, tp1: g.target, tp2: g.target, tp3: g.target, closeTime: g.t }, '15m')) });
+      link: (g) => escAttr(terminalLink({ sym: g.sym, side: 'SHORT', zoneLo: g.entry, zoneHi: g.entry, entry: g.entry, stop: g.stop, tp1: require('../lib/midsweep.js').tp1Of(g), tp2: g.target, tp3: g.target, closeTime: g.t }, '15m')) });
   } catch (e) { midSweep = { error: String(e.message || e) }; console.error('[midsweep]', e); } }
   // Dec 20: cron-job.org fails a run whose reply is too big ("output too large"); the full report keeps growing with paper tests.
   // Calls from cron-job.org (by User-Agent) or with &brief=1 get a short summary; the scan itself is identical. &brief=0 forces the full report.
