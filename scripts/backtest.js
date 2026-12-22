@@ -15,6 +15,7 @@
 //               --ml portfolio  the live cap (2 per side) against other limits on open trades (scripts/portfolio.js)
 //               --ml report   performance report at 5% and 3% risk with the live limits, and what the next 80 days could look like (scripts/report.js)
 //               --ml gate     volume gate 0.3x against 0.8x, and the 1.5x stake on double-bottom longs (scripts/gate.js)
+//               --ml shorts   shorts breakdown and open-trade limits (all three data sets: scripts/shorts.sh)
 //               --ml regime   both sides by BTC's 7-day trend, and 4 rules on it (all three data sets: scripts/regime.sh)
 //               --ml near50   skip longs less than 1.5 ATR above SMA50 (scripts/near50.js; all three data sets: scripts/near50.sh)
 //               --ml longs    where the longs lose: entries, endings, other exits (scripts/longs.js)
@@ -301,7 +302,14 @@ async function tuneSide(data, sd) { // a change is kept only if the side improve
     const WIDE = { lretest: '2', sretest: '1', di: '1', lbreak: '0', lmm: '0', lhtf: '0', htfflat: 'paper', htfagainst: 'paper', btcsma: 'paper', ldrop: '0', lsmaflat: '0', emastack: '0', vol: '0', volmax: '0', adxmin: '0', rally: '0', sbody: '0', badpat: '0', structshort: '0', nocrt4h: '0', crt1h: '0', follow: '0', cooldown: '0' };
     // 8 coins at a time, so the server's 512 MB is enough next to the live bot; each batch is saved, a stopped run carries on
     const all = data.syms, batched = async (q, name) => { let out = []; for (let i = 0; i < all.length; i += 8) { data.syms = all.slice(i, i + 8); const r = (await run(data, q, {}, true)).trades;
-      for (const t of r) if (t.t >= data.testStart) out.push({ t: t.t, e: t.e, side: t.side, sym: t.sym, kind: t.kind, r: t.r, f: t.f, pat: (t.pat || []).includes('crt1h') ? ['crt1h'] : [], db: (t.pat || []).includes('double') ? 1 : 0, ...(args.ml === 'longs' ? { tp: t.tp, st: t.st } : {}) }); if (global.gc) global.gc(); console.log(`${name}: ${Math.min(i + 8, all.length)}/${all.length} coins, ${out.length} trades`); } data.syms = all; return out; };
+      for (const t of r) if (t.t >= data.testStart) out.push({ t: t.t, e: t.e, side: t.side, sym: t.sym, kind: t.kind, r: t.r, f: t.f, pat: (t.pat || []).includes('crt1h') ? ['crt1h'] : [], db: (t.pat || []).includes('double') ? 1 : 0, ...(args.ml === 'longs' || args.ml === 'shorts' ? { tp: t.tp, st: t.st } : {}) }); if (global.gc) global.gc(); console.log(`${name}: ${Math.min(i + 8, all.length)}/${all.length} coins, ${out.length} trades`); } data.syms = all; return out; };
+    if (args.ml === 'shorts') { // shorts breakdown + open-trade limits, one data set at a time, see scripts/shorts.js
+      const G = require('./shorts.js'), sets = {};
+      for (const [i, g] of (args.only === 'live' ? G.RUNS.slice(0, 1) : G.RUNS).entries()) sets[g.name] = await batched({ vol: '1', volx: '0.5', lnear50: '0', ...g.q }, `${i + 1}/${args.only === 'live' ? 1 : G.RUNS.length} ${g.name}`);
+      for (const k of Object.keys(data.k)) if (!k.endsWith(':' + IV)) delete data.k[k];
+      const pn = require('./alphas.js').panel(data.k, ['BTCUSDT', ...data.syms], IV, IV_MS); data.k = {}; if (global.gc) global.gc();
+      fs.writeFileSync(args.json, JSON.stringify(G.one(sets, pn, data.syms, data.testStart, data.end, args.title))); process.exit(0);
+    }
     if (args.ml === 'regime') { // both sides by BTC's 7-day trend, see scripts/regime.js. Same replay as near50 'no skip', so its saved runs are reused.
       const G = require('./regime.js'), list = await batched({ vol: '1', volx: '0.5', lnear50: '0' }, '1/1 live rules'), btc = data.k['BTCUSDT:1h'];
       for (const k of Object.keys(data.k)) if (!k.endsWith(':' + IV)) delete data.k[k];
