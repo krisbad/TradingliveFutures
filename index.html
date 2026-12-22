@@ -1079,7 +1079,7 @@
     .pp-risk{display:flex;align-items:center;justify-content:space-between;padding:8px 12px 12px 52px;font-size:12.5px;color:#9ba7bd}
     .pp-step{display:flex;align-items:center;gap:4px;background:#0d1119;border:1px solid #273247;border-radius:10px;padding:3px}
     .pp-step button{width:28px;height:28px;border:0;border-radius:7px;background:#1b2231;color:#e2e8f0;font-size:16px;cursor:pointer}
-    .pp-usd{color:#7d8aa3;font:600 13px var(--font-mono);margin-left:4px}
+    #ppAutUnit{color:#7d8aa3;min-width:30px;border:1px solid currentColor!important;border-radius:7px;font:600 13px var(--font-mono);margin-left:4px}
     .pp-step input{width:46px;height:28px;border:0;background:none;color:#f1f5f9;font:700 14px var(--font-mono);text-align:left;padding:0;-moz-appearance:textfield}
     .pp-step input::-webkit-outer-spin-button,.pp-step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
     .pp-log{border-radius:14px;background:#141a26;border:1px solid #222b3b;padding:2px 12px}
@@ -1461,7 +1461,7 @@
         <label class="pp-tg-row"><span class="pp-tg-ico">🤖</span><span class="pp-tg-txt"><b>Auto-trade 15m alerts</b><small class="pp-live">Live account · real money</small></span><input type="checkbox" id="ppAut"></label>
         <div id="ppAutRow" class="pp-risk" hidden>
           <span>Risk per trade</span>
-          <span class="pp-step"><button type="button" data-risk="-0.1" aria-label="Less risk">−</button><span class="pp-usd">$</span><input id="ppAutRisk" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" value="1"><button type="button" data-risk="0.1" aria-label="More risk">+</button></span>
+          <span class="pp-step"><button type="button" data-risk="-0.1" aria-label="Less risk">−</button><button type="button" id="ppAutUnit" aria-label="Risk in dollars. Tap for percent of balance">$</button><input id="ppAutRisk" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" value="1"><button type="button" data-risk="0.1" aria-label="More risk">+</button></span>
         </div>
       </div>
       <div class="pp-sec">Bot activity</div>
@@ -5309,13 +5309,16 @@ function formatPrice(p) {
         const $ = trEl, panel = $('posPanel'), back = $('posBack');
         const chip = document.createElement('button'); chip.id = 'posChip'; chip.hidden = true; chip.type = 'button';
         const host = document.getElementById('chartContainer'); if (host) host.appendChild(chip);
-        let ords = [], algos = [], bal = null, busyPoll = false, amv = { on: false, plans: {} }, autOn = false;
+        let ords = [], algos = [], bal = null, busyPoll = false, amv = { on: false, plans: {} }, autOn = false, autPct = false;
+        // Dec 22: risk per trade in $ (fixed) or % of the balance (worked out again for every trade). Tap the unit to switch.
+        const autVal = () => +$('ppAutRisk').value || (autPct ? 5 : 1), autBody = () => autPct ? { riskPct: autVal() } : { riskUsd: autVal() }, autLbl = () => autPct ? autVal() + '% of the balance' : '$' + autVal();
+        const autUnit = () => { $('ppAutUnit').textContent = autPct ? '%' : '$'; $('ppAutUnit').setAttribute('aria-label', autPct ? 'Risk in percent of balance. Tap for dollars' : 'Risk in dollars. Tap for percent of balance'); $('ppAutRisk').max = autPct ? 10 : 100; $('ppAutRisk').min = autPct ? 0.5 : 0.1; };
         const ppMore = new Set(); // trade cards with Details opened (kept across the 1-second repaint)
         async function autLoad() {
           if (!window.tlfApi || !window.tlfAuth) return;
           try {
             const j = await window.tlfApi({ action: 'autget' }); if (!j.ok) return;
-            autOn = !!j.on; $('ppAut').checked = autOn; $('ppAutRow').hidden = !autOn; $('ppAutRisk').value = j.riskUsd || 1;
+            autOn = !!j.on; $('ppAut').checked = autOn; $('ppAutRow').hidden = !autOn; autPct = +j.riskPct > 0; $('ppAutRisk').value = autPct ? j.riskPct : j.riskUsd || 1; autUnit();
             const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
             const rows = (j.log || []).slice(0, 6).map(a => {
               const ico = a.placed ? '✅' : a.skip ? '⏭️' : a.error ? '⚠️' : '•', txt = a.placed || a.skip || a.error || '';
@@ -5329,11 +5332,16 @@ function formatPrice(p) {
           const on = $('ppAut').checked;
           if (!window.tlfAuth) { $('ppAut').checked = false; return msg('Log in first: auto-trade runs on the server for your account.', true); }
           if (on && !TR.key) { $('ppAut').checked = false; return msg('Connect your Binance key first (S menu → Account & Binance login).', true); }
-          if (on && !confirm('Turn on LIVE auto-trade (real money)?\n\nThe server will place every 15m alert the bot posts, by itself, with your saved Binance key: market entry and the alert stop, then TP1-3 in thirds (stop to entry after TP1, to TP1 after TP2). Risk $' + (+$('ppAutRisk').value || 1) + ' per trade, no limit on open trades (each coin once per day), and no new trades for the day after a 20% loss.\n\nYou can turn it off here at any time.')) { $('ppAut').checked = false; return; }
-          try { const j = await window.tlfApi({ action: 'autset', on, riskUsd: +$('ppAutRisk').value || 1 }); if (!j.ok) throw new Error(j.error || 'server error'); msg(on ? '🤖 Auto-trade is on (LIVE).' : 'Auto-trade is off.'); autLoad(); }
+          if (on && !confirm('Turn on LIVE auto-trade (real money)?\n\nThe server will place every 15m alert the bot posts, by itself, with your saved Binance key: market entry and the alert stop, then TP1-3 in thirds (stop to entry after TP1, to TP1 after TP2). Risk ' + autLbl() + ' per trade, no limit on open trades (each coin once per day), and no new trades for the day after a 20% loss.\n\nYou can turn it off here at any time.')) { $('ppAut').checked = false; return; }
+          try { const j = await window.tlfApi(Object.assign({ action: 'autset', on }, autBody())); if (!j.ok) throw new Error(j.error || 'server error'); msg(on ? '🤖 Auto-trade is on (LIVE).' : 'Auto-trade is off.'); autLoad(); }
           catch (e) { $('ppAut').checked = !on; msg('Could not change it: ' + e.message, true); }
         });
-        $('ppAutRisk').addEventListener('change', async () => { try { await window.tlfApi({ action: 'autset', on: $('ppAut').checked, riskUsd: +$('ppAutRisk').value || 1 }); msg('Auto-trade risk set to $' + (+$('ppAutRisk').value || 1) + ' per trade.'); } catch (e) {} });
+        const autSave = async () => { try { const j = await window.tlfApi(Object.assign({ action: 'autset', on: $('ppAut').checked }, autBody())); if (!j.ok) throw new Error(j.error || 'server error'); const want = autLbl(); await autLoad(); if (autLbl() === want) msg('Auto-trade risk set to ' + want + ' per trade.'); else msg('Saved as ' + autLbl() + ' per trade.', true); } catch (e) { msg('Could not save the risk: ' + e.message, true); } };
+        $('ppAutRisk').addEventListener('change', autSave);
+        $('ppAutUnit').addEventListener('click', () => { // same money at first, only the unit changes
+          const w = bal && bal.wallet > 0 ? bal.wallet : 0; if (!w) return msg('Your balance is not loaded yet. Try again in a moment.', true);
+          const v = autVal(), n = autPct ? w * v / 100 : v / w * 100; autPct = !autPct; autUnit(); $('ppAutRisk').value = autPct ? Math.max(0.5, Math.min(10, Math.round(n * 10) / 10)) : Math.max(0.1, Math.round(n * 100) / 100); autSave();
+        });
         async function amvLoad() { if (!window.tlfApi || !window.tlfAuth) return; try { const j = await window.tlfApi({ action: 'amvget' }); if (j.ok) { amv = j; $('ppAmv').checked = !!j.on; paint(); } } catch (e) {} }
         $('ppAmv').addEventListener('change', async () => {
           const on = $('ppAmv').checked;
@@ -5396,7 +5404,7 @@ function formatPrice(p) {
           $('ppBal').textContent = bal ? 'Balance ' + bal.wallet.toFixed(2) + '  ·  Available ' + bal.avail.toFixed(2) + ' USDT' : '';
           const waiting = ords.filter(o => !o.reduceOnly && !o.closePosition);
           $('ppCount').textContent = P.length ? P.length + ' open' + (waiting.length ? ' · ' + waiting.length + ' waiting' : '') : (waiting.length ? waiting.length + ' waiting' : '');
-          $('ppPills').innerHTML = `<span class="pp-pill${amv.on ? ' on' : ''}" data-goto="bot">🛡️ Auto-move ${amv.on ? 'on' : 'off'}</span><span class="pp-pill${autOn ? ' on' : ''}" data-goto="bot">🤖 Auto-trade ${autOn ? '$' + (+$('ppAutRisk').value || 1) : 'off'}</span>`;
+          $('ppPills').innerHTML = `<span class="pp-pill${amv.on ? ' on' : ''}" data-goto="bot">🛡️ Auto-move ${amv.on ? 'on' : 'off'}</span><span class="pp-pill${autOn ? ' on' : ''}" data-goto="bot">🤖 Auto-trade ${autOn ? (autPct ? autVal() + '%' : '$' + autVal()) : 'off'}</span>`;
           const tabOpen = panel.querySelector('[data-pt="pos"]'); tabOpen.innerHTML = 'Open' + (P.length ? '<i>' + P.length + '</i>' : '');
           if (!TR.key) { $('ppList').innerHTML = '<div class="pp-empty">Binance is not connected. Open the S menu → Account &amp; Binance login.</div>'; return; }
           let h = P.length || waiting.length ? '' : '<div class="pp-empty">No open positions.</div>';
@@ -5452,7 +5460,7 @@ function formatPrice(p) {
         panel.querySelectorAll('[data-pt]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.pt)));
         $('ppPills').addEventListener('click', e => { const p = e.target.closest('[data-goto]'); if (p) setTab(p.dataset.goto); });
         panel.querySelectorAll('[data-risk]').forEach(b => b.addEventListener('click', () => {
-          const i = $('ppAutRisk'); i.value = Math.max(0.1, Math.min(100, Math.round(((+i.value || 1) + +b.dataset.risk) * 10) / 10)).toFixed(1);
+          const i = $('ppAutRisk'); i.value = Math.max(autPct ? 0.5 : 0.1, Math.min(autPct ? 10 : 100, Math.round(((+i.value || 1) + +b.dataset.risk) * 10) / 10)).toFixed(1);
           i.dispatchEvent(new Event('change'));
         }));
         $('ppList').addEventListener('click', async (e) => {

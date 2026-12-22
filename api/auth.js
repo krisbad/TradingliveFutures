@@ -317,14 +317,15 @@ module.exports = async function handler(req, res) {
     // automatic entries (lib/autotrade.js), live Binance
     if (action === 'autset') {
       const cmds = [[body.on ? 'SADD' : 'SREM', 'aut:on', email]];
-      if (body.riskUsd !== undefined) { const r = Math.max(0.1, Math.min(100, +body.riskUsd || 1)); cmds.push(['SET', 'aut:cfg:' + email, JSON.stringify({ riskUsd: r })]); }
+      if (body.riskPct !== undefined) { const p = Math.max(0.5, Math.min(10, +body.riskPct || 0)); if (!(+body.riskPct > 0)) return res.status(400).json({ error: 'Risk % must be above 0.' }); cmds.push(['SET', 'aut:cfg:' + email, JSON.stringify({ riskPct: p })]); } // % of the balance
+      else if (body.riskUsd !== undefined) { const r = Math.max(0.1, Math.min(100, +body.riskUsd || 1)); cmds.push(['SET', 'aut:cfg:' + email, JSON.stringify({ riskUsd: r })]); }
       await redis(cmds);
       return res.status(200).json({ ok: true, on: !!body.on });
     }
     if (action === 'autget') {
       const [on, cfg, log] = await redis([['SISMEMBER', 'aut:on', email], ['GET', 'aut:cfg:' + email], ['LRANGE', 'aut:log:' + email, '0', '9']]);
       let c = {}; try { c = JSON.parse(cfg || '{}') || {}; } catch (e) {}
-      return res.status(200).json({ ok: true, on: !!on, riskUsd: c.riskUsd || 1, log: (log || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean) });
+      return res.status(200).json({ ok: true, on: !!on, riskUsd: c.riskUsd || 1, riskPct: +c.riskPct || 0, log: (log || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean) });
     }
     if (action === 'plansave') {
       const p = body.plan || {}, sym = String(p.sym || '').toUpperCase();
