@@ -22,6 +22,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
 - `scripts/`: offline tools that place no trades and write nothing to Redis.
   - `backtest.js`: 80-day replay of scan.js; tunes on the first 2/3 and tests on the last 1/3; `--try`, `--exits`, `--side`, `--ml`.
   - `ml.js`, `sessions.js`.
+  - `alphas.js` (`--ml alphas`, Dec 22): 25 of the "101 Formulaic Alphas" one by one (side and stop size taken out, luck-corrected), then as extra inputs to the transfer-learning trees in 4 purged walk-forward tests, plus exact SHAP. Checks: 0 false winners in 10 sets of random prices, finds a planted signal, no future data. No real result yet: run it on the VPS.
   - `real.js`: real account vs plan, read only.
 
 ## Working rules

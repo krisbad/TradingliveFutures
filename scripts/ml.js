@@ -36,7 +36,7 @@ const BINS = 24;
 function binner(rows) { const nf = rows[0].x.length, cuts = []; for (let j = 0; j < nf; j++) { const v = rows.map(r => r.x[j]).sort((a, b) => a - b), u = new Set(); for (let b = 1; b < BINS; b++) u.add(v[Math.floor(b * v.length / BINS)]); cuts.push([...u]); } return cuts; }
 const bin = (cuts, x) => x.map((v, j) => { const c = cuts[j]; let lo = 0, hi = c.length; while (lo < hi) { const m = (lo + hi) >> 1; if (v >= c[m]) lo = m + 1; else hi = m; } return lo; });
 function growTree(B, g, idx, depth, minLeaf) {
-  const G = idx.reduce((s, i) => s + g[i], 0), n = idx.length, leaf = { v: G / (n + 20) }; // shrunk toward 0
+  const G = idx.reduce((s, i) => s + g[i], 0), n = idx.length, leaf = { v: G / (n + 20), n }; // shrunk toward 0
   if (depth === 0 || n < 2 * minLeaf) return leaf;
   let best = null; const nf = B[0].length, base = G * G / (n + 20);
   for (let j = 0; j < nf; j++) {
@@ -45,7 +45,7 @@ function growTree(B, g, idx, depth, minLeaf) {
   }
   if (!best) return leaf;
   const L = [], R = []; for (const i of idx) (B[i][best.j] <= best.b ? L : R).push(i);
-  return { j: best.j, b: best.b, gain: best.gain, l: growTree(B, g, L, depth - 1, minLeaf), r: growTree(B, g, R, depth - 1, minLeaf) };
+  return { j: best.j, b: best.b, gain: best.gain, n, l: growTree(B, g, L, depth - 1, minLeaf), r: growTree(B, g, R, depth - 1, minLeaf) };
 }
 const evalTree = (T, b) => { while (T.j !== undefined) T = b[T.j] <= T.b ? T.l : T.r; return T.v; };
 function boost(rows, cuts, start, n, lr, minLeaf, seed, valid) { // start = { base, trees }; returns the model and, with valid rows, the best number of new trees
@@ -147,4 +147,4 @@ function rulesReport(ownRaw, start, end) {
   L.push('', 'columns: first third | middle third | last third | all 80 days', 'PASS: ' + (pass.join('; ') || 'none') + '. A rule passes only if the skipped trades lose in all 3 periods AND do worse than the kept ones beyond luck.');
   return { lines: L, pass };
 }
-module.exports = { rulesReport, RULES, fundingFeatures, report, prep, fold, judge, auc, boost, predict, binner, knn, FN };
+module.exports = { bin, setTries: (n) => { TRIES = n; }, rulesReport, RULES, fundingFeatures, report, prep, fold, judge, auc, boost, predict, binner, knn, FN };
