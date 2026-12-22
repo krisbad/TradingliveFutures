@@ -93,6 +93,20 @@ async function bxCall(k, method, path, params) {
   return { status: r.status, body: j };
 }
 
+// Dec 22: the bot's take-profits are limit orders (lib/tplimit.js). The app reads and cancels them through openAlgoOrders / algoOrder like before.
+// The list of plain orders costs 40 weight, so it is kept 15 s per account and dropped after every order the app sends.
+const bxOrd = {};
+async function bxApp(email, k, method, path, params) {
+  const { wrap } = require('../lib/tplimit.js');
+  const raw = async (m, p, q) => {
+    if (m === 'GET' && p === '/fapi/v1/openOrders' && !Object.keys(q || {}).length && bxOrd[email] && Date.now() - bxOrd[email].at < 15000) return bxOrd[email].body;
+    const r = await bxCall(k, m, p, q); if (r.status < 200 || r.status >= 300) throw Object.assign(new Error('bx'), { r });
+    if (m !== 'GET') delete bxOrd[email]; else if (p === '/fapi/v1/openOrders' && !Object.keys(q || {}).length) bxOrd[email] = { at: Date.now(), body: r.body };
+    return r.body;
+  };
+  try { return { status: 200, body: await wrap(raw)(method, path, params) }; } catch (e) { if (e.r) return e.r; throw e; }
+}
+
 // Dec 12: new accounts only for emails in ALLOWED_EMAILS (comma list in Vercel env), or for anyone if OPEN_SIGNUP=1.
 // Existing accounts keep working. If ALLOWED_EMAILS is set, ONLY those emails can log in at all.
 const ALLOWED = String(process.env.ALLOWED_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
@@ -204,7 +218,7 @@ module.exports = async function handler(req, res) {
       if (await limited('rl:bx:' + email, 1500, 300)) return res.status(429).json({ error: 'Too many Binance calls. Slow down.' });
       let k; try { k = await getKey(email); } catch (e) { k = null; }
       if (!k) return res.status(400).json({ error: 'No Binance key saved. Connect it in Account & Binance login.' });
-      const r = await bxCall(k, method, path, body.params && typeof body.params === 'object' ? body.params : {});
+      const r = await bxApp(email, k, method, path, body.params && typeof body.params === 'object' ? body.params : {});
       return res.status(200).json({ ok: true, status: r.status, body: r.body });
     }
     // Dec 18: futures history for the History tab (PnL calendar, chart, volume, margin). One call does the Binance work server-side and
