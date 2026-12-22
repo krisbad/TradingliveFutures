@@ -48,7 +48,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
   - BTC volatility gate;
   - EV gate: paper by default since Dec 20 (`EV_GATE=1` on).
 - **Short filters:**
-  - (rally rule OFF since Dec 22; `RALLY_SHORT=1` / `&rally=1` on)
+  - rally rule: ON (switched off and back on Dec 22 after the 80-day backtest; `RALLY_SHORT=0` / `&rally=0` off);
   - BTC bounce and BTC green-candle blocks;
   - structure rule: paper by default since Dec 20 (`STRUCT_SHORT=1` on);
   - bad-pattern veto (double/triangle/rectangle);
@@ -86,7 +86,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
   - Long volume-spike skip back on.
   - New off-by-default long and short switches.
 - **Dec 22:**
-  - Owner: shorts 60% at TP1 + 40% rides to TP3 with stop at entry (first all-out-at-TP1, changed the same day), rally rule off, long volume-spike skip off, cluster model back on as tag + TAKE override, then back to paper the same day (tag still shown). Alert cards show one "all out at TP1" line for shorts. If the VPS link or `.env` sets `rally`/`volmax`/`stp1`/`cmlive`, that wins over these defaults.
+  - Owner: shorts 60% at TP1 + 40% rides to TP3 with stop at entry (first all-out-at-TP1, changed the same day), rally rule off then back on the same day, long volume-spike skip off, cluster model back on as tag + TAKE override, then back to paper the same day (tag still shown). Alert cards show one "all out at TP1" line for shorts. If the VPS link or `.env` sets `rally`/`volmax`/`stp1`/`cmlive`, that wins over these defaults.
   - Trade safety fixes: keep the plan on better fills, honest emergency close, stop-mover outside the scan queue, call timeouts (45 s on the VPS), no trade when day PnL is unreadable.
   - Checker and backup scan now use the saved real settings (`liveq:<iv>`).
   - CRT guard measured from the original stop.
@@ -105,7 +105,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
   - Longs (1,085 trades): TP1 + re-enter +0.385R vs thirds +0.305R vs all-at-TP1 +0.199R. The recent replay (269 trades) favours thirds (0.172 vs 0.157), so confirm with `backtest.js --exits` before changing.
   - Shorts (136 trades): all-at-TP1 +0.131R vs thirds +0.080R (`&stp1=1` exists).
 - **Long volume-spike skip (turned OFF Dec 22 on this):** blocked-only trades 52 at +0.24R vs passed longs +0.145R. It may be skipping winners; recheck at 100.
-- **Rally rule (shorts, turned OFF Dec 22 on this):** blocked-only trades 27 at +0.21R vs passed shorts +0.10R; recheck at 100. Bad-pattern veto: 9 blocked trades at +0.66R; tiny sample.
+- **Rally rule (shorts; stays ON, the 80-day backtest outweighs this):** blocked-only trades 27 at +0.21R vs passed shorts +0.10R; recheck at 100. Bad-pattern veto: 9 blocked trades at +0.66R; tiny sample.
 - **"BTC below SMA50" (paper long filter):** it would block 23 longs at +0.50R, so don't turn it on.
 - **Small-profit lock and early partial:** both worse than the plan (lock trigger +0.21R vs plan +0.40R on 1,083 longs), so off is right.
 - **5m entry (ltfShadow):** worse than the live entry on both sides.

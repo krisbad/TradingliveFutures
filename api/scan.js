@@ -3137,7 +3137,7 @@ async function handleScan(req, res) {
   { const n = (k, ok) => q[k] !== undefined && q[k] !== '' && ok(+q[k]) ? +q[k] : null, sm = (v) => [0, 1, 2].includes(v), ts = (v) => Number.isInteger(v) && v >= 0 && v <= 500;
     SM_SIDE = { LONG: n('lstopmove', sm), SHORT: n('sstopmove', sm) }; TS_SIDE = { LONG: n('ltimestop', ts), SHORT: n('stimestop', ts) }; }
   COOLDOWN_H = q.cooldown !== undefined && +q.cooldown >= 0 ? +q.cooldown : DEFAULTS.COOLDOWN_H;
-  RALLY_SHORT = q.rally !== undefined ? q.rally !== '0' : process.env.RALLY_SHORT === '1'; // Dec 22 (owner): OFF by default (paper: the shorts it alone blocked made +0.21R vs +0.10R passed, 27 trades). &rally=1 / env RALLY_SHORT=1 on
+  RALLY_SHORT = q.rally !== undefined ? q.rally !== '0' : process.env.RALLY_SHORT !== '0'; // Dec 22 (owner): back ON the same day it was switched off (80-day backtest: shorts +109.6R with it, +98.6R without). &rally=0 / env RALLY_SHORT=0 off
   PULL_LONG = q.pull !== undefined ? q.pull !== '0' : PULL_LONG_IVS.includes(interval);
   SHORT_BODY_MAX = q.sbody !== undefined ? Math.max(0, +q.sbody || 0) : SHORT_BODY_IVS.includes(interval) ? (+(process.env.SHORT_BODY_ATR || 1) || 1) : 0;
   SWEEP_ENTRY = q.sweep !== undefined ? q.sweep !== '0' : SWEEP_IVS.includes(interval);
