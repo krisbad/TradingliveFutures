@@ -51,6 +51,6 @@ function level(S) {
   const v = S.length < 4 ? 'sets missing' : luck < 95 ? 'NOT PROVEN: picking coins at random does about as well too often' : near === 3 && halves === 2 ? 'SOLID: the levels around $30M help too, on both halves' : near >= 2 && halves === 2 ? 'FAIRLY SOLID: most levels around $30M help, on both halves' : R[30].ok ? 'SHAKY: $30M helps, but not the levels or coins around it' : 'NO';
   L.push(`$30M LEVEL: ${v}`); return { lines: L, R, v };
 }
-module.exports = { simPause, pause, level, PLANS };
+module.exports = { levelLuck, simPause, pause, level, PLANS };
 if (require.main === module) { const fs = require('fs'), S = process.argv.slice(3).filter(f => fs.existsSync(f)).map(f => JSON.parse(fs.readFileSync(f, 'utf8'))); if (!S.length) { console.log('no data set finished'); process.exit(1); }
   console.log(process.argv[2] === 'level' ? '======== VOLUME LEVEL (send this) ========\n' + level(S).lines.join('\n') : '======== SHORT PAUSE (send this) ========\n' + pause(S).lines.join('\n')); }

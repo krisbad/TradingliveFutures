@@ -5,7 +5,7 @@
 const { build } = require('./factor.js'), { risk } = require('./portfolio.js'), { sim } = require('./shorts.js'), { curve } = require('./report.js'), { boot, thirds } = require('./sessions.js');
 const DAY = 864e5, LIVE = { cap: 6, beta: 4.8 }, sum = l => l.reduce((s, t) => s + t.r, 0), f1 = v => (v >= 0 ? '+' : '') + v.toFixed(1), f2 = v => (v >= 0 ? '+' : '') + v.toFixed(2), wOf = t => t.w;
 function pool(list, pn, syms, start, end, title) { // one data set -> JSON: trades with their BTC weight, and each coin's $ volume per UTC day
-  const F = build(pn), T = list.filter(t => t.t >= start && Number.isFinite(t.r) && t.e >= t.t).map(t => { const v = F.look(t); return { t: t.t, e: t.e, side: t.side, sym: t.sym, r: t.r, w: v ? Math.max(0.2, v.beta) : 1.2, atr: t.f ? t.f[2] : null }; }), dv = {};
+  const F = build(pn), T = list.filter(t => t.t >= start && Number.isFinite(t.r) && t.e >= t.t).map(t => { const v = F.look(t); return { t: t.t, e: t.e, side: t.side, sym: t.sym, r: t.r, w: v ? Math.max(0.2, v.beta) : 1.2, atr: t.f ? t.f[2] : null, ...require('./fees.js').extra(t, pn) }; }), dv = {};
   for (const s of syms) { const p = pn.P[pn.at[s]]; if (!p) continue; const d = dv[s] = {}; for (let i = 0; i < pn.n; i++) if (p.c[i] > 0) { const k = Math.floor((pn.t0 + i * pn.ivMs) / DAY); d[k] = (d[k] || 0) + p.c[i] * p.v[i]; } for (const k in d) d[k] = Math.round(d[k]); }
   return { title, start, end, syms, trades: T, dv };
 }

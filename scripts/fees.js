@@ -1,0 +1,38 @@
+// TWO TESTS (Dec 22, backtest only). FEE CHECK: scripts/fees.sh. FRESH DAYS: scripts/fresh.sh.
+// FEE CHECK: what fees + slippage take, and what limit orders would change. Costs in % of the position, per side: market = 0.05 fee + 0.02 slippage, limit = 0.02 fee.
+//   limit entry = order at the alert price, waits 2 candles (30 min). Filled only if price trades 0.02% THROUGH it; missed if TP1 comes first. Missed trades are left out.
+// FRESH DAYS: Apr-Jul, never used in any test. The live rules, and the ideas from the earlier tests, exactly as they were found. R after costs, live limits, 80 coins in one account.
+'use strict';
+const { risk } = require('./portfolio.js'), { sim } = require('./shorts.js'), { rankAll } = require('./plan.js'), { boot, thirds, sessOf } = require('./sessions.js'), { levelLuck } = require('./pause.js'), { barOf } = require('./alphas.js');
+const COST = 0.14, MKT = 0.07, LMT = 0.02, LIVE = { cap: 6, beta: 4.8 }, sum = l => l.reduce((s, t) => s + t.r, 0), f1 = v => (v >= 0 ? '+' : '') + v.toFixed(1), f3 = v => (v >= 0 ? '+' : '') + v.toFixed(3), wOf = t => t.w, fall = l => risk(l).drop;
+function extra(t, pn) { // for the saved data set: stop size, distance to SMA50, ending, and whether a limit order at the alert price would have filled
+  const o = { sp: t.f ? t.f[1] : null, d50: t.f ? t.f[5] : null, tp: t.tp || 0, st: t.st || '', fill: 0 }, s = pn.at[t.sym], i = barOf(pn, t.t); if (s === undefined || !o.sp) return o;
+  const p = pn.P[s], e = p.c[i], d = t.side === 'LONG' ? 1 : -1, tp1 = e * (1 + d * o.sp / 100);
+  for (let j = i + 1; j <= i + 2 && j < pn.n; j++) { if (d > 0 ? p.h[j] >= tp1 : p.l[j] <= tp1) break; if (d > 0 ? p.l[j] <= e * 0.9998 : p.h[j] >= e * 1.0002) { o.fill = 1; break; } } return o;
+}
+const tpShare = t => t.st === 'TP3' ? 1 : t.tp > 0 ? (t.side === 'SHORT' ? 0.6 : Math.min(3, t.tp) / 3) : 0; // part of the position that leaves at a take-profit
+const eras = S => { const o = {}; for (const s of S) { const k = s.title.split(' ')[0]; (o[k] = o[k] || []).push(s); } return Object.entries(o).map(([k, l]) => ({ k, start: l[0].start, end: l[0].end, n: l.reduce((a, s) => a + s.syms.length, 0), T: rankAll(l) })); };
+const PLANS = [['live now: all market orders', () => COST], ['take-profits as limit orders', t => MKT + tpShare(t) * LMT + (1 - tpShare(t)) * MKT], ['entry as a limit order', () => LMT + MKT, 1], ['entry and take-profits as limits', t => LMT + tpShare(t) * LMT + (1 - tpShare(t)) * MKT, 1], ['if slippage is double', () => COST + 0.04]];
+function fees(S) {
+  const E = eras(S), L = [`80 coins in one account: ${E.map(e => e.k).join(' | ')}`], go = (T, cost, lim) => sim(T.filter(t => t.sp > 0 && (!lim || t.fill)).map(t => ({ ...t, r: t.r + (COST - cost(t)) / t.sp })), LIVE, wOf), base = E.map(e => go(e.T, PLANS[0][1])), good = [];
+  L.push(`before costs: ${E.map((e, i) => f1(sum(base[i]) + base[i].reduce((s, t) => s + COST / t.sp, 0)) + 'R').join(' | ')}`, `costs take:   ${base.map(l => '-' + l.reduce((s, t) => s + COST / t.sp, 0).toFixed(1) + 'R').join(' | ')} (${base.map(l => (l.reduce((s, t) => s + COST / t.sp, 0) / l.length).toFixed(3)).join(' | ')}R a trade)`, '');
+  for (const [n, c, lim] of PLANS) { const k = E.map(e => go(e.T, c, lim)), d = k.map((x, i) => sum(x) - sum(base[i])), up = k.reduce((s, x, i) => { const a = thirds(x, E[i].start, E[i].end).map(sum), b = thirds(base[i], E[i].start, E[i].end).map(sum); return s + a.filter((v, j) => v > b[j]).length; }, 0), first = n === PLANS[0][0], v = first ? '' : S.length < 4 ? ' -> sets missing' : /double/.test(n) ? '' : d.every(x => x > 0) && up >= 5 ? ' -> BETTER in both' : d.every(x => x > 0) ? ' -> more R in both, not steady' : d.every(x => x <= 0) ? ' -> NO' : ' -> NOT STEADY';
+    if (/BETTER/.test(v)) good.push(n); L.push(`${n}${v}`, `  ${k.map(x => `${x.length} tr ${f1(sum(x))}R, fall ${fall(x).toFixed(0)}`).join(' | ')}`); }
+  const X = E.flatMap(e => e.T).filter(t => t.sp > 0), a = X.filter(t => t.fill), b = X.filter(t => !t.fill), av = l => l.length ? sum(l) / l.length : 0; L.push('', `limit entry: ${Math.round(a.length / X.length * 100)}% would have filled`, `  R per trade, same costs: filled ${f3(av(a))}, missed ${f3(av(b))}`);
+  L.push('WORTH A CLOSER LOOK: ' + (good.join('; ') || 'none')); return { lines: L, good };
+}
+const IDEAS = [['day stop at -2R', T => sim(T, { ...LIVE, day: 2 }, wOf)], ['half the BTC weight', T => sim(T, { cap: 6, beta: 2.4 }, wOf)], ['only over $10M a day', T => sim(T.filter(t => t.v >= 1e7), LIVE, wOf)], ['only over $30M a day', T => sim(T.filter(t => t.v >= 3e7), LIVE, wOf)], ['skip longs near SMA50', T => sim(T.filter(t => !(t.side === 'LONG' && t.d50 !== null && t.d50 < 1.5)), LIVE, wOf)]];
+function fresh(S) {
+  const E = eras(S), F = E.find(e => e.k === 'Apr-Jul'), L = [`80 coins in one account (${E.map(e => `${e.k} ${e.n}`).join(', ')})`, 'LIVE RULES: trades, R, worst fall'], held = [], base = E.map(e => sim(e.T, LIVE, wOf));
+  E.forEach((e, i) => { const sd = x => f1(sum(base[i].filter(t => t.side === x))); L.push(` ${e.k}${e === F ? ' (FRESH)' : ''}: ${base[i].length} tr ${f1(sum(base[i]))}R, ${fall(base[i]).toFixed(0)}`, `   longs ${sd('LONG')}R, shorts ${sd('SHORT')}R`); });
+  const A = base.flat(), b = A.length > 100 ? boot(A, () => true, o => o[1] ? o[0] / o[1] : null, 1) : null, m = A.length ? sum(A) / A.length : 0;
+  L.push(` all days: ${A.length} tr ${f1(sum(A))}R, ${f3(m)}R a trade${b ? `, likely ${f3(b[0])} to ${f3(b[1])}` : ''}`, ` -> ${E.length < 3 ? 'sets missing' : b && b[0] > 0 ? 'A REAL EDGE, beyond luck' : b && b[1] < 0 ? 'LOSES, beyond luck' : m > 0 ? 'profit so small it could be luck' : 'no profit over all days'}`, '', 'IDEAS, FRESH DAYS ONLY');
+  if (F) { const l0 = sim(F.T, LIVE, wOf), per = l => l.length ? sum(l) / l.length : 0; for (const [n, f] of IDEAS) { const k = f(F.T), d = sum(k) - sum(l0), v = d > 0 && fall(k) <= fall(l0) + 0.05 && per(k) > per(l0) ? 'HELD UP' : d > 0 ? 'more R, but not safer' : fall(k) < 0.9 * fall(l0) ? 'safer, but less R' : 'FAILED'; if (v === 'HELD UP') held.push(n); L.push(` ${n}: ${k.length} tr ${f1(sum(k))}R (${f1(d)}), ${fall(k).toFixed(0)} -> ${v}`); const M = /\$(\d+)M/.exec(n); if (M) L.push(`   beats ${levelLuck(S, [F], +M[1], sum(k))}% of random coin picks (95% = beyond luck)`); }
+    L.push('', `TIME OF DAY, coins over $10M: trades, R per trade`, ` ${E.map(e => e.k).join(' | ')}`); const Z = E.map(e => e.T.filter(t => t.v >= 1e7)); // every trade, no limits: 4 groups, so one steady group can be luck
+    for (const g of ['Asia 3am-11am', 'London 11am-4pm', 'New York 4pm-midnight', 'late midnight-3am']) { const l = Z.map(x => x.filter(t => sessOf(t.t) === g)), a = l.flat(), b = a.length >= 60 ? boot(a, () => true, o => o[1] ? o[0] / o[1] : null, 4) : null, neg = l.every(x => sum(x) < 0), pos = l.every(x => sum(x) > 0); L.push(`  ${g}: ${l.map(x => `${x.length} ${f3(per(x)).slice(0, 5)}`).join(' | ')}${neg ? (b && b[1] < 0 ? ' <- LOSES, beyond luck' : ' <- loses in all, maybe luck') : pos ? (b && b[0] > 0 ? ' <- EARNS, beyond luck' : ' <- earns in all, maybe luck') : ''}`); }
+    L.push(''); } else L.push(' the fresh days did not finish');
+  L.push('HELD UP: ' + (held.join('; ') || 'none')); return { lines: L, held };
+}
+module.exports = { extra, fees, fresh, tpShare };
+if (require.main === module) { const fs = require('fs'), S = process.argv.slice(3).filter(f => fs.existsSync(f)).map(f => JSON.parse(fs.readFileSync(f, 'utf8'))); if (!S.length) { console.log('no data set finished'); process.exit(1); }
+  console.log(process.argv[2] === 'fresh' ? '======== FRESH DAYS (send this) ========\n' + fresh(S).lines.join('\n') : '======== FEE CHECK (send this) ========\n' + fees(S).lines.join('\n')); }
