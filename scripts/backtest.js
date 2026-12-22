@@ -304,7 +304,7 @@ async function tuneSide(data, sd) { // a change is kept only if the side improve
     const all = data.syms, batched = async (q, name) => { let out = []; for (let i = 0; i < all.length; i += 8) { data.syms = all.slice(i, i + 8); const r = (await run(data, q, {}, true)).trades;
       for (const t of r) if (t.t >= data.testStart) out.push({ t: t.t, e: t.e, side: t.side, sym: t.sym, kind: t.kind, r: t.r, f: t.f, pat: (t.pat || []).includes('crt1h') ? ['crt1h'] : [], db: (t.pat || []).includes('double') ? 1 : 0, ...(args.ml === 'longs' || args.ml === 'shorts' || args.ml === 'pool' ? { tp: t.tp, st: t.st } : {}) }); if (global.gc) global.gc(); console.log(`${name}: ${Math.min(i + 8, all.length)}/${all.length} coins, ${out.length} trades`); } data.syms = all; return out; };
     if (args.ml === 'pool') { // live rules on one data set, saved for scripts/plan.js (SAFER MIX and COIN PICK)
-      const list = await batched({ vol: '1', volx: '0.5', lnear50: '0' }, '1/1 live rules');
+      const list = await batched({ vol: '1', volx: '0.5', lnear50: '0', ...Object.fromEntries(new URLSearchParams(typeof args.set === 'string' ? args.set : '')) }, args.set ? 'live rules, ' + args.set : '1/1 live rules');
       for (const k of Object.keys(data.k)) if (!k.endsWith(':' + IV)) delete data.k[k];
       const pn = require('./alphas.js').panel(data.k, ['BTCUSDT', ...data.syms], IV, IV_MS); data.k = {}; if (global.gc) global.gc();
       fs.writeFileSync(args.json, JSON.stringify(require('./plan.js').pool(list, pn, data.syms, data.testStart, data.end, args.title))); process.exit(0);
