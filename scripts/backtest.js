@@ -6,6 +6,7 @@
 // One side:     --side LONG or --side SHORT; for shorts:  (tunes for longs; a change must help both halves of the tune days, and keep 30%+ of the trades)
 // Options:      --interval 15m|30m|1h   --days 80   --top 50   --tune 0 (only base vs live)   --refresh 1 (download candles again)
 //               --exits 1   normal exits vs all-at-TP1 vs TP1 + re-enter, CRT stop move on vs off (2 full runs)
+//               --ml 1      test two models (nearest neighbours, boosted trees with transfer learning), see scripts/ml.js
 //               --try "sretest=1&di=1|stopatr=1.5"  test these exact sets (| between sets) against live, no tuning (fast)
 // Candles are cached in bt-cache/ (a second run downloads nothing). Full results go to bt-out/<interval>-<time>.json.
 // Send the SUMMARY block it prints at the end.
@@ -119,7 +120,7 @@ const LINK = (() => {
 // A run that was stopped and started again with the same command skips everything already done and carries on.
 const RUNS = path.join(OUT, '.runs'); fs.mkdirSync(RUNS, { recursive: true });
 const CODE = require('crypto').createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'api', 'scan.js'))).digest('hex').slice(0, 12);
-function runKey(data, q, env) { return require('crypto').createHash('sha1').update(JSON.stringify([IV, DAYS, TOP, data.end, CODE, Object.entries(Object.assign({}, LINK, q)).sort(), Object.entries(env || {}).sort()])).digest('hex').slice(0, 20); }
+function runKey(data, q, env) { return require('crypto').createHash('sha1').update(JSON.stringify([IV, DAYS, TOP, data.end, CODE, ...(data.syms.length < 9 && args.ml ? [data.syms.join()] : []), Object.entries(Object.assign({}, LINK, q)).sort(), Object.entries(env || {}).sort()])).digest('hex').slice(0, 20); }
 let reused = 0;
 async function run(data, q, env, light) {
   const keyFile = light ? path.join(RUNS, runKey(data, q, env) + '.json') : null;
@@ -256,6 +257,18 @@ async function tuneSide(data, sd) { // a change is kept only if the side improve
   patchFetch(data);
   scan = require('../api/scan.js');
   if (SIDE && !args.try) { await tuneSide(data, SIDE); process.exit(0); }
+  if (args.ml) { // --ml 1: nearest neighbours and boosted trees (with transfer learning), see scripts/ml.js. Backtest only.
+    const EX = args.mlexits === 'live' ? {} : { stimestop: '0', sstopmove: '0', ltimestop: '12' }; // the per-side exits (Dec 22); --mlexits live = exits as in the link
+    const WIDE = { lretest: '1', sretest: '1', di: '1', lbreak: '0', lmm: '0', lhtf: '0', htfflat: 'paper', htfagainst: 'paper', btcsma: 'paper', ldrop: '0', lsmaflat: '0', emastack: '0', vol: '0', volmax: '0', adxmin: '0', rally: '0', sbody: '0', badpat: '0', structshort: '0', nocrt4h: '0', crt1h: '0', follow: '0', cooldown: '0' };
+    // 8 coins at a time, so the server's 512 MB is enough next to the live bot; each batch is saved, a stopped run carries on
+    const all = data.syms, batched = async (q, name) => { let out = []; for (let i = 0; i < all.length; i += 8) { data.syms = all.slice(i, i + 8); const r = (await run(data, q, {}, true)).trades;
+      for (const t of r) if (t.t >= data.testStart) out.push({ t: t.t, e: t.e, side: t.side, sym: t.sym, kind: t.kind, r: t.r, f: t.f, pat: (t.pat || []).includes('crt1h') ? ['crt1h'] : [] }); if (global.gc) global.gc(); console.log(`${name}: ${Math.min(i + 8, all.length)}/${all.length} coins, ${out.length} trades`); } data.syms = all; return out; };
+    const own = await batched(EX, 'live rules'), wide = await batched(Object.assign({}, WIDE, EX), 'all setups');
+    data.k = {}; if (global.gc) global.gc();
+    const rep = require('./ml.js').report(own, wide, data.testStart, data.end);
+    console.log('\n======== MODELS (send this) ========\n' + rep.lines.join('\n'));
+    process.exit(0);
+  }
   if (args.exits) { // --exits 1: normal TP1-3 plan vs close-all-at-TP1 vs close-at-TP1-and-re-enter, with the CRT stop move on and off
     const cut = data.testStart + (data.end - data.testStart) * 2 / 3;
     const ex = (list, key) => { const v = list.map(t => t[key]).filter(x => x !== null && x !== undefined && isFinite(x)); const tot = v.reduce((a, b) => a + b, 0); return `${v.length} tr ${tot.toFixed(1)}R (${v.length ? (tot / v.length).toFixed(3) : 0}R/tr)`; };
