@@ -120,4 +120,31 @@ function report(ownRaw, broadRaw, start, end, funding) {
   L.push('', ...Object.entries(nm).map(([k, v]) => { const p = pass[k] || []; return `${v}: ${p.length === 2 && p.every(Boolean) ? 'PASS in both tests -> worth a live paper tag' : p.some(Boolean) ? 'MIXED (passed one test of two) -> not good enough' : 'FAIL -> do not use'}`; }), 'PASS = more total R than taking every trade, AND the whole edge range above 0, in both tests.');
   return { lines: L, folds, pass };
 }
-module.exports = { fundingFeatures, report, prep, fold, judge, auc, boost, predict, binner, knn, FN };
+// ---- Dec 22: funding as SIMPLE SKIP RULES (--ml rules). Nothing is fitted: 4 rules x 2 sides, levels fixed before looking at any result.
+// "against" = the trade's side is the crowded side and pays (long with high funding, short with very negative funding).
+const RULES = [
+  { name: 'funding 3bp+ per 8h against', hit: g => g[0] <= -3 },
+  { name: 'funding unusually far against the trade, for that coin', hit: g => g[2] <= -1 },
+  { name: '15bp+ of funding against over 3 days', hit: g => g[1] <= -15 },
+  { name: 'premium unusually far against the trade, for that coin', hit: g => g[4] <= -1 },
+];
+function rulesReport(ownRaw, start, end) {
+  const own = ownRaw.filter(t => t.g && Number.isFinite(t.r)), th = (end - start) / 3, L = [], K = RULES.length * 2, pass = [];
+  const f = (l) => `${l.length} tr ${l.reduce((s, t) => s + t.r, 0).toFixed(1)}R`, tot = l => l.reduce((s, t) => s + t.r, 0);
+  L.push(`${own.length} live-rule trades with funding data. Each rule SKIPS the trades shown; a good rule skips trades that LOSE (minus R).`, `luck correction: ${K} tries`);
+  for (const sd of ['LONG', 'SHORT']) {
+    const S = own.filter(t => t.side === sd); L.push('', `${sd}S, no rule: ${[0, 1, 2].map(n => f(S.filter(t => t.t >= start + n * th && t.t < start + (n + 1) * th))).join(' | ')} | all ${f(S)}`);
+    for (const r of RULES) {
+      const sk = S.filter(t => r.hit(t.g)), kp = S.filter(t => !r.hit(t.g)), P = [0, 1, 2].map(n => sk.filter(t => t.t >= start + n * th && t.t < start + (n + 1) * th));
+      const days = {}; S.forEach(t => { const d = Math.floor(t.t / 864e5); (days[d] = days[d] || []).push([t.r, r.hit(t.g)]); }); const D = Object.values(days), R = rng(7), es = [];
+      if (sk.length >= 20 && kp.length >= 20) for (let b = 0; b < 4000; b++) { let a = 0, an = 0, k = 0, kn = 0; for (let i = 0; i < D.length; i++) for (const [v, h] of D[Math.floor(R() * D.length)]) if (h) { a += v; an++; } else { k += v; kn++; } if (an && kn) es.push(a / an - k / kn); }
+      es.sort((a, b) => a - b); const hi = es.length > 2000 ? es[Math.min(es.length - 1, Math.floor(es.length * (1 - 0.05 / K)))] : null;
+      const enough = sk.length >= 20 && P.every(p => p.length >= 5), every = P.every(p => tot(p) < 0), ok = enough && every && hi !== null && hi < 0; if (ok) pass.push(sd + ' ' + r.name);
+      L.push(`  ${r.name}`, `    skips: ${P.map(f).join(' | ')} | all ${f(sk)} (${sk.length ? (tot(sk) / sk.length).toFixed(3) : 0}R/tr, kept ${kp.length ? (tot(kp) / kp.length).toFixed(3) : 0}R/tr) -> ` +
+        (ok ? 'PASS' : !enough ? 'TOO FEW skipped trades to judge' : tot(sk) >= 0 ? 'FAIL, it skips winners' : every ? 'PROMISING: loses in all 3 periods, but could still be luck' : 'FAIL, not steady: only loses in some periods'));
+    }
+  }
+  L.push('', 'columns: first third | middle third | last third | all 80 days', 'PASS: ' + (pass.join('; ') || 'none') + '. A rule passes only if the skipped trades lose in all 3 periods AND do worse than the kept ones beyond luck.');
+  return { lines: L, pass };
+}
+module.exports = { rulesReport, RULES, fundingFeatures, report, prep, fold, judge, auc, boost, predict, binner, knn, FN };
