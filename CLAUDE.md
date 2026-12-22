@@ -57,7 +57,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
 - **Exits:** longs TP1/TP2/TP3 in thirds. **Shorts since Dec 22: 60% at TP1, the other 40% rides to TP3, stop to entry after TP1** (TP2 = TP3; two orders; replay/log score it as 0.6×1R + 0.4×TP3 or stop). `SHORT_TP1_PCT` / `&stp1pct=`: 100 = all out at TP1, 0 = thirds; model-KEEP gets ¼/¼/½. After TP1 the stop moves to breakeven, then to TP1 after TP2. The CRT guard moves a profit-locked stop past a nearby 1h/4h CRT level (`CRT_GUARD_LOCKED=0` off).
 - **Off or paper by default:**
   - small-profit lock (`SMALL_LOCK=1` on, since Dec 22);
-  - cluster model: ON again Dec 22 (`CM_LIVE=0` off), as tag + TAKE override only. AVOID longs are still alerted AND auto-traded (owner's choice); TAKE groups pass longs the EV gate would skip;
+  - cluster model: PAPER since Dec 22 (owner). Its group (TAKE/AVOID) is still shown on every alert, marked "(paper)"; all alerts are sent and traded as normal. `CM_LIVE=1` / `&cmlive=1` = live TAKE override past the EV gate;
   - supervised model (walk-forward AUC <0.5);
   - BTC-warning close (default NONE; set by env/link `BTC_WARN_CLOSE` / `&bwclose=`);
   - midday sweep short (Telegram + paper only, never traded; `MID_SWEEP=0` off);
@@ -86,7 +86,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
   - Long volume-spike skip back on.
   - New off-by-default long and short switches.
 - **Dec 22:**
-  - Owner: shorts 60% at TP1 + 40% rides to TP3 with stop at entry (first all-out-at-TP1, changed the same day), rally rule off, long volume-spike skip off, cluster model back on as tag + TAKE override (AVOID longs still alerted and traded). Alert cards show one "all out at TP1" line for shorts. If the VPS link or `.env` sets `rally`/`volmax`/`stp1`/`cmlive`, that wins over these defaults.
+  - Owner: shorts 60% at TP1 + 40% rides to TP3 with stop at entry (first all-out-at-TP1, changed the same day), rally rule off, long volume-spike skip off, cluster model back on as tag + TAKE override, then back to paper the same day (tag still shown). Alert cards show one "all out at TP1" line for shorts. If the VPS link or `.env` sets `rally`/`volmax`/`stp1`/`cmlive`, that wins over these defaults.
   - Trade safety fixes: keep the plan on better fills, honest emergency close, stop-mover outside the scan queue, call timeouts (45 s on the VPS), no trade when day PnL is unreadable.
   - Checker and backup scan now use the saved real settings (`liveq:<iv>`).
   - CRT guard measured from the original stop.
