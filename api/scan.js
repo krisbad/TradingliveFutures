@@ -3423,7 +3423,7 @@ async function handleScan(req, res) {
   const deadline = Date.now() + TIME_BUDGET_MS;
   const results = [], shadowResults = [];
   // Dec 22: MIDDAY SWEEP SHORT messages (lib/midsweep.js): Telegram only, never traded. Keeps the candles of the 40 biggest coins for the end of the run.
-  const midOn = authed && !dry && HAS_REDIS && !resultsOnly && !explicit && haveTick && interval === '15m' && q.midsweep !== '0' && process.env.MID_SWEEP !== '0';
+  const midOn = authed && !dry && HAS_REDIS && !resultsOnly && !explicit && haveTick && interval === '15m' && (q.midsweep !== undefined ? q.midsweep === '1' : process.env.MID_SWEEP === '1'); // Dec 23 (owner: "stop sending"): OFF, no alerts, no results. &midsweep=1 / env MID_SWEEP=1 = on
   const midRaw = new Map(midOn ? pairs.filter(x => x !== 'BTCUSDT').sort((a, b) => (tick[b] ? tick[b].vol : 0) - (tick[a] ? tick[a].vol : 0)).slice(0, 40).map(x => [x, null]) : []);
   let next = 0;
   const worker = async () => {

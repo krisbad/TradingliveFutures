@@ -96,7 +96,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
   - cluster model: PAPER since Dec 22 (owner). Its group (TAKE/AVOID) is still shown on every alert, marked "(paper)"; all alerts are sent and traded as normal. `CM_LIVE=1` / `&cmlive=1` = live TAKE override past the EV gate;
   - supervised model (walk-forward AUC <0.5);
   - BTC-warning close (default NONE; set by env/link `BTC_WARN_CLOSE` / `&bwclose=`);
-  - midday sweep short (Telegram + paper only, never traded; `MID_SWEEP=0` off);
+  - midday sweep short: **switched OFF by the owner on Dec 23** (13 live paper trades, 0 wins, -14.65R; 320-day test -0.09R a trade). No alerts, no results, no paper tracking (`MID_SWEEP=1` / `&midsweep=1` on). Hand shorts already taken from its alerts keep their targets;
   - long switch `&lsmaflat=1`;
   - short switch `&spull=1` (sell the rally);
   - per-side exits `sstopmove`/`lstopmove`/`stimestop`/`ltimestop`.
