@@ -52,7 +52,8 @@ This file is the shared memory for Claude sessions. Update it when something imp
       - Every stretch together: longs 1,789 tr -0.053R (lose, just beyond luck), shorts 1,333 tr +0.085R (could be luck).
       - only over $30M: +70.5 | -7.5 | +46.5 | -20.6 = +88.9R, fall 37R, beats 98% of random picks: PASS (one of 5 rules tried, still minus on Feb-Apr). Still PAPER (`vol30`).
       - no longs +71.5R; longs at half stake +43.4R; no longs + over $30M +109.1R (fall 22R, could be luck). Skip longs near SMA50 FAILED (-2.4R, beats 9% of random): don't turn it on.
-    - **CRT sweeps as an entry (Dec 22, `sweep.js`): 4h CRT and daily CRT, 8 improvements, 2 exits, both sides: nothing works, none even promising.** 4h longs -0.21R a trade. Don't auto-trade them. ASIAN / midday result not seen yet.
+    - **CRT sweeps as an entry (Dec 22, `sweep.js`): 4h CRT and daily CRT, 8 improvements, 2 exits, both sides: nothing works, none even promising.** 4h longs -0.21R a trade. Don't auto-trade them.
+    - **ASIAN and MIDDAY range sweeps, same test (Dec 22): nothing works.** Asian shorts 8,543 tr -0.114R, longs 9,626 tr -0.185R. Midday shorts (the live paper alerts) +212 | -407 | -19 | -464R = 7,229 tr -0.094R: Oct-Dec, where the idea came from, was the only good stretch. Midday longs -0.278R. Least bad: midday shorts after a poke over 1 ATR, 1,270 tr -0.019R. Keep paper only.
   - `real.js`: real account vs plan, read only.
 
 ## Working rules
