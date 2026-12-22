@@ -18,6 +18,10 @@ try {
 process.on('unhandledRejection', (e) => console.error('unhandledRejection', e));
 process.on('uncaughtException', (e) => console.error('uncaughtException', e));
 
+// Dec 22: any outside call without its own time limit gives up after 45 s, so one stuck request can't block the scan queue.
+const rawFetch = global.fetch;
+global.fetch = (u, o) => (o && o.signal) || /^http:\/\/localhost/.test(String(u && u.url || u)) ? rawFetch(u, o) : rawFetch(u, Object.assign({}, o, { signal: AbortSignal.timeout(45000) }));
+
 const handlers = {
   auth: require('./api/auth.js'),
   daily: require('./api/daily.js'),
@@ -60,6 +64,26 @@ function readBody(req) {
 
 let scanRunning = false;
 
+// Dec 22: TRADE WORK (stop-mover, BTC lock, small-profit lock) for the every-minute checker runs HERE, outside the scan queue. Scans run one
+// at a time, so stop moves used to wait until a running scan was done. Same order and same URL switches as in api/scan.js.
+let tradeBusy = false;
+async function tradeWork(q) {
+  if (tradeBusy) return console.log('[trade] still running, skipped');
+  tradeBusy = true; const t0 = Date.now(), out = {};
+  try {
+    const { redis, loadKey } = handlers.auth, send = (t) => handlers.scan.__test.deliver(t), main = (q.interval || process.env.SCAN_INTERVAL || '1h') === (process.env.AUTO_TRADE_IV || '15m');
+    const run = async (name, fn) => { try { out[name] = await fn(); } catch (e) { out[name] = { error: String(e.message || e) }; } };
+    if (q.stopmover !== '0') await run('stopMover', () => require('./lib/stopmove.js').runStopMover(redis, loadKey));
+    if (main && q.bwlock !== '0') await run('btcLock', () => require('./lib/btclock.js').runBtcLock(redis, loadKey, send));
+    if (main && q.smalllock !== '0') await run('smallLock', () => require('./lib/smalllock.js').runSmallLock(redis, loadKey, send));
+  } finally {
+    tradeBusy = false;
+    const acts = Object.values(out).flatMap((v) => (v && v.actions) || []), err = Object.entries(out).filter(([, v]) => v && (v.error || v.skipped)).map(([k, v]) => k + ': ' + (v.error || v.skipped));
+    console.log('[trade] ' + ((Date.now() - t0) / 1000).toFixed(1) + 's actions=' + acts.length + (acts.length ? ' ' + JSON.stringify(acts).slice(0, 400) : '') + (err.length ? ' | ' + err.join('; ') : ''));
+  }
+}
+const isChecker = (q) => q.only === 'results' && q.dry !== '1' && !!process.env.CRON_SECRET;
+
 const server = http.createServer(async (req, res) => {
   wrapRes(res);
   const url = new URL(req.url, 'http://localhost');
@@ -76,6 +100,11 @@ const server = http.createServer(async (req, res) => {
   if (!handler) return res.status(404).json({ error: 'Unknown API' });
   req.query = Object.fromEntries(url.searchParams);
   if (req.method !== 'GET' && req.method !== 'HEAD') req.body = await readBody(req);
+
+  if (m[1] === 'scan' && isChecker(req.query) && (req.query.key === process.env.CRON_SECRET || req.headers.authorization === 'Bearer ' + process.env.CRON_SECRET)) {
+    tradeWork(Object.assign({}, req.query)).catch((e) => console.error('[trade]', e));
+    Object.assign(req.query, { stopmover: '0', bwlock: '0', smalllock: '0' }); // done above, not again inside the queued scan
+  }
 
   // Background mode for cron: add &bg=1 to the scan URL.
   // Replies at once, runs the scan afterwards, and skips if one is still running.
@@ -154,7 +183,11 @@ if (fs.existsSync(JOBS_FILE)) {
     if (stamp === lastMin || d.getUTCSeconds() < 2) return; lastMin = stamp; // ~2s after the minute starts, so the candle has closed
     jobs.forEach((j) => {
       if (j.mins && !j.mins.includes(m)) return;
-      if (j.busy) return console.log('[job] ' + j.name + ' still running, skipped');
+      if (j.busy) {
+        const q = Object.fromEntries(new URL(j.path, 'http://localhost').searchParams);
+        if (isChecker(q) && q.key === process.env.CRON_SECRET) tradeWork(q).catch((e) => console.error('[trade]', e)); // the checker still waits behind a scan: stops are looked after anyway
+        return console.log('[job] ' + j.name + ' still running, skipped');
+      }
       j.busy = true; const t0 = Date.now(), ac = new AbortController(), to = setTimeout(() => ac.abort(), 170000);
       fetch('http://localhost:' + PORT + j.path, { signal: ac.signal })
         .then(async (r) => { const txt = await r.text(); let sum = ''; try { const o = JSON.parse(txt); sum = ['signals', 'scanned', 'errors', 'error'].filter((k) => o[k] !== undefined).map((k) => k + '=' + (Array.isArray(o[k]) ? o[k].length : typeof o[k] === 'object' ? JSON.stringify(o[k]).slice(0, 80) : o[k])).join(' '); } catch (e) { sum = txt.slice(0, 80); }
@@ -188,7 +221,7 @@ if (process.env.AUTO_UPDATE !== '0' && fs.existsSync(path.join(__dirname, '.git'
       const [here, there] = [await git('rev-parse', 'HEAD'), await git('rev-parse', 'origin/main')];
       if (here === there) return;
       if (await git('status', '--porcelain', '--untracked-files=no')) return console.log('[update] new code on GitHub, but files here were edited by hand: not updating (run git stash, then git pull)');
-      while ((global.__jobsBusy && global.__jobsBusy()) || scanRunning) await new Promise((r) => setTimeout(r, 5000));
+      while ((global.__jobsBusy && global.__jobsBusy()) || scanRunning || tradeBusy) await new Promise((r) => setTimeout(r, 5000));
       const changed = await git('diff', '--name-only', here, there);
       await git('merge', '--ff-only', '-q', 'origin/main');
       if (/(^|\n)package\.json$/.test(changed)) await new Promise((r) => execFile('npm', ['install', '--omit=dev'], { cwd: __dirname, timeout: 300000 }, () => r()));

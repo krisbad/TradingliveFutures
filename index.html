@@ -5008,7 +5008,8 @@ function formatPrice(p) {
         const u = bal.find(x => x.asset === 'USDT'), wallet = u ? parseFloat(u.balance) : 0;
         const day0 = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate());
         let pnl = 0;
-        try { (await trReq('GET', '/fapi/v1/income', { startTime: day0, limit: 1000 })).forEach(x => { if (['REALIZED_PNL', 'COMMISSION', 'FUNDING_FEE'].includes(x.incomeType)) pnl += +x.income; }); } catch (e) {}
+        try { (await trReq('GET', '/fapi/v1/income', { startTime: day0, limit: 1000 })).forEach(x => { if (['REALIZED_PNL', 'COMMISSION', 'FUNDING_FEE'].includes(x.incomeType)) pnl += +x.income; }); }
+        catch (e) { throw new Error("Today's PnL could not be read from Binance, so the daily loss limit can't be checked. Try again in a moment."); }
         const startBal = wallet - pnl;
         if (startBal > 0 && pnl <= -startBal * TR_LIM.dayLossPct / 100) throw new Error(`Daily loss limit hit (${pnl.toFixed(2)} USDT today, max -${TR_LIM.dayLossPct}%). No new trades until 00:00 UTC (03:00 Nairobi).`);
         return { wallet, avail: u ? parseFloat(u.availableBalance) : 0, pnl, mine };
@@ -5077,7 +5078,13 @@ function formatPrice(p) {
         try { stopId = String((await trReq('POST', '/fapi/v1/algoOrder', Object.assign(algo(T.sl), { type: 'STOP_MARKET', closePosition: 'true' }))).algoId || ''); }
         catch (e) {
           if (T.market) { // never leave a position without a stop: close it again right away
-            try { await trReq('POST', '/fapi/v1/order', { symbol: sym, side: exit, type: 'MARKET', quantity: qty, reduceOnly: 'true' }); } catch (e2) {}
+            let gone = false;
+            for (let n = 0; n < 3 && !gone; n++) { // only say "closed" when Binance shows no position left
+              try { await trReq('POST', '/fapi/v1/order', { symbol: sym, side: exit, type: 'MARKET', quantity: qty, reduceOnly: 'true' }); } catch (e2) {}
+              await new Promise(r => setTimeout(r, 700));
+              try { gone = !(await trReq('GET', '/fapi/v2/positionRisk', { symbol: sym })).some(p => +p.positionAmt !== 0); } catch (e2) {}
+            }
+            if (!gone) { trLog('STOP FAILED (' + e.message + ') and closing was NOT confirmed. The position may be OPEN WITHOUT A STOP. Check it in Binance now.', true); showToast('NO STOP: check Binance now'); return; }
             trLog('STOP FAILED (' + e.message + '), so the position was closed again at market. Nothing is open.', true); showToast('Stop failed, trade closed'); return;
           }
           try { await trReq('DELETE', '/fapi/v1/allOpenOrders', { symbol: sym }); } catch (e2) {}
