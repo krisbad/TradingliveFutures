@@ -125,6 +125,12 @@ let TP_SEEN = new Set();  // Dec 12: "<sym>:<closeTime>:<level>" for every TP re
                           // means that TP came FIRST, so a candle that later also hits the original stop is scored TP -> breakeven, not -1R (TRUST Dec 12)
 let FORMING_STOP = true;   // a wick through the stop inside the still-forming candle counts as a stop (matches a real exchange stop). &formstop=0 = old behaviour
 let MAX_SAME_SIDE = 2;      // max open + newly sent trades on the SAME side at once; altcoins move together (&maxside=<n>, 0 = off)
+// Dec 22: exits per side. null = the common STOP_MOVE / TIME_STOP_BARS above. &sstopmove= &lstopmove= (0|1|2), &stimestop= &ltimestop= (candles, 0 = off).
+// A side switch given here also goes to the REAL account: auto-trade writes it into the trade's plan (sm, tsb) when the trade opens and
+// lib/stopmove.js follows it. Without a side switch the account keeps its old exits (stop moves, no time stop); open trades never change.
+let SM_SIDE = { LONG: null, SHORT: null }, TS_SIDE = { LONG: null, SHORT: null };
+const smOf = (side) => SM_SIDE[side] ?? STOP_MOVE, tsOf = (side) => TS_SIDE[side] ?? TIME_STOP_BARS;
+const exitText = (side) => [SM_SIDE[side] === 0 ? 'stop stays put after TP1/TP2' : null, TS_SIDE[side] > 0 ? `closed after ${TS_SIDE[side]} candles without TP1` : TS_SIDE[side] === 0 ? 'no time stop' : null].filter(Boolean).join(' · ');
 const DEFAULTS = { MIN_STOP_PCT, MAX_STOP_PCT, TIME_STOP_BARS, TIME_STOP_GRACE_R, TIME_STOP_EXT, ADX_MIN, ADX_DIR, ADX_RISING, DI_SIGNAL, DI_ADX_MIN, STOP_MOVE, COOLDOWN_H, BTC_BOUNCE_PCT, BTC_BOUNCE_BARS, BTC_GREEN_ATR, BTC_VOL_X, MAX_SAME_SIDE };   // every request starts from these (a warm instance used to keep the last &minstop= etc.)
 
 // ---- Upstash Redis (REST): remembers which entries were REALLY sent, so results are only posted for those ----
@@ -188,12 +194,12 @@ const CHECKER_LIVE = (q, saved) => { const own = new Set(['key', 'only', 'interv
   Object.keys(saved).forEach(k => { if (!own.has(k)) q[k] = saved[k]; }); return q; };
 const isFinal = (t) => t.status === 'SL' || t.status === 'TS' || t.status === 'TP3';
 const bestTp = (t) => { const tp = t.events.filter(e => /^TP\d$/.test(e.type)).map(e => +e.type.slice(2)); return tp.length ? Math.max(...tp) : 0; };
-function slScale(b) { // scale-out R of a trade that ends at its stop after reaching target b (0-2), for the stop rule in force
+function slScale(b, side) { const STOP_MOVE = smOf(side); // scale-out R of a trade that ends at its stop after reaching target b (0-2), for the stop rule in force
   if (b === 0) return -1;
   if (b === 1) return STOP_MOVE > 0 ? 1 / 3 : -1 / 3;
   return STOP_MOVE === 0 ? 2 / 3 : STOP_MOVE === 1 ? 4 / 3 : 1;
 }
-function slHold(b) { // whole position held to TP3: stopped at entry = 0R, stopped at TP1 = +1R
+function slHold(b, side) { const STOP_MOVE = smOf(side); // whole position held to TP3: stopped at entry = 0R, stopped at TP1 = +1R
   if (b === 0) return -1;
   if (b === 1) return STOP_MOVE > 0 ? 0 : -1;
   return STOP_MOVE === 0 ? -1 : STOP_MOVE === 1 ? 1 : 0;
@@ -221,7 +227,7 @@ function tp1ExitShadow(t, j1, h, l, c, n) {
     if (reached > b) {
       b = reached;
       if (b === 3) return { x1: 1, x2: 1 + 2 - FEE_PCT / (R / e * 100), re: true, leg: 2 };
-      if (STOP_MOVE > 0) { const ns = STOP_MOVE === 1 && b >= 2 ? tps[0] : e; if (long ? ns > stop : ns < stop) stop = ns; }
+      if (smOf(t.side) > 0) { const ns = smOf(t.side) === 1 && b >= 2 ? tps[0] : e; if (long ? ns > stop : ns < stop) stop = ns; }
     }
   }
   return { x1: 1, x2: null, re: true, leg: null }; // second leg still open
@@ -251,8 +257,8 @@ function tradeRs(t) { // gross R under each scoring rule; null while the trade i
   // stopped: 1/3 booked at each TP reached, the rest closed at the stop's real R (same as slScale/slHold for the normal stop levels,
   // but also right when the stop sat at the +0.3R time-stop lock)
   const sr = t.status === 'SL' && lastE && typeof lastE.r === 'number' ? lastE.r : null;
-  const rs = tp3 ? (3 + m) / 3 : sr !== null ? b * (b + 1) / 6 + (3 - b) / 3 * sr : slScale(b);
-  const rh = tp3 ? m : sr !== null ? sr : slHold(b);
+  const rs = tp3 ? (3 + m) / 3 : sr !== null ? b * (b + 1) / 6 + (3 - b) / 3 * sr : slScale(b, t.side);
+  const rh = tp3 ? m : sr !== null ? sr : slHold(b, t.side);
   return { rs, rh, rb: b > 0 ? (b === 3 ? m : b) : -1 };
 }
 const tradeCost = (t) => FEE_PCT / (t.risk / t.entry * 100);   // costs in R: a 0.5% stop makes 0.14% costs = 0.28R
@@ -1164,10 +1170,10 @@ function safeStopShadow(t, h, l, i, n) {
     if (tp >= 3) return booked;
     let stop = t.stop, last = j1;
     const move = (tpNow, from, to) => {
-      const exact = STOP_MOVE === 1 && tpNow >= 2 ? t.tp1 : t.entry;
+      const exact = smOf(t.side) === 1 && tpNow >= 2 ? t.tp1 : t.entry;
       let ns = exact;
       if (safe) { let ext = long ? Infinity : -Infinity; for (let k = from; k <= to; k++) ext = long ? Math.min(ext, l[k]) : Math.max(ext, h[k]); ns = long ? Math.min(exact, ext - SAFE_BUF_R * R) : Math.max(exact, ext + SAFE_BUF_R * R); }
-      if (STOP_MOVE > 0 && (long ? ns > stop : ns < stop)) stop = ns;
+      if (smOf(t.side) > 0 && (long ? ns > stop : ns < stop)) stop = ns;
     };
     move(tp, i + 1, j1);
     for (let j = j1 + 1; j <= n; j++) {
@@ -1182,7 +1188,7 @@ function safeStopShadow(t, h, l, i, n) {
 }
 // SHADOW ONLY (Dec 11): "early partial" — close 1/4 at +EP_R (default 0.5R), the other 3/4 in equal parts at TP1/TP2/TP3,
 // vs today's plan (1/3 at each TP). Same stop rule for both (entry after TP1, TP1 after TP2), same plain time stop (no TP1 and
-// no grace after TIME_STOP_BARS candles: exit at that close). Gross R, before fees (the early close adds one small exit fee).
+// no grace after tsOf(t.side) candles: exit at that close). Gross R, before fees (the early close adds one small exit fee).
 let EP_R = 0.5; // &epr=<R>
 function earlyPartialShadow(t, h, l, c, i, n) {
   const long = t.side === 'LONG', R = t.risk, tps = [t.tp1, t.tp2, t.tp3], tpR = [1, 2, t.tp3R || 3];
@@ -1190,14 +1196,14 @@ function earlyPartialShadow(t, h, l, c, i, n) {
   const run = (early) => {
     const tpPart = early ? 0.25 : 1 / 3; let left = 1, got = 0, tp = 0, ep = false, stop = t.stop;
     for (let j = i + 1; j <= n; j++) {
-      if (TIME_STOP_BARS > 0 && tp === 0 && j - i > TIME_STOP_BARS) { const rr = long ? (c[j - 1] - t.entry) / R : (t.entry - c[j - 1]) / R; return got + left * Math.max(-1, Math.min(1, rr)); }
+      if (tsOf(t.side) > 0 && tp === 0 && j - i > tsOf(t.side)) { const rr = long ? (c[j - 1] - t.entry) / R : (t.entry - c[j - 1]) / R; return got + left * Math.max(-1, Math.min(1, rr)); }
       if (long ? l[j] <= stop : h[j] >= stop) return got + left * ((long ? stop - t.entry : t.entry - stop) / R);
       if (early && !ep && (long ? h[j] >= epPx : l[j] <= epPx)) { ep = true; got += 0.25 * EP_R; left -= 0.25; }
       let reached = tp; tps.forEach((lv, m) => { if (long ? h[j] >= lv : l[j] <= lv) reached = Math.max(reached, m + 1); });
       if (reached > tp) {
         for (let m = tp; m < reached; m++) { const q = m === 2 ? left : Math.min(left, tpPart); got += q * tpR[m]; left -= q; }
         tp = reached; if (tp >= 3 || left <= 1e-9) return got;
-        if (STOP_MOVE > 0) { const ns = STOP_MOVE === 1 && tp >= 2 ? t.tp1 : t.entry; if (long ? ns > stop : ns < stop) stop = ns; }
+        if (smOf(t.side) > 0) { const ns = smOf(t.side) === 1 && tp >= 2 ? t.tp1 : t.entry; if (long ? ns > stop : ns < stop) stop = ns; }
       }
     }
     return null;
@@ -1218,13 +1224,13 @@ function btcWarnShadow(t, h, l, c, i, n, ct, btcMom) {
   const run = (mode) => {
     let left = 1, got = 0, tp = 0, stop = t.stop, acted = false;
     for (let j = i + 1; j <= n; j++) {
-      if (TIME_STOP_BARS > 0 && tp === 0 && j - i > TIME_STOP_BARS) { const rr = long ? (c[j - 1] - t.entry) / R : (t.entry - c[j - 1]) / R; return got + left * Math.max(-1, Math.min(1, rr)); }
+      if (tsOf(t.side) > 0 && tp === 0 && j - i > tsOf(t.side)) { const rr = long ? (c[j - 1] - t.entry) / R : (t.entry - c[j - 1]) / R; return got + left * Math.max(-1, Math.min(1, rr)); }
       if (long ? l[j] <= stop : h[j] >= stop) return got + left * ((long ? stop - t.entry : t.entry - stop) / R);
       let reached = tp; tps.forEach((lv, m) => { if (long ? h[j] >= lv : l[j] <= lv) reached = Math.max(reached, m + 1); });
       if (reached > tp) {
         for (let m = tp; m < reached; m++) { const q = m === 2 ? left : Math.min(left, 1 / 3); got += q * tpR[m]; left -= q; }
         tp = reached; if (tp >= 3 || left <= 1e-9) return got;
-        if (STOP_MOVE > 0) { const ns = STOP_MOVE === 1 && tp >= 2 ? t.tp1 : t.entry; if (long ? ns > stop : ns < stop) stop = ns; }
+        if (smOf(t.side) > 0) { const ns = smOf(t.side) === 1 && tp >= 2 ? t.tp1 : t.entry; if (long ? ns > stop : ns < stop) stop = ns; }
       }
       if (!acted) {
         const m = btcMom.stateAt(ct[j]);
@@ -1266,11 +1272,11 @@ function fbsShadow(sym, h, l, c, ct, n, btcMom) {
       const tps = [entry - risk, entry - 2 * risk, entry - 3 * risk];
       let tp = 0, cur = stop, r = null, end = -1, rangeHit = false;
       for (let j = i + 1; j <= n; j++) {
-        if (TIME_STOP_BARS > 0 && tp === 0 && j - i > TIME_STOP_BARS) { r = Math.max(-1, Math.min(1, (entry - c[j - 1]) / risk)); end = j - 1; break; }
-        if (h[j] >= cur) { r = tp === 0 ? -1 : slScale(tp); end = j; break; }
+        if (tsOf('SHORT') > 0 && tp === 0 && j - i > tsOf('SHORT')) { r = Math.max(-1, Math.min(1, (entry - c[j - 1]) / risk)); end = j - 1; break; }
+        if (h[j] >= cur) { r = tp === 0 ? -1 : slScale(tp, 'SHORT'); end = j; break; }
         if (l[j] <= R0) rangeHit = true;
         let reached = tp; tps.forEach((lv, m) => { if (l[j] <= lv) reached = Math.max(reached, m + 1); });
-        if (reached > tp) { tp = reached; if (tp === 3) { r = 2; end = j; break; } const ns = STOP_MOVE === 1 && tp >= 2 ? tps[0] : entry; if (STOP_MOVE > 0 && ns < cur) cur = ns; }
+        if (reached > tp) { tp = reached; if (tp === 3) { r = 2; end = j; break; } const ns = smOf('SHORT') === 1 && tp >= 2 ? tps[0] : entry; if (smOf('SHORT') > 0 && ns < cur) cur = ns; }
       }
       if (r !== null) {
         const m = btcMom && sym !== 'BTCUSDT' ? btcMom.stateAt(ct[i]) : null, sp = risk / entry * 100;
@@ -1304,10 +1310,10 @@ function flipShadow(t, h, l, c, ct, n, btcMom) {
     const tps = [entry - risk, entry - 2 * risk, entry - 3 * risk];
     let tp = 0, cur = stop, r = null;
     for (let j = k + 1; j <= n; j++) {
-      if (TIME_STOP_BARS > 0 && tp === 0 && j - k > TIME_STOP_BARS) { r = Math.max(-1, Math.min(1, (entry - c[j - 1]) / risk)); break; }
-      if (h[j] >= cur) { r = slScale(tp); break; }
+      if (tsOf('SHORT') > 0 && tp === 0 && j - k > tsOf('SHORT')) { r = Math.max(-1, Math.min(1, (entry - c[j - 1]) / risk)); break; }
+      if (h[j] >= cur) { r = slScale(tp, 'SHORT'); break; }
       let reached = tp; tps.forEach((lv, m) => { if (l[j] <= lv) reached = Math.max(reached, m + 1); });
-      if (reached > tp) { tp = reached; if (tp === 3) { r = 2; break; } const ns = STOP_MOVE === 1 && tp >= 2 ? tps[0] : entry; if (STOP_MOVE > 0 && ns < cur) cur = ns; }
+      if (reached > tp) { tp = reached; if (tp === 3) { r = 2; break; } const ns = smOf('SHORT') === 1 && tp >= 2 ? tps[0] : entry; if (smOf('SHORT') > 0 && ns < cur) cur = ns; }
     }
     if (r === null) return { open: 1 };
     const sp = risk / entry * 100;
@@ -1455,10 +1461,10 @@ function simLeg(long, k, entry, stop, h, l, c, n) { // position opened at the cl
   let b = 0, cur = stop;
   const done = (r) => ({ r: +r.toFixed(3), net: +(r - FEE_PCT / sp).toFixed(3), tp: b, sp: +sp.toFixed(2) });
   for (let j = k + 1; j <= n; j++) {
-    if (TIME_STOP_BARS > 0 && b === 0 && j - k > TIME_STOP_BARS) return done(Math.max(-1, Math.min(1, (long ? c[j - 1] - entry : entry - c[j - 1]) / risk)));
+    if (tsOf(long ? 'LONG' : 'SHORT') > 0 && b === 0 && j - k > tsOf(long ? 'LONG' : 'SHORT')) return done(Math.max(-1, Math.min(1, (long ? c[j - 1] - entry : entry - c[j - 1]) / risk)));
     if (long ? l[j] <= cur : h[j] >= cur) { const sr = (long ? cur - entry : entry - cur) / risk; return done(b * (b + 1) / 6 + (3 - b) / 3 * sr); }
     let reached = b; tps.forEach((lv, m) => { if (long ? h[j] >= lv : l[j] <= lv) reached = Math.max(reached, m + 1); });
-    if (reached > b) { b = reached; if (b === 3) return done(2); if (STOP_MOVE > 0) { const ns = STOP_MOVE === 1 && b >= 2 ? tps[0] : entry; if (long ? ns > cur : ns < cur) cur = ns; } }
+    if (reached > b) { b = reached; if (b === 3) return done(2); if (smOf(long ? 'LONG' : 'SHORT') > 0) { const ns = smOf(long ? 'LONG' : 'SHORT') === 1 && b >= 2 ? tps[0] : entry; if (long ? ns > cur : ns < cur) cur = ns; } }
   }
   return { open: 1 };
 }
@@ -1509,11 +1515,11 @@ function crtStopLeg(t, h, l, c, i, n, a, names) {
   const tps = [t.tp1, t.tp2, t.tp3], tpR = tps.map(x => (long ? x - t.entry : t.entry - x) / R);
   let b = 0, cur = stop, got = 0, r = null;
   for (let j = i + 1; j <= n; j++) {
-    if (TIME_STOP_BARS > 0 && b === 0 && j - i > TIME_STOP_BARS) { r = Math.max(-Math.abs(t.entry - stop) / R, Math.min(1, (long ? c[j - 1] - t.entry : t.entry - c[j - 1]) / R)); break; }
+    if (tsOf(t.side) > 0 && b === 0 && j - i > tsOf(t.side)) { r = Math.max(-Math.abs(t.entry - stop) / R, Math.min(1, (long ? c[j - 1] - t.entry : t.entry - c[j - 1]) / R)); break; }
     if (long ? l[j] <= cur : h[j] >= cur) { r = got + (3 - b) / 3 * ((long ? cur - t.entry : t.entry - cur) / R); break; }
     let reached = b; tps.forEach((x, m) => { if (long ? h[j] >= x : l[j] <= x) reached = Math.max(reached, m + 1); });
     if (reached > b) { for (let m = b; m < reached; m++) got += tpR[m] / 3; b = reached; if (b === 3) { r = got; break; }
-      if (STOP_MOVE > 0) { const ns = STOP_MOVE === 1 && b >= 2 ? t.tp1 : t.entry; if (long ? ns > cur : ns < cur) cur = ns; } }
+      if (smOf(t.side) > 0) { const ns = smOf(t.side) === 1 && b >= 2 ? t.tp1 : t.entry; if (long ? ns > cur : ns < cur) cur = ns; } }
   }
   if (r === null) return { open: 1 };
   return { r: +r.toFixed(3), net: +(r - FEE_PCT / sp0).toFixed(3), tp: b, lvl, wR: +(Math.abs(t.entry - stop) / R).toFixed(2) };
@@ -1537,11 +1543,11 @@ function sweepShadow(t, h, l, c, i, n) {
       const tps = [t.tp1, t.tp2, t.tp3], sp = risk / e * 100, tpR = tps.map(lv => (long ? lv - e : e - lv) / risk);
       let b = 0, cur = t.stop, got = 0, r = null;
       for (let j = i + 2; j <= n; j++) {
-        if (TIME_STOP_BARS > 0 && b === 0 && j - (i + 1) > TIME_STOP_BARS) { r = Math.max(-1, Math.min(1, (long ? c[j - 1] - e : e - c[j - 1]) / risk)); break; }
+        if (tsOf(t.side) > 0 && b === 0 && j - (i + 1) > tsOf(t.side)) { r = Math.max(-1, Math.min(1, (long ? c[j - 1] - e : e - c[j - 1]) / risk)); break; }
         if (long ? l[j] <= cur : h[j] >= cur) { r = got + (3 - b) / 3 * ((long ? cur - e : e - cur) / risk); break; }
         let reached = b; tps.forEach((lv, m) => { if (long ? h[j] >= lv : l[j] <= lv) reached = Math.max(reached, m + 1); });
         if (reached > b) { for (let m = b; m < reached; m++) got += tpR[m] / 3; b = reached; if (b === 3) { r = got; break; }
-          if (STOP_MOVE > 0) { const ns = STOP_MOVE === 1 && b >= 2 ? t.tp1 : e; if (long ? ns > cur : ns < cur) cur = ns; } }
+          if (smOf(t.side) > 0) { const ns = smOf(t.side) === 1 && b >= 2 ? t.tp1 : e; if (long ? ns > cur : ns < cur) cur = ns; } }
       }
       conf = r === null ? { open: 1 } : { r: +r.toFixed(3), net: +(r - FEE_PCT / sp).toFixed(3), tp: b };
     }
@@ -1875,7 +1881,7 @@ function trailShadow(t, h, l, i, n, R) {
     if (tp >= 3) return booked;
     let stop = t.stop;
     const tighten = (ns) => { if (long ? ns > stop : ns < stop) stop = ns; };
-    const moveTp = () => { if (STOP_MOVE > 0) tighten(STOP_MOVE === 1 && tp >= 2 ? t.tp1 : t.entry); };
+    const moveTp = () => { if (smOf(t.side) > 0) tighten(smOf(t.side) === 1 && tp >= 2 ? t.tp1 : t.entry); };
     moveTp();
     for (let j = j1 + 1; j <= n; j++) {
       if (trail) { const k = j - 3; if (k > i && (long ? isPivLo(l, k) : isPivHi(h, k))) tighten(long ? l[k] - SX_BUF * R : h[k] + SX_BUF * R); } // swing k is confirmed by closed candles k+1, k+2 -> used from candle k+3 (no look-ahead)
@@ -2020,13 +2026,13 @@ function blockedReplay(sym, h, l, c, v, ct, dm, n, useTrend, volX, htf, btc, op,
     const tps = [1, 2, tp3R].map(k => entry + dir * risk * k);
     let stop = entry - dir * risk, b = 0, r = null, end = n;
     for (let j = i + 1; j <= n; j++) {
-      if (TIME_STOP_BARS > 0 && b === 0 && j - i > TIME_STOP_BARS) { r = Math.max(-1, Math.min(1, dir * (c[j - 1] - entry) / risk)); end = j - 1; break; }
+      if (tsOf(side) > 0 && b === 0 && j - i > tsOf(side)) { r = Math.max(-1, Math.min(1, dir * (c[j - 1] - entry) / risk)); end = j - 1; break; }
       if (side === 'LONG' ? l[j] <= stop : h[j] >= stop) { const sr = dir * (stop - entry) / risk; r = b * (b + 1) / 6 + (3 - b) / 3 * sr; end = j; break; }
       let reached = b; tps.forEach((lv, m) => { if (side === 'LONG' ? h[j] >= lv : l[j] <= lv) reached = Math.max(reached, m + 1); });
       if (reached > b) {
         b = reached;
         if (b === 3) { r = (3 + tp3R) / 3; end = j; break; }
-        if (STOP_MOVE > 0) { const ns = STOP_MOVE === 1 && b >= 2 ? tps[0] : entry; if (side === 'LONG' ? ns > stop : ns < stop) stop = ns; }
+        if (smOf(side) > 0) { const ns = smOf(side) === 1 && b >= 2 ? tps[0] : entry; if (side === 'LONG' ? ns > stop : ns < stop) stop = ns; }
       }
     }
     busy[side] = end;
@@ -2157,12 +2163,12 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom, light) { // 
     if (SHORT_TP1_ALL && t.side === 'SHORT') { t.tp2 = t.tp1; t.tp3 = t.tp1; t.tp1All = 1; }
     if (PULL_LONG && t.side === 'LONG' && !s.pulled) { pend = { i0: i, until: i + WT_BARS, tp1: t.tp1 }; if (i >= n - WT_BARS) filtered = 'LONG armed: waiting for a red dip to SMA20 that closes above SMA50 (pullback rule)'; continue; }
     const long = t.side === 'LONG', tps = [t.tp1, t.tp2, t.tp3];
-    let tp = 0, tsProt = false, curStop = t.stop; // curStop moves up after TP1/TP2 when STOP_MOVE is on; t.stop stays the stop that was sent
+    let tp = 0, tsProt = false, curStop = t.stop; // curStop moves up after TP1/TP2 when smOf(t.side) is on; t.stop stays the stop that was sent
     for (let j = i + 1; j <= n; j++) {
-      // time stop: no TP1 yet after TIME_STOP_BARS candles -> exit at that candle's close (counted by its real R, usually a small loss)
-      if (TIME_STOP_BARS > 0 && tp === 0 && j - i > TIME_STOP_BARS) {
+      // time stop: no TP1 yet after tsOf(t.side) candles -> exit at that candle's close (counted by its real R, usually a small loss)
+      if (tsOf(t.side) > 0 && tp === 0 && j - i > tsOf(t.side)) {
         const jj = j - 1, rr = long ? (c[jj] - t.entry) / t.risk : (t.entry - c[jj]) / t.risk;
-        const hardEnd = j - i > TIME_STOP_BARS * Math.max(1, TIME_STOP_EXT);
+        const hardEnd = j - i > tsOf(t.side) * Math.max(1, TIME_STOP_EXT);
         if (TIME_STOP_GRACE_R > 0 && rr >= TIME_STOP_GRACE_R && !hardEnd) {
           // clearly green at the time stop: do not cut it, protect it (stop to +0.3R) and let it run to the extended limit
           const lock = long ? t.entry + t.risk * 0.3 : t.entry - t.risk * 0.3;
@@ -2175,14 +2181,14 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom, light) { // 
       }
       // conservative: if one candle touches both the stop and a target, the stop counts first,
       // UNLESS the TP card for this trade was already posted (we saw the TP first): then TP -> stop moved -> the moved stop is checked on this candle
-      if (STOP_MOVE > 0 && tp < 2 && (long ? l[j] <= curStop : h[j] >= curStop)) {
+      if (smOf(t.side) > 0 && tp < 2 && (long ? l[j] <= curStop : h[j] >= curStop)) {
         let seenLv = 0;
         tps.forEach((lv, m) => { if (m < 2 && m + 1 > tp && (long ? h[j] >= lv : l[j] <= lv) && TP_SEEN.has(`${sym}:${t.closeTime}:${m + 1}`)) seenLv = m + 1; });
         if (seenLv > tp) {
           for (let m = tp + 1; m <= seenLv; m++) t.events.push({ type: 'TP' + m, time: ct[j], price: tps[m - 1], r: m, idx: j, seenFirst: true });
           if (t.j1 === undefined) t.j1 = j;
           tp = seenLv;
-          const ns = STOP_MOVE === 1 && tp >= 2 ? t.tp1 : t.entry; if (long ? ns > curStop : ns < curStop) curStop = ns;
+          const ns = smOf(t.side) === 1 && tp >= 2 ? t.tp1 : t.entry; if (long ? ns > curStop : ns < curStop) curStop = ns;
         }
       }
       if (long ? l[j] <= curStop : h[j] >= curStop) {
@@ -2211,7 +2217,7 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom, light) { // 
           t.runnerMaxR = +Math.min(Math.max(5, t.tp3R || 3), mx).toFixed(2);
           break;
         }
-        if (STOP_MOVE > 0) { const ns = STOP_MOVE === 1 && tp >= 2 ? t.tp1 : t.entry; if (long ? ns > curStop : ns < curStop) curStop = ns; } // only ever tighten (a time-stop lock at +0.3R must not drop back to entry); from the NEXT candle on (a candle that touches a target and the new stop counts the stop)
+        if (smOf(t.side) > 0) { const ns = smOf(t.side) === 1 && tp >= 2 ? t.tp1 : t.entry; if (long ? ns > curStop : ns < curStop) curStop = ns; } // only ever tighten (a time-stop lock at +0.3R must not drop back to entry); from the NEXT candle on (a candle that touches a target and the new stop counts the stop)
       }
       // BTC WARNING CLOSE (live from Dec 12, shorts by default): BTC moved BTC_BOUNCE_PCT+ against the trade over the last BTC_BOUNCE_BARS candles
       // -> the rest of the trade closes at this candle's close. Booked TPs keep their thirds. Recorded as a TS event with bw: true.
@@ -2225,14 +2231,14 @@ function analyse(sym, raw, useTrend, volX, htf, btc, barMs, btcMom, light) { // 
         }
       }
     }
-    if (STOP_MOVE > 0 && t.status === 'OPEN' && tp < 2 && Number.isFinite(fHi) && Number.isFinite(fLo)) { // TP card already posted for the forming candle: that TP came first, move the stop before the stop check
+    if (smOf(t.side) > 0 && t.status === 'OPEN' && tp < 2 && Number.isFinite(fHi) && Number.isFinite(fLo)) { // TP card already posted for the forming candle: that TP came first, move the stop before the stop check
       let seenLv = 0;
       tps.forEach((lv, m) => { if (m < 2 && m + 1 > tp && (long ? fHi >= lv : fLo <= lv) && TP_SEEN.has(`${sym}:${t.closeTime}:${m + 1}`)) seenLv = m + 1; });
       if (seenLv > tp && (long ? fLo <= curStop : fHi >= curStop)) { // only needed when the forming candle ALSO reached the old stop
         for (let m = tp + 1; m <= seenLv; m++) t.events.push({ type: 'TP' + m, time: Date.now(), price: tps[m - 1], r: m, idx: n, seenFirst: true });
         if (t.j1 === undefined) t.j1 = n;
         tp = seenLv;
-        const ns = STOP_MOVE === 1 && tp >= 2 ? t.tp1 : t.entry; if (long ? ns > curStop : ns < curStop) curStop = ns;
+        const ns = smOf(t.side) === 1 && tp >= 2 ? t.tp1 : t.entry; if (long ? ns > curStop : ns < curStop) curStop = ns;
       }
     }
     if (FORMING_STOP && t.status === 'OPEN' && Number.isFinite(fHi) && Number.isFinite(fLo) && (long ? fLo <= curStop : fHi >= curStop)) {
@@ -2526,7 +2532,7 @@ function entryCard(x, ohlc, n, interval, useTrend, opts = {}) { // opts.htf === 
     '',
     `<b>Setup:</b> ${trigger}${useTrend ? ' · SMA50 trend ✓' : ''}`,
     ...(patternLine(x) ? [patternLine(x)] : []),
-    `<b>Stop:</b> ${opts.stopNote ? opts.stopNote : `${x.crtStop && x.crtStop.from ? (x.side === 'LONG' ? 'under the 1h/4h CRT low ' : 'above the 1h/4h CRT high ') + fmt(x.crtStop.lvl) + ' + ' + CRTS_BUF_ATR + ' ATR (same size)' : x.swept ? (x.side === 'LONG' ? 'under the sweep low' : 'above the sweep high') + ' + ' + WT_BUF_ATR + ' ATR (sweep entry)' : x.kind === 'PULL' ? (x.side === 'SHORT' ? 'above the rally candle high' : 'under the pullback candle low') : x.pstop ? (x.kind === 'RETEST' ? (x.side === 'LONG' ? 'just under' : 'just above') + ' the broken level' + (x.pwide ? ', widened to ' + PSTOP_MIN_ATR + 'x ATR' : '') : (x.side === 'LONG' ? 'below the ' + PSTOP_BARS + '-candle low' : 'above the ' + PSTOP_BARS + '-candle high')) : x.sizeR ? (x.side === 'LONG' ? 'below the ' + SW_BARS + '-candle low' : 'above the ' + SW_BARS + '-candle high') + ' (swing stop, same size as a ' + STOP_ATR + 'x ATR stop)' : STOP_ATR + 'x ATR14'} (min ${MIN_STOP_PCT}%)${STOP_MOVE === 0 ? '' : ' · ' + (STOP_MOVE === 1 ? 'entry after TP1, TP1 after TP2' : 'entry after TP1')}`}`,
+    `<b>Stop:</b> ${opts.stopNote ? opts.stopNote : `${x.crtStop && x.crtStop.from ? (x.side === 'LONG' ? 'under the 1h/4h CRT low ' : 'above the 1h/4h CRT high ') + fmt(x.crtStop.lvl) + ' + ' + CRTS_BUF_ATR + ' ATR (same size)' : x.swept ? (x.side === 'LONG' ? 'under the sweep low' : 'above the sweep high') + ' + ' + WT_BUF_ATR + ' ATR (sweep entry)' : x.kind === 'PULL' ? (x.side === 'SHORT' ? 'above the rally candle high' : 'under the pullback candle low') : x.pstop ? (x.kind === 'RETEST' ? (x.side === 'LONG' ? 'just under' : 'just above') + ' the broken level' + (x.pwide ? ', widened to ' + PSTOP_MIN_ATR + 'x ATR' : '') : (x.side === 'LONG' ? 'below the ' + PSTOP_BARS + '-candle low' : 'above the ' + PSTOP_BARS + '-candle high')) : x.sizeR ? (x.side === 'LONG' ? 'below the ' + SW_BARS + '-candle low' : 'above the ' + SW_BARS + '-candle high') + ' (swing stop, same size as a ' + STOP_ATR + 'x ATR stop)' : STOP_ATR + 'x ATR14'} (min ${MIN_STOP_PCT}%)${smOf(x.side) === 0 ? '' : ' · ' + (smOf(x.side) === 1 ? 'entry after TP1, TP1 after TP2' : 'entry after TP1')}`}`,
     '',
     `<i>Candle closed ${new Date(x.closeTime).toISOString().slice(11, 16)} UTC · Not financial advice</i>`,
   ].join('\n'); // the chart link is the "Open on chart" button under the message
@@ -2602,7 +2608,7 @@ function outcomeCard(t, e, ohlc, n, interval, lev, useTrend) {
   const bTp = Math.max(kTp, priorTp);
   // realistic result if 1/3 of the position is closed at each target and the stop stays put
   const booked = e.type === 'TS' || e.tsp ? e.r : e.type === 'SL' ? bTp * (bTp + 1) / 6 + (3 - bTp) / 3 * e.r : kTp === 3 ? (3 + (t.tp3R || 3)) / 3 : kTp * (kTp + 1) / 6;
-  const worst = kTp && kTp < 3 ? slScale(kTp) : null; // result if the stop is hit later (with the stop rule in force)
+  const worst = kTp && kTp < 3 ? slScale(kTp, t.side) : null; // result if the stop is hit later (with the stop rule in force)
   const end = Math.min(n, e.idx + 3);
   const start = Math.max(0, t.idx - 14, end - 45); // ~14 candles of context before entry; long trades keep the last 45 candles
   const exitText = e.type === 'SL' ? (prot ? (e.r >= 0.99 ? 'STOP @ TP1' : e.r > 0 ? 'PROT STOP' : 'BE STOP') : 'STOP LOSS') : e.type === 'TS' ? (e.bw ? 'BTC EXIT' : 'TIME STOP') : e.type + ' HIT', upExit = e.price >= t.entry;
@@ -2627,7 +2633,7 @@ function outcomeCard(t, e, ohlc, n, interval, lev, useTrend) {
     `<b>Price reached</b> ${sgn(e.r)}R · <b>Booked so far</b> ${sgn(booked)}R${worst !== null ? ' <i>(' + sgn(worst) + 'R if stopped later)</i>' : ''}`,
     `<b>Held</b> ${held}`,
   ];
-  if (e.type !== 'SL' && e.type !== 'TS' && e.type !== 'TP3') lines.push('', '<i>Trade still open' + (STOP_MOVE === 0 ? ', stop unchanged.' : kTp === 1 ? ' — move your stop to entry (breakeven).' : STOP_MOVE === 1 ? ' — move your stop to TP1 (profit locked).' : ' — keep the stop at entry.') + '</i>');
+  if (e.type !== 'SL' && e.type !== 'TS' && e.type !== 'TP3') lines.push('', '<i>Trade still open' + (smOf(t.side) === 0 ? ', stop unchanged.' : kTp === 1 ? ' — move your stop to entry (breakeven).' : smOf(t.side) === 1 ? ' — move your stop to TP1 (profit locked).' : ' — keep the stop at entry.') + '</i>');
   if (stopPct * lev >= 100) lines.push('', `⚠️ At ${lev}x the ${stopPct.toFixed(1)}% stop is beyond liquidation: a real trade would have been liquidated first.`);
   lines.push('', `<i>${interval.toUpperCase()} ${t.kind === 'DI' ? 'DI cross + ADX' : t.kind === 'RETEST' ? 'break + retest' : t.kind === 'PULL' ? 'SMA20 pullback' : 'SMA20 cross'}${useTrend ? ' + SMA50' : ''} · theoretical, no fees/slippage</i>`);
   const caption = lines.join('\n');
@@ -2878,14 +2884,14 @@ function ltfLeg(t, k5) {
   let tStop = long ? ext - buf : ext + buf; if (long ? tStop <= t.stop : tStop >= t.stop) tStop = t.stop;
   if (long ? e <= tStop || tps[0] <= e : e >= tStop || tps[0] >= e) return { miss: 1, late: 1 }; // already at TP1 or under the stop: no trade
   const run = (stop0, Ru) => {
-    let b = 0, cur = stop0, got = 0; const tsBars = (TIME_STOP_BARS || 12) * 3;
+    let b = 0, cur = stop0, got = 0; const tsBars = (tsOf(long ? 'LONG' : 'SHORT') || 12) * 3;
     for (let j = fill + 1; j < after.length; j++) {
       const x = after[j];
       if (b === 0 && j - fill > tsBars) return got + ((long ? after[j - 1].c - e : e - after[j - 1].c) / Ru);
       if (long ? x.l <= cur : x.h >= cur) return got + (3 - b) / 3 * ((long ? cur - e : e - cur) / Ru);
       let reached = b; tps.forEach((lv, m) => { if (long ? x.h >= lv : x.l <= lv) reached = Math.max(reached, m + 1); });
       if (reached > b) { for (let m = b; m < reached; m++) got += ((long ? tps[m] - e : e - tps[m]) / Ru) / 3; b = reached; if (b === 3) return got;
-        if (STOP_MOVE > 0) { const ns = STOP_MOVE === 1 && b >= 2 ? tps[0] : e; if (long ? ns > cur : ns < cur) cur = ns; } }
+        if (smOf(long ? 'LONG' : 'SHORT') > 0) { const ns = smOf(long ? 'LONG' : 'SHORT') === 1 && b >= 2 ? tps[0] : e; if (long ? ns > cur : ns < cur) cur = ns; } }
     }
     return null; // still running
   };
@@ -3098,6 +3104,8 @@ async function handleScan(req, res) {
   const qn = (k, d, lo, hi) => q[k] !== undefined && +q[k] >= lo && +q[k] <= hi ? +q[k] : d; // sweep shadow knobs (shadow only)
   SW_BARS = Math.round(qn('swbars', 8, 2, 50)); SW_BUF_ATR = qn('swbuf', 0.3, 0, 3); SW_PAD_ATR = qn('swpad', 0.5, 0, 3); RC_BARS = Math.round(qn('rcbars', 4, 1, 20)); RC_BUF_ATR = qn('rcbuf', 0.2, 0, 3); WT_BARS = Math.round(qn('wtbars', 8, 2, 40)); WT_BUF_ATR = qn('wtbuf', 0.2, 0, 3); HUNT_BUF_ATR = qn('huntbuf', 0.1, 0, 2); HUNT_STOP_ATR = qn('huntstop', 0.7, 0.1, 3);
   STOP_MOVE = q.stopmove !== undefined && [0, 1, 2].includes(+q.stopmove) ? +q.stopmove : DEFAULTS.STOP_MOVE;
+  { const n = (k, ok) => q[k] !== undefined && q[k] !== '' && ok(+q[k]) ? +q[k] : null, sm = (v) => [0, 1, 2].includes(v), ts = (v) => Number.isInteger(v) && v >= 0 && v <= 500;
+    SM_SIDE = { LONG: n('lstopmove', sm), SHORT: n('sstopmove', sm) }; TS_SIDE = { LONG: n('ltimestop', ts), SHORT: n('stimestop', ts) }; }
   COOLDOWN_H = q.cooldown !== undefined && +q.cooldown >= 0 ? +q.cooldown : DEFAULTS.COOLDOWN_H;
   RALLY_SHORT = q.rally !== undefined ? q.rally !== '0' : process.env.RALLY_SHORT !== '0';
   PULL_LONG = q.pull !== undefined ? q.pull !== '0' : PULL_LONG_IVS.includes(interval);
@@ -3625,7 +3633,7 @@ async function handleScan(req, res) {
       claimed.push(x);
       // Dec 14: the alert's own levels, kept per coin, so a trade you open BY HAND on this coin is taken over with these exact TP1/TP2/TP3 and stop (lib/stopmove.js adoptManual)
       try { await redis([['HSET', 'lastsig', x.sym, JSON.stringify({ side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, iv: interval, t: x.closeTime, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' })]]); } catch (e) {}
-      if (interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ sym: x.sym, iv: interval, side: x.side, entry: x.entry, stop: x.stop, sizeR: x.sizeR || 0, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, htf: useHtf, stake: x.rl ? x.rl.stake : 0, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' }); // automatic entries (lib/autotrade.js)
+      if (interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ sigC: x.closeTime, sm: SM_SIDE[x.side], tsb: TS_SIDE[x.side], sym: x.sym, iv: interval, side: x.side, entry: x.entry, stop: x.stop, sizeR: x.sizeR || 0, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, htf: useHtf, stake: x.rl ? x.rl.stake : 0, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' }); // automatic entries (lib/autotrade.js)
     }
     if (autoQueue.length && HAS_REDIS && q.autotrade !== '0') {
       bgRun('autoTrade', () => runAutoTrade(redis, loadKey, autoQueue));
@@ -3745,7 +3753,7 @@ async function handleScan(req, res) {
     model: modelObj ? { enabled: useModel, ...modelObj.pub, progress } : null,
     clusterModel: cmObj ? Object.assign({ liveLongs: CM_LIVE }, cmObj.pub) : { on: CM_ON },
     marketData: { server: mdOn ? 'websocket server (Render)' : 'Binance REST (CANDLES_URL not set)', fromServer: mdStats.md, fellBackToBinance: mdStats.fallback },
-    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, ltfShadow, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { btcSma50Long: BTC_SMA_PAPER ? 'paper' : 'live', sweepEntry: SWEEP_ENTRY, shortBodyMax: SHORT_BODY_MAX || 'off', htfFlatPaper: HTF_FLAT_PAPER, htfAgainstPaper: HTF_AGAINST_PAPER, longDropSkip: LDROP, pullShort: PULL_SHORT, shortTp1All: SHORT_TP1_ALL, longSmaFlatSkip: LSMAFLAT, noSmaLong: NO_SMA_LONG, swingStop: SWING_STOP, crtStop: CRT_STOP, reinforcedModel: BANDIT_LIVE, pullLong: PULL_LONG, emaStackLong: EMA_STACK_LONG, volMax: VOL_MAX ? { x: VOL_MAX, side: VOL_MAX_SIDE } : 'off', btcFollowerShort: FOL_ON, crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT, evGate: EV_GATE ? { on: true, minR: EV_GATE_MIN } : false, structureShort: STRUCT_SHORT, crt1hPassShort: CRT1H_PASS, badPatternShort: BADPAT_SHORT, smallLockLong: require('../lib/smalllock.js').CFG(), unsupervisedLongs: CM_LIVE }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
+    autoTrade, btcWarnClose, sweepShadow: sweepShadowOut, ltfShadow, paperOnly: ['LONG', 'SHORT'].filter(sd => isPaper(interval, sd)), sidesOn: process.env[`SIDES_${interval.toUpperCase()}`] ? (String(process.env[`SIDES_${interval.toUpperCase()}`]).toUpperCase()) : 'BOTH', liveFilters: { btcSma50Long: BTC_SMA_PAPER ? 'paper' : 'live', sweepEntry: SWEEP_ENTRY, shortBodyMax: SHORT_BODY_MAX || 'off', htfFlatPaper: HTF_FLAT_PAPER, htfAgainstPaper: HTF_AGAINST_PAPER, exits: { LONG: { stopMove: smOf('LONG'), timeStop: tsOf('LONG'), onAccount: exitText('LONG') || 'old exits' }, SHORT: { stopMove: smOf('SHORT'), timeStop: tsOf('SHORT'), onAccount: exitText('SHORT') || 'old exits' } }, longDropSkip: LDROP, pullShort: PULL_SHORT, shortTp1All: SHORT_TP1_ALL, longSmaFlatSkip: LSMAFLAT, noSmaLong: NO_SMA_LONG, swingStop: SWING_STOP, crtStop: CRT_STOP, reinforcedModel: BANDIT_LIVE, pullLong: PULL_LONG, emaStackLong: EMA_STACK_LONG, volMax: VOL_MAX ? { x: VOL_MAX, side: VOL_MAX_SIDE } : 'off', btcFollowerShort: FOL_ON, crt1hShort: CRT1H_SHORT, noCrt4hShort: NO_CRT4H_SHORT, evGate: EV_GATE ? { on: true, minR: EV_GATE_MIN } : false, structureShort: STRUCT_SHORT, crt1hPassShort: CRT1H_PASS, badPatternShort: BADPAT_SHORT, smallLockLong: require('../lib/smalllock.js').CFG(), unsupervisedLongs: CM_LIVE }, shadow, mood, runnerShadow, smallProfitShadow: { replay: smallProfitOut, log: logReports ? logReports.smallProfit : null }, earlyPartialShadow: { replay: earlyPartialOut, log: logReports ? Object.assign({ source: 'trade log (this timeframe), grows over time' }, epReport(logReports.earlyPartialLog)) : null },
     tp1ExitShadow: (() => { const fin = allTrades.filter(isFinal), lg = logRaw ? logRaw.filter(r => r.iv === interval) : null;
       return { recentReplay: { ALL: tp1ExitStats(fin), LONG: tp1ExitStats(fin.filter(t => t.side === 'LONG')), SHORT: tp1ExitStats(fin.filter(t => t.side === 'SHORT')) },
         tradeLog: lg ? { ALL: logTp1Exit(lg), LONG: logTp1Exit(lg.filter(r => r.side === 'LONG')), SHORT: logTp1Exit(lg.filter(r => r.side === 'SHORT')) } : null,
