@@ -105,4 +105,4 @@ function report(own, k, syms, start, end, crtAt) {
   L.push('', 'PASS: ' + (pass.join('; ') || 'none'), `luck correction: ${K1} tries in part 1, ${K2} in part 2. Costs ${COST}% are taken off everywhere.`);
   return { lines: L, pass, mine, Z };
 }
-module.exports = { report, strategies, sweeps, play, series, atrs, tagsOf, range, sessOf };
+module.exports = { report, strategies, sweeps, play, series, atrs, tagsOf, range, sessOf, boot, thirds };
