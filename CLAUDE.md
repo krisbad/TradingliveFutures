@@ -119,3 +119,4 @@ Longs only (shorts are the same in every row: A +95.1R, B +26.4R). Owner's decis
 - `btcsma=block`: A -70, B -5.7. `lsmaflat=1`: A -94.8, B +3.3. `lretest=0`: A -50, B +5.3. These three make B worse.
 - btcsma + htfflat + lretest=0: A -12.7, B +14.1. The same + ldrop: A +1.7, B +14.6.
 - B has been looked at in several runs, so it is no longer a clean unseen test.
+- Check of the chosen mix (htfflat + ldrop + no retests, btcsma off) on Binance SPOT candles, 40 other coins, same 80 days: longs A -17.2R, B +18.3R (before: A -139.3R, B -18.8R). With btcsma=block too: A -8.1R, B +21.4R.
