@@ -32,7 +32,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
 - Never print or decrypt CRON_SECRET, Redis tokens, TRADE_KEY_SECRET or Binance keys. The owner's email stays private.
 - Live auto-trading is authorized by the owner. Recommend Binance API keys with withdrawals OFF.
 - Don't create PRs unless asked.
-- **Never switch a removed filter back on without telling the owner first** that it was removed and why (owner's rule, Dec 22). Off by the owner's choice on 15m longs: BTC below SMA50 (`btcsma`), flat HTF (`htfflat`), 12-candle drop (`ldrop`), retest longs (`lretest=0`).
+- **Never switch a removed filter back on without telling the owner first** that it was removed and why (owner's rule, Dec 22). Off by the owner's choice on 15m longs: BTC below SMA50 (`btcsma`). Flat HTF, 12-candle drop and no-retest-longs were turned back ON for 15m longs by the owner on Dec 22 (see the backtest section).
 - Every new rule starts as a paper ("shadow") test. Trust it only past ~100 trades in the bucket you're judging (blocked, kept, with or without). Read the R figures as gross or net exactly as each note in the JSON says.
 - From this container, fapi.binance.com is geo-blocked. Use `data-api.binance.vision` (spot) with `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`.
 
@@ -44,6 +44,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
 - **Long filters:**
   - trend and structure: SMA50, 1h HTF, ADX/DI direction, EMA20/50/200 stack;
   - volume: code default ≥0.8×, but the live 15m link in the VPS `jobs.txt` sets `volx=0.3` (owner confirmed Dec 22: intended, do not raise it). The volume-spike skip is OFF again since Dec 22 (`VOL_MAX=2` / `&volmax=2` on);
+  - 15m only, on since Dec 22: flat 1h trend blocks (`&htfflat=paper` / env `HTF_FLAT_PAPER=LONG` off), price lower than 12 candles ago blocks (`&ldrop=0` / `LDROP_IVS=none` off), no RETEST longs (`lretest` is in the default PAPER_RULES on 15m, so it beats `lretest=1` in the live link; `&lretest=2` forces retests on, env `PAPER_RULES=lbreak,lmm` turns them back on);
   - BTC volatility gate;
   - EV gate ≥0R.
 - **Short filters:**
@@ -60,7 +61,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
   - supervised model (walk-forward AUC <0.5);
   - BTC-warning close (default NONE; set by env/link `BTC_WARN_CLOSE` / `&bwclose=`);
   - midday sweep short (Telegram + paper only, never traded; `MID_SWEEP=0` off);
-  - long switches `&ldrop=1` and `&lsmaflat=1`;
+  - long switch `&lsmaflat=1`;
   - short switch `&spull=1` (sell the rally);
   - per-side exits `sstopmove`/`lstopmove`/`stimestop`/`ltimestop`.
 - **Stake:** reinforced (bandit) stake 0.5–1.5× per trade kind.
@@ -113,8 +114,8 @@ This file is the shared memory for Claude sessions. Update it when something imp
 - **Supervised model:** LONG walk-forward AUC 0.37, worse than chance, so it stays off. SHORT is collecting data (152/200).
 
 ## 80-day backtest of the removed long filters (VPS, 15m, top 40 coins, Oct 3 - Dec 22; A = first 2/3, B = last 1/3)
-Longs only (shorts are the same in every row: A +95.1R, B +26.4R). Filters are still OFF; the owner decides.
+Longs only (shorts are the same in every row: A +95.1R, B +26.4R). Owner's decision Dec 22: htfflat + ldrop + no retest longs ON, btcsma OFF.
 - Live: A -99.1R, B +8.2R. `htfflat=block`: A -65.4, B +19.8. `ldrop=1`: A -84.3, B +13.1. These two help in both periods.
 - `btcsma=block`: A -70, B -5.7. `lsmaflat=1`: A -94.8, B +3.3. `lretest=0`: A -50, B +5.3. These three make B worse.
 - btcsma + htfflat + lretest=0: A -12.7, B +14.1. The same + ldrop: A +1.7, B +14.6.
-- Not tested: htfflat + ldrop without btcsma. B has been looked at in several runs, so it is no longer a clean unseen test.
+- B has been looked at in several runs, so it is no longer a clean unseen test.

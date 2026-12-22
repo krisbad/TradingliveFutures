@@ -3109,7 +3109,7 @@ async function handleScan(req, res) {
     PULL_SHORT = q.spull !== undefined ? q.spull === '1' : ivs('PULL_SHORT_IVS'); SHORT_TP1_PCT = q.stp1pct !== undefined ? +q.stp1pct : q.stp1 !== undefined ? (q.stp1 === '1' ? 100 : 0) : process.env.SHORT_TP1_PCT !== undefined ? +process.env.SHORT_TP1_PCT : 60;
     if (!(SHORT_TP1_PCT >= 0 && SHORT_TP1_PCT <= 100)) SHORT_TP1_PCT = 60;
     SHORT_TP1_ALL = SHORT_TP1_PCT >= 100; // Dec 22 (owner): default 60% at TP1, rest to TP3 (was all out at TP1 earlier the same day)
-    LDROP = q.ldrop !== undefined ? q.ldrop === '1' : ivs('LDROP_IVS'); LSMAFLAT = q.lsmaflat !== undefined ? q.lsmaflat === '1' : ivs('LSMAFLAT_IVS'); }
+    LDROP = q.ldrop !== undefined ? q.ldrop === '1' : process.env.LDROP_IVS !== undefined ? ivs('LDROP_IVS') : interval === '15m'; /* Dec 22 (owner): back ON for 15m longs after the 80-day backtest. &ldrop=0 / env LDROP_IVS=none off */ LSMAFLAT = q.lsmaflat !== undefined ? q.lsmaflat === '1' : ivs('LSMAFLAT_IVS'); }
   TIME_STOP_BARS = q.timestop !== undefined ? +q.timestop : DEFAULTS.TIME_STOP_BARS;
   TIME_STOP_GRACE_R = q.tsgrace !== undefined ? +q.tsgrace : DEFAULTS.TIME_STOP_GRACE_R;
   TIME_STOP_EXT = q.tsext !== undefined ? +q.tsext : DEFAULTS.TIME_STOP_EXT;
@@ -3117,7 +3117,7 @@ async function handleScan(req, res) {
   ADX_RISING = q.adxrise !== undefined ? q.adxrise === '1' : DEFAULTS.ADX_RISING;
   ADX_DIR = q.adxdir !== undefined ? q.adxdir !== '0' : DEFAULTS.ADX_DIR;
   HTF_STRICT = q.htfstrict !== '0';
-  { const hf = q.htfflat === 'block' ? 'none' : q.htfflat === 'paper' ? 'LONG,SHORT' : process.env.HTF_FLAT_PAPER !== undefined ? String(process.env.HTF_FLAT_PAPER) : 'LONG';
+  { const hf = q.htfflat === 'block' ? 'none' : q.htfflat === 'paper' ? 'LONG,SHORT' : process.env.HTF_FLAT_PAPER !== undefined ? String(process.env.HTF_FLAT_PAPER) : interval === '15m' ? 'none' : 'LONG'; // Dec 22 (owner): a flat HTF blocks 15m longs again (80-day backtest). &htfflat=paper / env HTF_FLAT_PAPER=LONG off
     HTF_FLAT_PAPER = hf.trim().toLowerCase() === 'none' ? [] : hf.toUpperCase().split(/[\s,]+/).filter(x => x === 'LONG' || x === 'SHORT'); }
   DI_SIGNAL = q.di !== undefined ? q.di === '1' : DEFAULTS.DI_SIGNAL;
   DI_ADX_MIN = q.diadx !== undefined ? +q.diadx : DEFAULTS.DI_ADX_MIN;
@@ -3194,9 +3194,11 @@ async function handleScan(req, res) {
   // Dec 20 (owner: "losing filters to paper test"): rules listed here are OFF live whatever the link says (blockedShadow: long 'no breakout'
   // blocked 31 setups that only it stopped, +0.17R avg; 'measured move too small' 16, +0.13R). blockedShadow paperFilters keeps scoring them.
   // env PAPER_RULES=lbreak,lmm (default) / '' or none = the link decides again. Keys: lbreak lstop lmm lretest lhtf sbreak sstop smm sretest shtf
-  const paperRaw = process.env.PAPER_RULES !== undefined ? String(process.env.PAPER_RULES).trim().toLowerCase() : 'lbreak,lmm';
+  const paperRaw = process.env.PAPER_RULES !== undefined ? String(process.env.PAPER_RULES).trim().toLowerCase() : 'lbreak,lmm' + (interval === '15m' && q.lretest !== '2' ? ',lretest' : '');
+  // Dec 22 (owner, 80-day backtest): no retest longs on 15m, although the live link says lretest=1. &lretest=2 forces them on (tests), env PAPER_RULES=lbreak,lmm turns them back on.
   const paperRules = paperRaw === 'none' ? [] : paperRaw.split(/[\s,]+/).filter(k => /^[ls](break|stop|mm|retest|htf)$/.test(k));
   paperRules.forEach(k => { NR[k[0] === 'l' ? 'LONG' : 'SHORT'][{ break: 'brk', stop: 'pstop', mm: 'mm', retest: 'retest', htf: 'htf' }[k.slice(1)]] = false; });
+  if (q.lretest === '2') NR.LONG.retest = true;
   PAPER_SET = new Set(paperRules);
   if (NO_SMA_LONG && q.lretest === undefined) NR.LONG.retest = true; // Dec 21: retest longs replace the dropped SMA20-cross longs
   const SHADOW_NR = { LONG: rulesOf(true), SHORT: rulesOf(true) };
