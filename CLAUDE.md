@@ -1,0 +1,110 @@
+# Project memory (read first)
+
+Binance USDT-M futures signal bot. It sends Telegram alerts (bot "DOLLARPRINTER"), has a chart app (index.html), auto-trades on the owner's Binance account and moves stops on the server.
+This file is the shared memory for Claude sessions. Update it when something important changes: what runs where, what is live, and what was tested.
+
+## Where things run (as of Dec 22, 2026)
+- **VPS (HostKey, from Dec 21)** runs `server.js`. It serves every `api/*.js` handler on one Node server under pm2 and loads `.env` next to it.
+  - `jobs.txt` on the VPS replaces cron-job.org (see `jobs.example.txt`):
+    - `every` (every minute): `/api/scan?interval=15m&only=results`, the checker for stop moves, results, price alerts and BTC lock.
+    - `0,15,30,45`: the 15m main scan, `top=150&window=5`.
+    - `0,30`: the 30m main scan, `top=150`.
+  - Auto-update: the VPS pulls GitHub `main` every 5 min (fast-forward only) and restarts. **Pushing to main = deploying live.** `AUTO_UPDATE=0` turns it off.
+  - The VPS also pings `tradinglive-md.onrender.com/health` every 10 min to keep that free Render server awake.
+- **Netlify** serves index.html and forwards `/api/*` to the VPS (`_redirects`). Public domain: `empiremainafx.co.ke`.
+- **Vercel** project "tradingfutureslive" (Hobby, 4 h Active CPU a month) was the old host and still deploys from main. Runtime logs are kept 1 h.
+- **Upstash Redis** holds everything shared, so all hosts see the same state:
+  - trade log `tlz`/`tlh`;
+  - saved scan-link settings `liveq:<iv>`;
+  - last scan for the app `scanlast:<iv>`;
+  - stats `bs:<iv>`;
+  - sessions `sess:*`.
+- `scripts/`: offline tools that place no trades and write nothing to Redis.
+  - `backtest.js`: 80-day replay of scan.js; tunes on the first 2/3 and tests on the last 1/3; `--try`, `--exits`, `--side`, `--ml`.
+  - `ml.js`, `sessions.js`.
+  - `real.js`: real account vs plan, read only.
+
+## Working rules
+- Develop on the session branch, then push the branch, then `git push origin HEAD:main`. Before pushing main, always run:
+  `git fetch origin main && (git merge-base --is-ancestor origin/main HEAD || git merge --no-edit origin/main)`.
+  Another Claude session pushes to main in parallel, so expect merge conflicts in `api/scan.js`.
+- Check `node -e "require('./api/scan.js')"` before pushing.
+- Never print or decrypt CRON_SECRET, Redis tokens, TRADE_KEY_SECRET or Binance keys. The owner's email stays private.
+- Live auto-trading is authorized by the owner. Recommend Binance API keys with withdrawals OFF.
+- Don't create PRs unless asked.
+- Every new rule starts as a paper ("shadow") test. Trust it only past ~100 trades in the bucket you're judging (blocked, kept, with or without). Read the R figures as gross or net exactly as each note in the JSON says.
+- From this container, fapi.binance.com is geo-blocked. Use `data-api.binance.vision` (spot) with `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`.
+
+## Live strategy (15m and 30m)
+- **Triggers:** SMA20 cross, DI cross and RETEST (break and retest, with a pattern stop).
+  - 30m (from Dec 21): no SMA-cross longs (retest longs instead). "Against HTF trend" no longer blocks 30m longs. Swing stop and CRT stop move are off on 30m.
+- **Pattern stop:** never tighter than `PSTOP_MIN_ATR` = the timeframe's STOP_ATR (2.5 ATR on 15m), Dec 19. Cards say "widened to 2.5x ATR". `&pstopmin=0` restores the old tight stop.
+  - Backtest (longs): the old tight stop −0.058R; 2.5 ATR +0.053R.
+- **Long filters:**
+  - trend and structure: SMA50, 1h HTF, ADX/DI direction, EMA20/50/200 stack;
+  - volume: volume ≥0.8×, and the volume-spike skip (2×+, longs only, back on Dec 21; `VOL_MAX=0` off);
+  - BTC volatility gate;
+  - EV gate ≥0R.
+- **Short filters:**
+  - rally rule;
+  - BTC bounce and BTC green-candle blocks;
+  - structure rule with a 1h-CRT pass;
+  - bad-pattern veto (double/triangle/rectangle);
+  - NO_CRT4H_SHORT=1 (no shorts after a 4h CRT sweep);
+  - EV gate.
+- **Exits:** TP1/TP2/TP3 in thirds for both sides; model-KEEP gets ¼/¼/½. After TP1 the stop moves to breakeven, then to TP1 after TP2. The CRT guard moves a profit-locked stop past a nearby 1h/4h CRT level (`CRT_GUARD_LOCKED=0` off).
+- **Off or paper by default:**
+  - small-profit lock (`SMALL_LOCK=1` on, since Dec 22);
+  - cluster-model AVOID skip (paper since Dec 21, `CM_LIVE=1` on);
+  - supervised model (walk-forward AUC <0.5);
+  - BTC-warning close (default NONE; set by env/link `BTC_WARN_CLOSE` / `&bwclose=`);
+  - midday sweep short (Telegram + paper only, never traded; `MID_SWEEP=0` off);
+  - long switches `&ldrop=1` and `&lsmaflat=1`;
+  - short switches `&spull=1` (sell the rally) and `&stp1=1` (all out at TP1);
+  - per-side exits `sstopmove`/`lstopmove`/`stimestop`/`ltimestop`.
+- **Stake:** reinforced (bandit) stake 0.5–1.5× per trade kind.
+
+## Changes by date
+- **Dec 19:**
+  - Pattern-stop minimum of 2.5 ATR.
+  - Checker "light" mode (no shadow work on results-only runs, ~28% less CPU).
+  - `[scan]` log line gets `cpuMain`/`msMain`/`bgMs`.
+  - `window.showToast` fix in index.html.
+  - `NO_CRT4H_SHORT=1` on Vercel.
+- **Dec 20:**
+  - The app's Live Scanner reads `scanlast:<iv>`, the last scheduled scan's result, instead of rescanning. Its status line says "Bot scan: … HH:MM". It falls back to a real scan when the saved result is over 1.5 candles old; `&fresh=1` forces one.
+  - cron-job.org callers get a brief reply ("output too large" fix). The scanner result is saved before that early return.
+- **Dec 21:**
+  - Moved to the VPS with `jobs.txt` and auto-update.
+  - White theme v2/v3.
+  - 30m filter cleanup.
+  - Backtest script.
+  - CRT guard for locked stops.
+  - Cluster AVOID skip moved to paper.
+  - Long volume-spike skip back on.
+  - New off-by-default long and short switches.
+- **Dec 22:**
+  - Trade safety fixes: keep the plan on better fills, honest emergency close, stop-mover outside the scan queue, call timeouts (45 s on the VPS), no trade when day PnL is unreadable.
+  - Checker and backup scan now use the saved real settings (`liveq:<iv>`).
+  - CRT guard measured from the original stop.
+  - Small-profit lock OFF.
+  - Per-side exits.
+  - `scripts/ml.js` (KNN/boosted trees, funding/premium; backtest only).
+  - `scripts/real.js`.
+  - Midday sweep short (paper only).
+
+## Paper-test findings to watch (from the 15m scan JSON, Dec 22)
+- **BTC-warning close:** trade log, gross R, for trades that got the warning.
+  - Longs: hold +0.61R vs close +0.35R (606 trades). Shorts: hold +0.28R vs close +0.13R (90 trades).
+  - Holding wins, so keep BTC_WARN_CLOSE at NONE.
+- **TP1 exit, trade log:**
+  - Longs (1,085 trades): TP1 + re-enter +0.385R vs thirds +0.305R vs all-at-TP1 +0.199R. The recent replay (269 trades) favours thirds (0.172 vs 0.157), so confirm with `backtest.js --exits` before changing.
+  - Shorts (136 trades): all-at-TP1 +0.131R vs thirds +0.080R (`&stp1=1` exists).
+- **Long volume-spike skip:** blocked-only trades 52 at +0.24R vs passed longs +0.145R. It may be skipping winners; recheck at 100.
+- **Rally rule (shorts):** blocked-only trades 27 at +0.21R vs passed shorts +0.10R; recheck at 100. Bad-pattern veto: 9 blocked trades at +0.66R; tiny sample.
+- **"BTC below SMA50" (paper long filter):** it would block 23 longs at +0.50R, so don't turn it on.
+- **Small-profit lock and early partial:** both worse than the plan (lock trigger +0.21R vs plan +0.40R on 1,083 longs), so off is right.
+- **5m entry (ltfShadow):** worse than the live entry on both sides.
+- **Stop variants (swing/buf):** worse than the current stop in the recent replay.
+- **Cluster model:** AVOID trades 15 at +0.80R. Moving the skip to paper was right.
+- **Supervised model:** LONG walk-forward AUC 0.37, worse than chance, so it stays off. SHORT is collecting data (152/200).
