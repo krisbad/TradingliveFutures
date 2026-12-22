@@ -47,6 +47,12 @@ This file is the shared memory for Claude sessions. Update it when something imp
     - SHORT PAUSE (3-12 h after -2R or -3R): none beats 95% of random pauses, dropped. VOLUME LEVEL: $30M beats only 76% of random coin picks, NOT PROVEN; $10M +60.5R | -1.3R but picked from 7 levels, checked again in FRESH DAYS.
     - FEE CHECK: before costs +103.8R | +86.1R, costs take 75.4R | 111.0R (about 0.09R a trade). Take-profits as limits +36.4R | -14.1R (live now). Limit entry +37.5R | -26.3R: not steady, the 7% of trades it misses made +0.51R each.
     - FRESH DAYS (Apr-Jul, unseen until then): live -15.2R (longs -39.3, shorts +24.1). **All 240 days, 80 coins: 2,950 tr -11.7R (-0.004R a trade): no edge shown.** Longs lost in all 3 stretches (-53.7, -8.6, -39.3R), shorts +82.1, -16.3, +24.1R. On the fresh days: day stop +25.7R better, only over $30M +38.3R (beats 88% of random picks), over $10M +9.6R (43%), skip longs near SMA50 +12.3R. No time of day pays in all three.
+    - **LONGS FIX and COMBO (Dec 22, 80 coins, 4 stretches of 80 days: Oct-Dec | Jul-Oct | Apr-Jul | Feb-Apr, the last one unseen; limit TPs and -2R day stop on):**
+      - live +49.5 | -8.2 | +17.9 | -41.4 = +17.9R over 3,122 tr, worst fall 46R.
+      - Every stretch together: longs 1,789 tr -0.053R (lose, just beyond luck), shorts 1,333 tr +0.085R (could be luck).
+      - only over $30M: +70.5 | -7.5 | +46.5 | -20.6 = +88.9R, fall 37R, beats 98% of random picks: PASS (one of 5 rules tried, still minus on Feb-Apr). Still PAPER (`vol30`).
+      - no longs +71.5R; longs at half stake +43.4R; no longs + over $30M +109.1R (fall 22R, could be luck). Skip longs near SMA50 FAILED (-2.4R, beats 9% of random): don't turn it on.
+    - **CRT sweeps as an entry (Dec 22, `sweep.js`): 4h CRT and daily CRT, 8 improvements, 2 exits, both sides: nothing works, none even promising.** 4h longs -0.21R a trade. Don't auto-trade them. ASIAN / midday result not seen yet.
   - `real.js`: real account vs plan, read only.
 
 ## Working rules
