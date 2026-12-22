@@ -6,6 +6,7 @@
 // One side:     --side LONG or --side SHORT; for shorts:  (tunes for longs; a change must help both halves of the tune days, and keep 30%+ of the trades)
 // Options:      --interval 15m|30m|1h   --days 80   --top 50   --tune 0 (only base vs live)   --refresh 1 (download candles again)
 //               --exits 1   normal exits vs all-at-TP1 vs TP1 + re-enter, CRT stop move on vs off (2 full runs)
+//               --ml sessions the live trades by session / 4h CRT / Asian range, and the sweep as an entry of its own
 //               --ml rules    funding / premium as simple skip rules on the live rules' trades
 //               --ml funding  the same models with funding rate + premium added (downloads them once)
 //               --ml 1      test two models (nearest neighbours, boosted trees with transfer learning), see scripts/ml.js
@@ -283,7 +284,12 @@ async function tuneSide(data, sd) { // a change is kept only if the side improve
     // 8 coins at a time, so the server's 512 MB is enough next to the live bot; each batch is saved, a stopped run carries on
     const all = data.syms, batched = async (q, name) => { let out = []; for (let i = 0; i < all.length; i += 8) { data.syms = all.slice(i, i + 8); const r = (await run(data, q, {}, true)).trades;
       for (const t of r) if (t.t >= data.testStart) out.push({ t: t.t, e: t.e, side: t.side, sym: t.sym, kind: t.kind, r: t.r, f: t.f, pat: (t.pat || []).includes('crt1h') ? ['crt1h'] : [] }); if (global.gc) global.gc(); console.log(`${name}: ${Math.min(i + 8, all.length)}/${all.length} coins, ${out.length} trades`); } data.syms = all; return out; };
-    const own = await batched(EX, 'live rules'), wide = args.ml === 'rules' ? [] : await batched(Object.assign({}, WIDE, EX), 'all setups');
+    const own = await batched(EX, 'live rules'), wide = args.ml === 'rules' || args.ml === 'sessions' ? [] : await batched(Object.assign({}, WIDE, EX), 'all setups');
+    if (args.ml === 'sessions') { // sessions + 4h CRT, see scripts/sessions.js (15m candles only)
+      if (IV !== '15m') { console.error('--ml sessions needs --interval 15m'); process.exit(1); }
+      for (const k of Object.keys(data.k)) if (!k.endsWith(':15m')) delete data.k[k]; if (global.gc) global.gc();
+      const rep = require('./sessions.js').report(own, data.k, data.syms, data.testStart, data.end, scan.__test.crtAt); console.log('\n======== SESSIONS + CRT (send this) ========\n' + rep.lines.join('\n')); process.exit(0);
+    }
     data.k = {}; if (global.gc) global.gc();
     const M = require('./ml.js');
     if (args.ml === 'rules') { const g = M.fundingFeatures(await loadFunding(data)); own.forEach(t => { t.g = g(t); }); console.log('\n======== FUNDING RULES (send this) ========\n' + M.rulesReport(own, data.testStart, data.end).lines.join('\n')); process.exit(0); }
