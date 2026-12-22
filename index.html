@@ -5801,7 +5801,7 @@ function formatPrice(p) {
           const g = j.btcGuard || {}, b = $('scBtc'); b.replaceChildren();
           const hits = (j.skipped || []).filter(x => /BTC/.test(x)).length, ok = g.loaded && j.btcFilter === 'on';
           b.append(mk('div', ok ? (hits ? 'warn' : 'pos') : 'neg', !ok ? 'Not loaded: Bitcoin guards are off' : hits ? hits + ' entries blocked by Bitcoin' : 'Calm: nothing blocked by Bitcoin'));
-          if (ok) b.append(mk('div', 'mute', 'Shorts blocked if BTC gains ' + g.bounce + '% in ' + g.bars + ' candles or prints a ' + g.green + ' ATR green candle. All entries pause above ' + g.vol + 'x BTC volatility. Max ' + g.maxSameSide + ' per side.'));
+          if (ok) b.append(mk('div', 'mute', 'Shorts blocked if BTC gains ' + g.bounce + '% in ' + g.bars + ' candles or prints a ' + g.green + ' ATR green candle. All entries pause above ' + g.vol + 'x BTC volatility. ' + (g.weightCap > 0 ? 'Open trades per side: up to a BTC weight of ' + g.weightCap + ' (about ' + Math.round(g.weightCap / 1.2) + ' average coins).' : 'Max ' + g.maxSameSide + ' per side.')));
           const st = j.stats || {}, rb = $('scRes'); rb.replaceChildren();
           [['All', st], ['Long', st.long], ['Short', st.short]].forEach(([n, v]) => { if (!v) return; const tr = mk('tr');
             tr.append(mk('td', '', n), mk('td', '', v.closed ?? '-'), mk('td', '', v.winRate ?? '-'), mk('td', rc(v.totalR), (v.totalR > 0 ? '+' : '') + (v.totalR ?? '-')), mk('td', rc(v.avgR), v.avgR ?? '-')); rb.append(tr); });
