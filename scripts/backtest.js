@@ -97,11 +97,29 @@ function patchFetch(data) {
 }
 
 let scan;
+// Dec 22 FIX: "LIVE" now means the real scan link of this interval in jobs.txt (lretest, lstop, lhtf, adxmin, volx ...). Before this,
+// every run used scan.js defaults, so switches that exist only in the link (e.g. 15m retest longs) were missing from the results.
+// --link "a=1&b=2" uses those switches instead; --link none = scan.js defaults.
+const NOT_RULES = new Set(['key', 'interval', 'pairs', 'top', 'minvol', 'window', 'dry', 'only', 'report', 'settings', 'percoin', 'perCoin', 'mintrades', 'cmlive']);
+const LINK = (() => {
+  let qs = null, from = '';
+  if (args.link !== undefined) { qs = args.link === 'none' ? '' : args.link; from = '--link'; }
+  else try {
+    for (let l of fs.readFileSync(path.join(ROOT, 'jobs.txt'), 'utf8').split(/\r?\n/)) {
+      l = l.replace(/#.*$/, '').trim(); if (!l) continue;
+      const u = new URL(l.split(/\s+/)[1], 'http://localhost');
+      if (u.pathname === '/api/scan' && u.searchParams.get('interval') === IV && !u.searchParams.get('only') && !u.searchParams.get('report')) { qs = u.search.slice(1); from = 'jobs.txt'; break; }
+    }
+  } catch (e) {}
+  const q = {}; new URLSearchParams(qs || '').forEach((v, k) => { if (!NOT_RULES.has(k)) q[k] = v; });
+  console.log('LIVE settings from ' + (from || 'scan.js defaults (no ' + IV + ' scan link found in jobs.txt)') + ': ' + (Object.entries(q).map(([k, v]) => k + '=' + v).join(' ') || 'no extra switches'));
+  return q;
+})();
 // Dec 21: every finished light run is saved in bt-out/.runs/, keyed by the settings, the candles and the scan.js code.
 // A run that was stopped and started again with the same command skips everything already done and carries on.
 const RUNS = path.join(OUT, '.runs'); fs.mkdirSync(RUNS, { recursive: true });
 const CODE = require('crypto').createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'api', 'scan.js'))).digest('hex').slice(0, 12);
-function runKey(data, q, env) { return require('crypto').createHash('sha1').update(JSON.stringify([IV, DAYS, TOP, data.end, CODE, Object.entries(q).sort(), Object.entries(env || {}).sort()])).digest('hex').slice(0, 20); }
+function runKey(data, q, env) { return require('crypto').createHash('sha1').update(JSON.stringify([IV, DAYS, TOP, data.end, CODE, Object.entries(Object.assign({}, LINK, q)).sort(), Object.entries(env || {}).sort()])).digest('hex').slice(0, 20); }
 let reused = 0;
 async function run(data, q, env, light) {
   const keyFile = light ? path.join(RUNS, runKey(data, q, env) + '.json') : null;
@@ -116,7 +134,7 @@ async function runFresh(data, q, env, light) {
   try { fs.unlinkSync(TRADES_FILE); } catch (e) {}
   let body = null;
   const res = { statusCode: 200, headers: {}, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, getHeader(k) { return this.headers[k]; }, json(o) { body = o; return this; }, send(o) { body = o; return this; }, end() { return this; } };
-  const query = Object.assign({ interval: IV, key: 'backtest', dry: '1', pairs: data.syms.join(','), minvol: '0', top: '0', window: '5' }, q);
+  const query = Object.assign({ interval: IV, key: 'backtest', dry: '1', pairs: data.syms.join(','), minvol: '0', top: '0', window: '5' }, LINK, q);
   try { await scan({ query, headers: {}, method: 'GET', url: '/api/scan' }, res); }
   finally { Object.entries(saved).forEach(([k, v]) => { if (v === undefined) delete process.env[k]; else process.env[k] = v; }); }
   let trades = []; try { trades = JSON.parse(fs.readFileSync(TRADES_FILE, 'utf8')); } catch (e) {}
@@ -245,6 +263,8 @@ async function tuneSide(data, sd) { // a change is kept only if the side improve
     for (const [name, q] of [['CRT stop move as live now', {}], ['CRT stop move OFF', { crtstop: '0' }]]) {
       const tr = (await runFresh(data, q, {}, false)).trades.filter(t => t.t >= data.testStart && t.x2 !== null);
       console.log('\n' + name);
+      const kc = {}; tr.forEach(t => { const k = t.kind + ' ' + t.side; kc[k] = kc[k] || [0, 0]; kc[k][0]++; kc[k][1] += t.r || 0; });
+      console.log('  trade types: ' + Object.entries(kc).map(([k, v]) => `${k} ${v[0]} tr ${v[1].toFixed(1)}R`).join(' | '));
       for (const sd of ['LONG', 'SHORT']) for (const [pn, pl] of [['tune', tr.filter(t => t.side === sd && t.t < cut)], ['TEST', tr.filter(t => t.side === sd && t.t >= cut)]]) {
         console.log(`  ${sd} ${pn.padEnd(4)}  normal ${ex(pl, 'r')} | all at TP1 ${ex(pl, 'x1')} | TP1 + re-enter ${ex(pl, 'x2')}`);
       }
