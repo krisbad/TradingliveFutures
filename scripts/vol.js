@@ -71,4 +71,4 @@ function report(own, wide, wider, pn, start, end) {
     for (const r of RULES.filter(r => r.stop)) { const h = S.filter(t => r.hit(F.look(t))), P = per(h).map(p => sum(p.map(t => t.d))), a = range(h.map(t => [t.t, t.d, true]), s => s[0] / s[1]), few = h.length < 20 || per(h).some(p => p.length < 4), up = P.every(v => v > 0), v = few ? 'TOO FEW trades' : up && a && a.lo > 0 ? 'PASS' : sum(P) <= 0 ? 'FAIL, worse than the normal stop' : up ? 'better in all 3 periods, but could be luck' : 'FAIL, not steady'; if (v === 'PASS') pass.push(`wider stop ${sd}: ${r.name}`); L.push(`  ${r.name}`, `    ${P.map(f1).join(' ')} | ${h.length} tr ${f1(sum(P))}R -> ${v}`); } }
   L.push('', `PASSED: ${pass.join('; ') || 'none'}`, `PROMISING: ${hint.join('; ') || 'none'}`, `PASS = right in all 3 periods AND beyond luck (corrected for ${TRIES} tries).`); return { lines: L, pass, hint, F };
 }
-module.exports = { skipTable, report, forecast, volSeries, RULES };
+module.exports = { range, skipTable, report, forecast, volSeries, RULES };

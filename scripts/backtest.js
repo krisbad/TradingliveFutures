@@ -12,6 +12,7 @@
 //               --ml alphas   25 published signal formulas one by one, then in the model, with SHAP (scripts/alphas.js)
 //               --ml vol      volatility forecast: skip rules and a wider stop when a wild move is coming (scripts/vol.js)
 //               --ml factor   how hard a coin follows BTC as a number, and 4 skip rules on it (scripts/factor.js)
+//               --ml portfolio  the live cap (2 per side) against other limits on open trades (scripts/portfolio.js)
 //               --ml 1      test two models (nearest neighbours, boosted trees with transfer learning), see scripts/ml.js
 //               --try "sretest=1&di=1|stopatr=1.5"  test these exact sets (| between sets) against live, no tuning (fast)
 // Candles are cached in bt-cache/ (a second run downloads nothing). Full results go to bt-out/<interval>-<time>.json.
@@ -287,7 +288,7 @@ async function tuneSide(data, sd) { // a change is kept only if the side improve
     // 8 coins at a time, so the server's 512 MB is enough next to the live bot; each batch is saved, a stopped run carries on
     const all = data.syms, batched = async (q, name) => { let out = []; for (let i = 0; i < all.length; i += 8) { data.syms = all.slice(i, i + 8); const r = (await run(data, q, {}, true)).trades;
       for (const t of r) if (t.t >= data.testStart) out.push({ t: t.t, e: t.e, side: t.side, sym: t.sym, kind: t.kind, r: t.r, f: t.f, pat: (t.pat || []).includes('crt1h') ? ['crt1h'] : [] }); if (global.gc) global.gc(); console.log(`${name}: ${Math.min(i + 8, all.length)}/${all.length} coins, ${out.length} trades`); } data.syms = all; return out; };
-    const own = await batched(EX, 'live rules'), wide = args.ml === 'rules' || args.ml === 'sessions' ? [] : await batched(Object.assign({}, WIDE, EX), 'all setups');
+    const own = await batched(EX, 'live rules'), wide = args.ml === 'rules' || args.ml === 'sessions' || args.ml === 'portfolio' ? [] : await batched(Object.assign({}, WIDE, EX), 'all setups');
     if (args.ml === 'sessions') { // sessions + 4h CRT, see scripts/sessions.js (15m candles only)
       if (IV !== '15m') { console.error('--ml sessions needs --interval 15m'); process.exit(1); }
       for (const k of Object.keys(data.k)) if (!k.endsWith(':15m')) delete data.k[k]; if (global.gc) global.gc();
@@ -303,6 +304,11 @@ async function tuneSide(data, sd) { // a change is kept only if the side improve
       for (const k of Object.keys(data.k)) if (!k.endsWith(':' + IV)) delete data.k[k];
       const pn = require('./alphas.js').panel(data.k, ['BTCUSDT', ...data.syms], IV, IV_MS); data.k = {}; if (global.gc) global.gc();
       console.log('\n======== BTC FACTOR (send this) ========\n' + require('./factor.js').report(own, wide, pn, data.testStart, data.end).lines.join('\n')); process.exit(0);
+    }
+    if (args.ml === 'portfolio') { // only the live-rule trades are needed
+      for (const k of Object.keys(data.k)) if (!k.endsWith(':' + IV)) delete data.k[k];
+      const pn = require('./alphas.js').panel(data.k, ['BTCUSDT', ...data.syms], IV, IV_MS); data.k = {}; if (global.gc) global.gc();
+      console.log('\n======== PORTFOLIO (send this) ========\n' + require('./portfolio.js').report(own, pn, data.syms, data.testStart, data.end).lines.join('\n')); process.exit(0);
     }
     if (args.ml === 'alphas') { // 25 formulas alone, then as model inputs in 4 walk-forward tests, plus SHAP
       for (const k of Object.keys(data.k)) if (!k.endsWith(':' + IV)) delete data.k[k];
