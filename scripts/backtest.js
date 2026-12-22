@@ -14,6 +14,7 @@
 //               --ml factor   how hard a coin follows BTC as a number, and 4 skip rules on it (scripts/factor.js)
 //               --ml portfolio  the live cap (2 per side) against other limits on open trades (scripts/portfolio.js)
 //               --ml report   performance report at 5% and 3% risk with the live limits, and what the next 80 days could look like (scripts/report.js)
+//               --ml pairs    pairs trading: two coins whose gap closes again, own strategy, only needs the candles (scripts/pairs.js)
 //               --ml 1      test two models (nearest neighbours, boosted trees with transfer learning), see scripts/ml.js
 //               --try "sretest=1&di=1|stopatr=1.5"  test these exact sets (| between sets) against live, no tuning (fast)
 // Candles are cached in bt-cache/ (a second run downloads nothing). Full results go to bt-out/<interval>-<time>.json.
@@ -283,6 +284,11 @@ async function tuneSide(data, sd) { // a change is kept only if the side improve
   patchFetch(data);
   scan = require('../api/scan.js');
   if (SIDE && !args.try) { await tuneSide(data, SIDE); process.exit(0); }
+  if (args.ml === 'pairs') { // no replay of the bot: a separate strategy on the same candles
+    for (const k of Object.keys(data.k)) if (!k.endsWith(':' + IV)) delete data.k[k];
+    const pn = require('./alphas.js').panel(data.k, ['BTCUSDT', ...data.syms], IV, IV_MS); data.k = {}; if (global.gc) global.gc();
+    console.log('\n======== PAIRS (send this) ========\n' + require('./pairs.js').report(pn, data.testStart, data.end).lines.join('\n')); process.exit(0);
+  }
   if (args.ml) { // --ml 1: nearest neighbours and boosted trees (with transfer learning), see scripts/ml.js. Backtest only.
     const EX = args.mlexits === 'live' ? {} : { stimestop: '0', sstopmove: '0', ltimestop: '12' }; // the per-side exits (Dec 22); --mlexits live = exits as in the link
     const WIDE = { lretest: '2', sretest: '1', di: '1', lbreak: '0', lmm: '0', lhtf: '0', htfflat: 'paper', htfagainst: 'paper', btcsma: 'paper', ldrop: '0', lsmaflat: '0', emastack: '0', vol: '0', volmax: '0', adxmin: '0', rally: '0', sbody: '0', badpat: '0', structshort: '0', nocrt4h: '0', crt1h: '0', follow: '0', cooldown: '0' };
