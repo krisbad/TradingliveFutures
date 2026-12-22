@@ -43,7 +43,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
   - Backtest (longs): the old tight stop −0.058R; 2.5 ATR +0.053R.
 - **Long filters:**
   - trend and structure: SMA50, 1h HTF, ADX/DI direction, EMA20/50/200 stack;
-  - volume: code default ≥0.8×, but the live 15m link in the VPS `jobs.txt` sets `volx=0.3`. The volume-spike skip is OFF again since Dec 22 (`VOL_MAX=2` / `&volmax=2` on);
+  - volume: code default ≥0.8×, but the live 15m link in the VPS `jobs.txt` sets `volx=0.3` (owner confirmed Dec 22: intended, do not raise it). The volume-spike skip is OFF again since Dec 22 (`VOL_MAX=2` / `&volmax=2` on);
   - BTC volatility gate;
   - EV gate ≥0R.
 - **Short filters:**
