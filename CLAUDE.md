@@ -46,14 +46,14 @@ This file is the shared memory for Claude sessions. Update it when something imp
   - volume: code default ≥0.8×, but the live 15m link in the VPS `jobs.txt` sets `volx=0.3` (owner confirmed Dec 22: intended, do not raise it). The volume-spike skip is OFF again since Dec 22 (`VOL_MAX=2` / `&volmax=2` on);
   - 15m only, on since Dec 22: flat 1h trend blocks (`&htfflat=paper` / env `HTF_FLAT_PAPER=LONG` off), price lower than 12 candles ago blocks (`&ldrop=0` / `LDROP_IVS=none` off), no RETEST longs (`lretest` is in the default PAPER_RULES on 15m, so it beats `lretest=1` in the live link; `&lretest=2` forces retests on, env `PAPER_RULES=lbreak,lmm` turns them back on);
   - BTC volatility gate;
-  - EV gate ≥0R.
+  - EV gate: paper by default since Dec 20 (`EV_GATE=1` on).
 - **Short filters:**
   - (rally rule OFF since Dec 22; `RALLY_SHORT=1` / `&rally=1` on)
   - BTC bounce and BTC green-candle blocks;
-  - structure rule with a 1h-CRT pass;
+  - structure rule: paper by default since Dec 20 (`STRUCT_SHORT=1` on);
   - bad-pattern veto (double/triangle/rectangle);
   - NO_CRT4H_SHORT=1 (no shorts after a 4h CRT sweep);
-  - EV gate.
+  - EV gate: paper, same as longs.
 - **Exits:** longs TP1/TP2/TP3 in thirds. **Shorts since Dec 22: 60% at TP1, the other 40% rides to TP3, stop to entry after TP1** (TP2 = TP3; two orders; replay/log score it as 0.6×1R + 0.4×TP3 or stop). `SHORT_TP1_PCT` / `&stp1pct=`: 100 = all out at TP1, 0 = thirds; model-KEEP gets ¼/¼/½. After TP1 the stop moves to breakeven, then to TP1 after TP2. The CRT guard moves a profit-locked stop past a nearby 1h/4h CRT level (`CRT_GUARD_LOCKED=0` off).
 - **Off or paper by default:**
   - small-profit lock (`SMALL_LOCK=1` on, since Dec 22);
@@ -120,3 +120,5 @@ Longs only (shorts are the same in every row: A +95.1R, B +26.4R). Owner's decis
 - btcsma + htfflat + lretest=0: A -12.7, B +14.1. The same + ldrop: A +1.7, B +14.6.
 - B has been looked at in several runs, so it is no longer a clean unseen test.
 - Check of the chosen mix (htfflat + ldrop + no retests, btcsma off) on Binance SPOT candles, 40 other coins, same 80 days: longs A -17.2R, B +18.3R (before: A -139.3R, B -18.8R). With btcsma=block too: A -8.1R, B +21.4R.
+- Short changes of Dec 22 on the same spot data (shorts only, total A+B): morning settings (thirds, rally rule on) +115.2R; now (60/40, rally off) +98.6R. Rally rule off cost about 11R, 60/40 vs thirds about 6R; all out at TP1 is worst (+51.3R). Last third alone: now +26.8R vs +24.7R before.
+- Bug fixed Dec 22: with `stp1pct=100` / `stp1=1` the replay scored a TP1 win as 2R. Ignore older "all out at TP1" backtest rows.

@@ -257,6 +257,10 @@ function tradeRs(t) { // gross R under each scoring rule; null while the trade i
   if (t.status === 'SL' && lastE && lastE.tsp) return { rs: lastE.r, rh: lastE.r, rb: lastE.r }; // stop locked by the time-stop grace: counts its real R
   const b = bestTp(t), tp3 = t.status === 'TP3';
   const m = t.tp3R || 3; // TP3 distance in R (3 unless the measured-move target replaced it)
+  if (t.tp1All) { // whole position out at TP1 = 1R. TP1 = TP2 = TP3 there, so the thirds formula below counted these wins as 2R (fixed Dec 22)
+    const r = b > 0 ? 1 : t.status === 'SL' && lastE && typeof lastE.r === 'number' ? lastE.r : -1;
+    return { rs: r, rh: r, rb: r };
+  }
   if (t.w1 > 0 && t.w1 < 1) { // Dec 22 short split: w1 at TP1, the rest at TP3 or at the stop (entry after TP1)
     const sr0 = t.status === 'SL' && lastE && typeof lastE.r === 'number' ? lastE.r : null, w = t.w1;
     const r = tp3 ? w + (1 - w) * m : b === 0 ? (sr0 !== null ? sr0 : -1) : w + (1 - w) * (sr0 !== null ? sr0 : 0);
