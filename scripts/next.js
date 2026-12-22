@@ -50,6 +50,12 @@ function riskpct(S) {
     for (const p of PC) { let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, m = run(A.map(t => t.r), p), ends = []; let hit = 0; for (let k = 0; k < 2000; k++) { const x = run(D.flatMap(() => D[Math.floor(R() * D.length)]), p); ends.push(x.b); if (x.d >= 50) hit++; } ends.sort((a, b) => a - b); const o = { n, p, end: m.b, fall: m.d, half: hit / 20, med: ends[1000] }; out.push(o); L.push(` ${p}%: $${m.b.toFixed(0)}, fall ${m.d.toFixed(0)}% | ${o.half.toFixed(0)}% | $${o.med.toFixed(0)}`); } }
   L.push('', 'The reinforced stake (0.5x to 1.5x) is not in here: at 1.3x, 5% is really about 6.5%.'); return { lines: L, out };
 }
-module.exports = { daystop, longsexit, stopsize, riskpct, run };
-if (require.main === module) { const m = process.argv[2], o = { daystop: ['DAY STOP', () => daystop(load(''))], longsexit: ['LONGS EXIT', () => longsexit({ 12: load(''), 24: load('-ts24'), 0: load('-ts0') })], stopsize: ['STOP SIZE', () => stopsize(load(''))], risk: ['RISK', () => riskpct(load(''))] }[m];
+// NEW BOT (Dec 23): the live rules of tonight together: over $30M, -2R day stop, longs at half stake and without a time stop
+function newbot(A, B) {
+  const a = eras(A), b = eras(B), L = [a.map(e => e.k).join(' | '), 'R (worst fall)']; if (A.length !== 8 || B.length !== 8) return { lines: ['sets missing: run scripts/longsexit.sh first'] };
+  const base = a.map(e => sim(big(e.T), lim(2), W)), k = b.map(e => sim(half(big(e.T)), lim(2), W)), h = a.map(e => sim(half(big(e.T)), lim(2), W));
+  L.push('before tonight', row(base), 'longs at half stake', row(h), `half stake + no time stop (NEW BOT) -> ${judge(k, base, 2)}`, row(k), '', 'RISK, all longs without a time stop'); L.push(...riskpct(B).lines.map(x => x.replace('THE BOT TODAY', 'LONGS AT FULL STAKE').replace('LONGS AT HALF STAKE', 'LONGS AT HALF STAKE (NEW BOT)'))); return { lines: L };
+}
+module.exports = { newbot, daystop, longsexit, stopsize, riskpct, run };
+if (require.main === module) { const m = process.argv[2], o = { daystop: ['DAY STOP', () => daystop(load(''))], longsexit: ['LONGS EXIT', () => longsexit({ 12: load(''), 24: load('-ts24'), 0: load('-ts0') })], stopsize: ['STOP SIZE', () => stopsize(load(''))], risk: ['RISK', () => riskpct(load(''))], newbot: ['NEW BOT', () => newbot(load(''), load('-ts0'))] }[m];
   console.log(`======== ${o[0]} (send this) ========\n` + o[1]().lines.join('\n')); }
