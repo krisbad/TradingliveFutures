@@ -38,6 +38,11 @@ This file is the shared memory for Claude sessions. Update it when something imp
     - Top 40, Jul 15 - Oct 3 (unseen): near longs 130 tr +11.9R; account **-15.4R, worst fall 36.7R** (longs +19.1R, so shorts about -34.5R), with the skip -24.9R.
     - 40 other coins, Oct 3 - Dec 22 (unseen): near longs 116 tr -17.2R; account +11.9R, worst fall 26.2R, with the skip +29.3R.
     - So the skip is PAPER only (`near50Long` in the 15m scan JSON, also split by Extreme Fear), and **the live rules' profit is not steady: they lost money in Jul-Oct.** Test new ideas on all three sets.
+  - `regime.sh`, `limits.sh`, `shorts.sh`, `safer.sh`, `coins.sh` (same branch, Dec 22; three or four data sets: top 40 / coins 41-80, each Oct-Dec and Jul-Oct). **VPS results, live limits:**
+    - Live rules: top 40 Oct-Dec +85.4R (fall 14R), Jul-Oct -19.1R (37R); coins 41-80 Oct-Dec +14.1R (26R), Jul-Oct -56.0R (65R).
+    - MARKET MOOD (BTC against its 7-day average, pause a losing side): not steady, dropped. SHORTS BREAKDOWN: no leak and no better exit; in Jul-Oct every kind of short lost a little.
+    - SAFER MIX: day stop at -2R +46.6R in total against +24.4R live, smaller falls on every set. **Owner said yes, then stopped it the same evening (did not want to be done for the day): NOT live, don't add it without asking.** Half the BTC weight +27.8R, smaller falls.
+    - COIN PICK (80 coins together): only coins over $30M a day: Oct-Dec +28.4 -> +59.0R, Jul-Oct -24.9 -> -21.1R, smaller falls, a third fewer trades. PROMISING, but random data also gave that verdict 1 time in 6, so it is **PAPER only (owner, Dec 22): `vol30` in the 15m scan JSON, `dv` in the trade log.**
   - `real.js`: real account vs plan, read only.
 
 ## Working rules
