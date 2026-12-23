@@ -63,6 +63,7 @@ function readBody(req) {
 }
 
 let scanRunning = false;
+const JOB_TOKEN = { on: false, v: require('crypto').randomBytes(24).toString('hex') }; // only the job runner knows it; new at every start
 
 // Dec 22: TRADE WORK (stop-mover, BTC lock, small-profit lock) for the every-minute checker runs HERE, outside the scan queue. Scans run one
 // at a time, so stop moves used to wait until a running scan was done. Same order and same URL switches as in api/scan.js.
@@ -101,6 +102,7 @@ const server = http.createServer(async (req, res) => {
   req.query = Object.fromEntries(url.searchParams);
   if (req.method !== 'GET' && req.method !== 'HEAD') req.body = await readBody(req);
 
+  if (JOB_TOKEN.on && req.headers['x-bot-job'] !== JOB_TOKEN.v) req.outside = true; // not from the job runner below: a scan is then a view
   if (m[1] === 'scan') require('./lib/viewonly.js').viewOnly(req); // Dec 23: a link opened in a browser never alerts or trades
   if (m[1] === 'scan' && isChecker(req.query) && (req.query.key === process.env.CRON_SECRET || req.headers.authorization === 'Bearer ' + process.env.CRON_SECRET)) {
     tradeWork(Object.assign({}, req.query)).catch((e) => console.error('[trade]', e));
@@ -176,6 +178,7 @@ if (fs.existsSync(JOBS_FILE)) {
     const mins = when === 'every' ? null : when.split(',').map(Number).filter((x) => x >= 0 && x < 60);
     jobs.push({ name: (u.searchParams.get('interval') || '') + (u.searchParams.get('only') ? ' ' + u.searchParams.get('only') : '') + ' ' + u.pathname, mins, path: u.pathname + u.search, busy: false });
   });
+  JOB_TOKEN.on = jobs.some((j) => /\/api\/scan/.test(j.path)); // without scan jobs here, scans still come from outside
   global.__jobsBusy = () => jobs.some((j) => j.busy);
   console.log('JOB RUNNER: ' + jobs.length + ' jobs from jobs.txt: ' + jobs.map((j) => j.name + ' @' + (j.mins ? j.mins.join(',') : 'every min')).join(' | '));
   let lastMin = -1;
@@ -190,7 +193,7 @@ if (fs.existsSync(JOBS_FILE)) {
         return console.log('[job] ' + j.name + ' still running, skipped');
       }
       j.busy = true; const t0 = Date.now(), ac = new AbortController(), to = setTimeout(() => ac.abort(), 170000);
-      fetch('http://localhost:' + PORT + j.path, { signal: ac.signal })
+      fetch('http://localhost:' + PORT + j.path, { signal: ac.signal, headers: { 'x-bot-job': JOB_TOKEN.v } })
         .then(async (r) => { const txt = await r.text(); let sum = ''; try { const o = JSON.parse(txt); sum = ['signals', 'scanned', 'errors', 'error'].filter((k) => o[k] !== undefined).map((k) => k + '=' + (Array.isArray(o[k]) ? o[k].length : typeof o[k] === 'object' ? JSON.stringify(o[k]).slice(0, 80) : o[k])).join(' '); } catch (e) { sum = txt.slice(0, 80); }
           console.log('[job] ' + j.name + ' ' + r.status + ' ' + ((Date.now() - t0) / 1000).toFixed(1) + 's ' + sum); })
         .catch((e) => console.error('[job] ' + j.name + ' failed: ' + (e.message || e)))
