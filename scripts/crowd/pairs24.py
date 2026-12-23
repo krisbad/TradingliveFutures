@@ -2,7 +2,7 @@
 # of 2022-24). All pairs, buys and shorts, stop 3 or 1.5 hourly ATR, thirds at 1/2/3R, 24 h at most, after costs and funding. Picked on 2022-24, then 2025 and 2026. usage: python3 pairs24.py
 import json,numpy as np,os
 D=os.path.dirname(os.path.abspath(__file__));N=json.load(open(D+'/m15/ml.names.json'));K=len(N)
-X=np.concatenate([np.fromfile(f'{D}/{d}m15/ml-{p}.f32',dtype=np.float32).reshape(-1,K) for d in('y22/','') for p in range(4)]);X=X[X[:,0]>=455832];X=X[np.argsort(X[:,0],kind='stable')]
+X=np.concatenate([np.fromfile(f'{D}/{d}m15/ml-{p}.f32',dtype=np.float32).reshape(-1,K) for d in('y22/','') for p in range(4)]);X=X[X[:,0]>=455832];_,_u=np.unique(X[:,:2],axis=0,return_index=True);print('double rows dropped',len(X)-len(_u));X=X[_u];X=X[np.argsort(X[:,0],kind='stable')] # the 2022 and 2023 files overlap for some days
 t=X[:,0].astype(np.int64);u,st,inv=np.unique(t,return_index=True,return_inverse=True);n=np.diff(np.r_[st,len(t)]);yr=(t.astype('datetime64[h]').astype('datetime64[Y]').astype(int)+1970);wk=(t+72)//168;wu,wi=np.unique(wk,return_index=True);wi=np.r_[wi,len(t)]
 A=yr<=2024;mk={'btc4h','btc24h','btc7d','btcTrend','btcVol','btcVolRatio','hour','dow'};F=[];nm=[];kind=[]
 for j in range(8,K):

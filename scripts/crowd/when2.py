@@ -2,7 +2,7 @@
 # then the same conditions on the bot-like 15m trades of ideas.js. usage: python3 when.py
 import json,numpy as np,itertools,os
 D=os.path.dirname(os.path.abspath(__file__));N=json.load(open(D+'/m15/ml.names.json'));K=len(N)
-X=np.concatenate([np.fromfile(f'{D}/{d}m15/ml-{p}.f32',dtype=np.float32).reshape(-1,K) for d in('y22/','') for p in range(4)]);X=X[np.argsort(X[:,0],kind='stable')]
+X=np.concatenate([np.fromfile(f'{D}/{d}m15/ml-{p}.f32',dtype=np.float32).reshape(-1,K) for d in('y22/','') for p in range(4)]);X=X[np.unique(X[:,:2],axis=0,return_index=True)[1]];X=X[np.argsort(X[:,0],kind='stable')]
 t=X[:,0].astype(np.int64);u,st=np.unique(t,return_index=True);n=np.diff(np.r_[st,len(t)]);avg=lambda v:np.add.reduceat(np.nan_to_num(v),st)/np.maximum(1,np.add.reduceat(np.isfinite(v).astype(float),st));cntok=lambda v:np.add.reduceat(np.isfinite(v).astype(float),st)/n;c=lambda k:X[:,N.index(k)]
 yr=u.astype('datetime64[h]').astype('datetime64[Y]').astype(int)+1970;wk=(u+72)//168
 C={'BTC against its average':c('btcTrend')[st],'BTC week':c('btc7d')[st],'BTC day':c('btc24h')[st],'BTC jumpiness':c('btcVol')[st],'BTC jumpiness, day against week':c('btcVolRatio')[st],'coins, week':avg(c('ret7d')),'coins, day':avg(c('ret24h')),'share of coins up today':avg((c('ret24h')>0).astype(float)),'crowd, how long':np.where(cntok(np.where(np.isfinite(c('crowd')),c('crowd'),np.nan))>.5,avg(np.where(np.isfinite(c('crowd')),c('crowd'),np.nan)),np.nan),'funding':avg(c('funding'))}
