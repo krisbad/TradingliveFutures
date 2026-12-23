@@ -5,7 +5,7 @@ D=os.path.dirname(os.path.abspath(__file__));N=json.load(open(D+'/m15/ml.names.j
 X=np.concatenate([np.fromfile(f'{D}/{d}m15/ml-{p}.f32',dtype=np.float32).reshape(-1,K) for d in('y22/','') for p in range(4)]);X=X[np.argsort(X[:,0],kind='stable')]
 t=X[:,0].astype(np.int64);u,st=np.unique(t,return_index=True);n=np.diff(np.r_[st,len(t)]);avg=lambda v:np.add.reduceat(np.nan_to_num(v),st)/np.maximum(1,np.add.reduceat(np.isfinite(v).astype(float),st));cntok=lambda v:np.add.reduceat(np.isfinite(v).astype(float),st)/n;c=lambda k:X[:,N.index(k)]
 yr=u.astype('datetime64[h]').astype('datetime64[Y]').astype(int)+1970;wk=(u+72)//168
-C={'BTC against its average':c('btcTrend')[st],'BTC week':c('btc7d')[st],'BTC day':c('btc24h')[st],'BTC jumpiness':c('btcVol')[st],'BTC jumpiness, day against week':c('btcVolRatio')[st],'coins, week':avg(c('ret7d')),'coins, day':avg(c('ret24h')),'share of coins up today':avg((c('ret24h')>0).astype(float)),'crowd, how long':np.where(cntok(np.where(c('crowd')>0,c('crowd'),np.nan))>.5,avg(np.log(np.where(c('crowd')>0,c('crowd'),np.nan))),np.nan),'funding':avg(c('funding'))}
+C={'BTC against its average':c('btcTrend')[st],'BTC week':c('btc7d')[st],'BTC day':c('btc24h')[st],'BTC jumpiness':c('btcVol')[st],'BTC jumpiness, day against week':c('btcVolRatio')[st],'coins, week':avg(c('ret7d')),'coins, day':avg(c('ret24h')),'share of coins up today':avg((c('ret24h')>0).astype(float)),'crowd, how long':np.where(cntok(np.where(np.isfinite(c('crowd')),c('crowd'),np.nan))>.5,avg(np.where(np.isfinite(c('crowd')),c('crowd'),np.nan)),np.nan),'funding':avg(c('funding'))}
 R={(s,w):avg(c(f'{s}{k}')) for s in('long','short') for w,k in((3,'3'),(1.5,'15'))};A=yr<=2024
 v=C['crowd, how long'];ho={s:c(s+[k for k in ('Hold15','15h','H15') if s+k in N][0]) if any(s+k in N for k in('Hold15','15h','H15')) else np.full(len(t),24.) for s in('long','short')}
 def rel(days,q=.67):
@@ -16,7 +16,7 @@ def wt(r,m):
     s={}
     for a,b in zip(wk[m],r[m]):s.setdefault(a,[]).append(b)
     e=np.array([np.sum(np.array(x)-r[m].mean()) for x in s.values()]);return r[m].mean()/(np.sqrt((e**2).sum())/m.sum())
-sy=c('sym').astype(int);hS=np.nan_to_num(c('hS'),nan=24);crowd=c('crowd');coin=c('coin') if 'coin' in N else c('sym') if 'sym' in N else None
+sy=c('sym').astype(int);hS=np.nan_to_num(c('hS'),nan=24);crowd=np.where(np.isfinite(c('crowd')),c('crowd'),-9);coin=c('coin') if 'coin' in N else c('sym') if 'sym' in N else None
 for nm,m in[('level high (fixed)',v>=np.nanquantile(v[A],2/3))]+[(f'high against last {d} days',rel(d)) for d in(30,90,180)]+[('90 days AND coin-week not falling',rel(90)&(C['coins, week']>0))]:
     print('\n'+nm)
     for w in(3,1.5):
@@ -47,7 +47,7 @@ r=R[('short',3)]
 for nm,m in(('level',v>=np.nanquantile(v[A],2/3)),('90 days',rel(90))):
     x=[r[np.roll(m,k)].mean() for k in np.random.default_rng(4).integers(180,len(m)-180,1000)];print(nm,'all years',round(r[m].mean(),3),'beats',round(100*(np.array(x)<r[m].mean()).mean()),'% of shifted versions')
 
-cr=c('crowd');print('missing crowd, share of rows by year',[round(float((~(cr>0))[yr[np.searchsorted(u,t)]==y].mean()),3) for y in range(2021,2027)],'steps without crowd',int((~np.isfinite(v)).sum()));crowd=np.where(cr>0,cr,-1)
+cr=c('crowd');print('missing crowd, share of rows by year',[round(float((~np.isfinite(cr))[yr[np.searchsorted(u,t)]==y].mean()),3) for y in range(2021,2027)],'steps without crowd',int((~np.isfinite(v)).sum()));crowd=np.where(np.isfinite(cr),cr,-9)
 print('\nMOST CROWDED SHORTS, stop 3 hourly ATR, one trade per coin at a time')
 Y=c('short3');H=hS;at=c('atr')
 def acct(m,cap):
