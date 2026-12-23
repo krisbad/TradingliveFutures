@@ -46,6 +46,11 @@ function explain(p, sim) {
   const d = p.side === 'LONG' ? 1 : -1, risk = p.oq * Math.abs(p.a.entry - p.a.stop), plan = sim.r * risk, entry = d * (p.a.entry - p.entry) * p.oq, net = p.pnl - p.fee + p.fund;
   return { risk, plan, entry, fees: -p.fee, fund: p.fund, exits: p.pnl - plan - entry, net };
 }
+// Binance allows 2400 weight a minute per IP address and the live bot shares it (Dec 23: this report hit the limit). So at most about 600 a minute here, and a long
+// wait when Binance says it is too much. A ban message stops the report at once.
+const WEIGHT = { '/fapi/v1/income': 30, '/fapi/v1/userTrades': 5, '/fapi/v1/klines': 5 };
+function pacer(req, nap, perMin = 600) { let next = 0; return async (p, q, signed) => { for (let k = 0; ; k++) { const w = next - Date.now(); if (w > 0) await nap(w); next = Math.max(next, Date.now()) + (WEIGHT[p] || 1) * 60000 / perMin;
+  try { return await req(p, q, signed); } catch (e) { const m = String(e.message || e); if (/banned/i.test(m) || k >= 3 || !/-1003|too many requests/i.test(m)) throw e; process.stdout.write('\rBinance is busy, waiting 90 seconds      '); await nap(90000); } } }; }
 // Who opened it (Dec 23): Binance puts its own label on orders from its apps (android_, ios_, web_ ...). Orders without one came through the API key: the bot, or
 // the old trade buttons on our site. first = the oldest alert in the journal: before it, "no alert" says nothing about who traded.
 const label = id => { const m = /^(android|ios|web|electron|mac|windows|h5|lite)[_-]/i.exec(String(id || '')); return m ? 'app' : /autoclose|settlement/i.test(String(id || '')) ? 'binance' : id ? 'api' : '?'; };
@@ -78,7 +83,7 @@ function report(pos, missed, logs, days) {
   Object.entries(why).sort((a, b) => b[1].length - a[1].length).slice(0, 6).forEach(([w, l]) => L.push(`  ${w}: ${rr(l)}`));
   return L;
 }
-module.exports = { who, label, groupOf, positions, replay, match, explain, report, ruleAt, SPLIT_AT };
+module.exports = { pacer, who, label, groupOf, positions, replay, match, explain, report, ruleAt, SPLIT_AT };
 
 if (require.main === module) (async () => {
   const args = {}; process.argv.slice(2).forEach((a, i, all) => { if (a.startsWith('--')) args[a.slice(2)] = all[i + 1]; });
@@ -91,13 +96,13 @@ if (require.main === module) (async () => {
   console.log(`${alerts.length} alerts in the journal`);
   for (const [n, email] of users.entries()) {
     const key = await loadKey(email); if (!key) { console.log('user ' + (n + 1) + ': no saved Binance key'); continue; }
-    const B = client(key); await B.sync(); const get = async (p, q, signed) => { await nap(120); return B.req('GET', p, q, signed); }; // GET only
+    const B = client(key); await B.sync(); const get = pacer((p, q, signed) => B.req('GET', p, q, signed), nap); // GET only
     const inc = []; for (let a = from; a < now; a += 7 * 864e5) { let s = a; const e = Math.min(now, a + 7 * 864e5 - 1); for (;;) { const r = await get('/fapi/v1/income', { startTime: s, endTime: e, limit: 1000 }); inc.push(...r); if (r.length < 1000) break; s = +r[r.length - 1].time + 1; } }
     const syms = [...new Set(inc.filter(x => x.symbol && /REALIZED_PNL|COMMISSION/.test(x.incomeType)).map(x => x.symbol))]; let bnb = 0;
     const pos = [];
     for (const [i, sym] of syms.entries()) {
       process.stdout.write(`\rreading ${i + 1}/${syms.length} ${sym}          `); const f = [];
-      for (let a = from; a < now; a += 7 * 864e5) { let s = a; const e = Math.min(now, a + 7 * 864e5 - 1); for (;;) { const r = await get('/fapi/v1/userTrades', { symbol: sym, startTime: s, endTime: e, limit: 1000 }); f.push(...r); if (r.length < 1000) break; s = +r[r.length - 1].time + 1; } }
+      for (let a = from; a < now; a += 7 * 864e5) { let s = a; const e = Math.min(now, a + 7 * 864e5 - 1); if (!inc.some(x => x.symbol === sym && +x.time >= a - 6e4 && +x.time <= e + 6e4)) continue; for (;;) { const r = await get('/fapi/v1/userTrades', { symbol: sym, startTime: s, endTime: e, limit: 1000 }); f.push(...r); if (r.length < 1000) break; s = +r[r.length - 1].time + 1; } }
       for (const x of f) { x.fee = +x.commission; if (x.commissionAsset === 'BNB') { bnb = bnb || +(await get('/fapi/v1/ticker/price', { symbol: 'BNBUSDT' }, false)).price; x.fee *= bnb; } }
       const seen = new Set(), P = positions(f.filter(x => !seen.has(x.id) && seen.add(x.id)));
       P.forEach(p => { p.fund = sum(inc.filter(x => x.symbol === sym && x.incomeType === 'FUNDING_FEE' && x.time >= p.t0 && x.time <= (p.closed ? p.t1 : now) + 1000), x => +x.income); }); pos.push(...P);
