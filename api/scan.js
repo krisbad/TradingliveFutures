@@ -3914,7 +3914,7 @@ async function handleScan(req, res) {
     sent, imageError: lastImageError,
     errors: errors.slice(0, 20), errorCount: errors.length, badData: badData.slice(0, 20), badDataCount: badData.length,
   };
-  res.status(200).json(body);
+  return res.status(200).json(body); // Dec 23: must be returned: the server ends the reply (and a restart may follow) as soon as the handler is done, before trades and lastdone were finished
 }
 
 // One scan at a time per server instance. The settings (&minstop=, &stopatr=, rules, fees...) live in module-level variables
