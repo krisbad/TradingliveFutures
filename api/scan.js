@@ -3338,6 +3338,7 @@ async function handleScan(req, res) {
     }); }; } // Dec 19: cpuMain/msMain = before the background jobs finish; bgMs = wall ms per background job (which job costs the time)
   const bgRun = (name, fn) => { const s0 = Date.now(); bg[name] = Promise.resolve().then(fn).catch(e => ({ error: String(e.message || e) })).finally(() => { bgMs[name] = Date.now() - s0; }); };
   let stopMover = null;
+  if (!checkerCall && authed && !dry && HAS_REDIS && interval === '15m') { const A = require('../lib/autotrade.js'); require('../lib/strongweak.js').run(redis, A.warnTg).catch(e => console.error('[strongweak]', e.message || e)); } // Dec 23: weekly paper test, no orders, never waited for
   if (checkerCall && authed && !dry && HAS_REDIS && q.stopmover !== '0') bgRun('stopMover', () => runStopMover(redis, loadKey)); // server stop-mover for app trades (lib/stopmove.js); &stopmover=0 skips it
   // Dec 16: BTC-warning PROFIT LOCK (close trades above +0.3 USDT on the side BTC turned against) + AUTO RE-ENTRY when BTC calms and the
   // setup still holds, 15m and 30m trades (lib/btclock.js). Runs after the stop-mover so the two never touch the same position at once. &bwlock=0 skips it.
