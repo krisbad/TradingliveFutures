@@ -6,3 +6,4 @@ For 2022: change the first month in dl15.js, END in lib15.js and A/Z in crowd2.j
 4. Complete 15m trades with stops and targets (after step 1): `node ideas.js -1 0`, then `node ideas.js 0 4` .. `3 4`, `node idlook.js 2023,2024`, `node idgap.js 2023,2024 2025`, `node idfin.js`. Outside the repo set SCAN=/path/to/api/scan.js
 5. 15m timing for AGAINST THE CROWD (needs crowdrank.json from `ideas.js -1 0`): `node timing.js 2023,2024 10`
 6. Second daily method: `node d2f.js 0 4` .. `3 4`, then `node d2.js 2023,2024 10`
+7. Round 2: `node d3f.js 0 4` .. `3 4`, `node d3.js 2023,2024 10`, `node alt.js 2023,2024`, `node upv.js 2023,2024,2025 10` = attempts to break the UP-VOLUME method
