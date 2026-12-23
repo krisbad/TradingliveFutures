@@ -1,0 +1,5 @@
+New 15m methods and AGAINST THE CROWD (Dec 23). Backtest only, no keys, no orders. Copy this folder outside the repo (it writes about 500 MB), or run it here and delete `fut/` and `m15/` after.
+1. `node ../swdata.js fut` then `mkdir m15`, `for p in 0 1 2 3; do node dl15.js $p 4 & done; wait`, `node rank.js`
+2. `node hunt.js 0 4` .. `3 4`, `node base.js`, `node look2.js 2023,2024` = single-coin signals
+3. `node xs.js 2023,2024` = coins against each other. `node crowd2.js a|b|c` = attempts to break AGAINST THE CROWD. `node mix.js` = together with STRONG-WEAK, weekly
+For 2022: change the first month in dl15.js, END in lib15.js and A/Z in crowd2.js.

@@ -1,0 +1,4 @@
+// weekly places (1,2,4 weeks) known on Monday 00:00 UTC: +1 = 10 strongest of the 30 biggest, -1 = 10 weakest
+const fs=require('fs'),SW=require('../../lib/strongweak.js'),S=__dirname,DAY=864e5,raw={};for(const f of fs.readdirSync(S+'/fut'))if(f.endsWith('.1d'))raw[f.slice(0,-3)]=JSON.parse(fs.readFileSync(S+'/fut/'+f));const out={};
+for(let w=Date.UTC(2022,11,5);w<Date.UTC(2026,11,1);w+=7*DAY){const rows={};for(const s in raw){const a=raw[s];if(a[0][0]>w||a[a.length-1][0]<w)continue;const k=a.filter(x=>x[0]>=w-62*DAY&&x[0]<=w).map(x=>({t:x[0],o:x[1],c:x[2],v:x[3]}));rows[s]=k;}const p=SW.pick(rows,w).sets.mix;if(!p)continue;const o={};p.L.forEach(s=>o[s]=1);p.S.forEach(s=>o[s]=-1);out[Math.floor((w+3*DAY)/6048e5)]=o;}
+fs.writeFileSync(S+'/m15/rank.json',JSON.stringify(out));console.log('weeks',Object.keys(out).length);

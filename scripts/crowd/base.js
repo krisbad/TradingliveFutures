@@ -1,0 +1,3 @@
+// average move of the traded coins per month and hold (the drift anyone would have had)
+const L=require('./lib15.js'),fs=require('fs'),H=[4,16,96],B={};for(const s of L.syms)for(const r of L.series(s,L.all)){let mi=L.mOf(r.t0);for(let i=0;i+98<r.n;i+=4){const t=r.t0+i*L.Q;while(L.M[mi+1]<=t)mi++;if(!L.U[mi]||!L.U[mi].has(s)||!(r.o[i+1]>0))continue;const b=B[mi]??=[[0,0],[0,0],[0,0]];H.forEach((h,k)=>{const x=(r.o[i+1+h]/r.o[i+1]-1)*100;if(x===x){b[k][0]+=x;b[k][1]++;}});}}
+fs.writeFileSync('m15/base.json',JSON.stringify(Object.fromEntries(Object.entries(B).map(([m,b])=>[m,b.map(x=>x[0]/x[1])]))));
