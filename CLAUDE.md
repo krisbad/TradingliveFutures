@@ -188,8 +188,9 @@ This file is the shared memory for Claude sessions. Update it when something imp
 - **Small-profit lock and early partial:** both worse than the plan (lock trigger +0.21R vs plan +0.40R on 1,083 longs), so off is right.
 - **5m entry (ltfShadow):** worse than the live entry on both sides (316 longs -0.1R vs +33.9R, 116 shorts +17.7R vs +21.6R). Its Telegram messages are OFF since Dec 22 (`LTF_ALERTS=1` on).
 - **Stop variants (swing/buf):** worse than the current stop in the recent replay.
-- **Cluster model:** AVOID trades 15 at +0.80R. Moving the skip to paper was right.
-- **Supervised model:** LONG walk-forward AUC 0.37, worse than chance, so it stays off. SHORT is collecting data (152/200).
+- **Cluster model:** AVOID trades 15 at +0.80R. Moving the skip to paper was right. **Dec 23, 14:29 walk-forward: it says TAKE to 987 of 1,000 trades (+0.185R) and AVOID to 13 (-0.01R), so it filters almost nothing.** TAKE longs 521 tr +12.7R, TAKE shorts 466 tr +169.6R.
+- **15m scan, Dec 23, 14:29:** last 60 finished trades 30 won, -6.4R. Since the $30M floor (Dec 22, 23:55) 6 finished, all lost (-6.5R), all under $30M, so alerts only. Learning, last 300 each: longs -4.2R, shorts +70.9R. Double-bottom longs passed 100: 122 tr +0.42R against 757 tr +0.16R without (the backtest had only 44 tr +2.0R). Slots paper test: 0 setups yet.
+- **Supervised model:** LONG walk-forward AUC 0.37, worse than chance, so it stays off. SHORT was still collecting then (152/200). **Dec 23, 14:29: LONG AUC 0.32 (879 trades), SHORT 0.48 (568 trades, range 0.39-0.59) = a coin flip. Both stay off.**
 
 ## 80-day backtest of the removed long filters (VPS, 15m, top 40 coins, Oct 3 - Dec 22; A = first 2/3, B = last 1/3)
 Longs only (shorts are the same in every row: A +95.1R, B +26.4R). Owner's decision Dec 22: htfflat + no retest longs ON, btcsma OFF; ldrop was ON until 16:56, then OFF.
