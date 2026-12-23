@@ -3749,7 +3749,7 @@ async function handleScan(req, res) {
       if (got !== 'OK') { skipped.push(`${x.sym}: setup already sent`); continue; }
       claimed.push(x);
       // Dec 14: the alert's own levels, kept per coin, so a trade you open BY HAND on this coin is taken over with these exact TP1/TP2/TP3 and stop (lib/stopmove.js adoptManual)
-      try { await redis([['HSET', 'lastsig', x.sym, JSON.stringify({ side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, iv: interval, t: x.closeTime, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' })]]); } catch (e) {}
+      try { await redis([['HSET', 'lastsig', x.sym, JSON.stringify({ side: x.side, entry: x.entry, stop: x.stop, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, ...(x.w1 ? { w1: x.w1 } : {}), iv: interval, t: x.closeTime, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' })]]); } catch (e) {}
       if (interval === (process.env.AUTO_TRADE_IV || '15m')) autoQueue.push({ ...(noAuto(x) ? { low: x.dv } : {}), ...(x.lh ? { lh: x.lh } : {}), sigC: x.closeTime, sm: SM_SIDE[x.side], tsb: TS_SIDE[x.side], sym: x.sym, iv: interval, side: x.side, entry: x.entry, stop: x.stop, sizeR: x.sizeR || 0, tp1: x.tp1, tp2: x.tp2, tp3: x.tp3, w1: x.w1 || 0, htf: useHtf, stake: x.rl ? x.rl.stake : 0, plan: x.model ? (x.model.skip ? 'skip' : 'keep') : '' }); // automatic entries (lib/autotrade.js)
     }
     if (autoQueue.length && HAS_REDIS && q.autotrade !== '0') {
