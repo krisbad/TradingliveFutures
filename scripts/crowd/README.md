@@ -10,3 +10,4 @@ For 2022: change the first month in dl15.js, END in lib15.js and A/Z in crowd2.j
 8. `node slowtag.js 2023,2024` = 15m entries only where the slow methods agree (after steps 4 and 7). `node mkt.js 2023,2024` = the 40 coins as one basket on 15m events
 9. New coins, first 30 days (needs `fut/` from step 1): `mkdir newc`, `node newdl.js 0 4` .. `3 4`, `node newc.js 2023,2024`
 10. The three slow methods as one account: `node trio.js a|b|c` (needs d3-*.json and rank.json here for 2023-26, and the same in `y22/m15/` for 2022)
+11. Daily closes only: `node dclose.js 2021,2022,2023` (needs fut/), with `ONE=1` for trades of 1 day; `node trio.js d` = slow rankings held 24 h
