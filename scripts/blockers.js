@@ -1,0 +1,32 @@
+// TWO TESTS (Dec 23, backtest only), owner: "any other thing blocking winners live right now".
+// BLOCKERS: replays the live bot (over $30M, longs half stake and no time stop, -2R day stop) with ONE live filter switched off at a time. "Blocked" = the trades that
+// appear only then. SLOTS: the same saved trades with other limits on open trades. 80 coins, 4 stretches of 80 days, R after costs.
+'use strict';
+const fs = require('fs'), { eras } = require('./combo.js'), { risk } = require('./portfolio.js'), { sim } = require('./shorts.js'), { boot } = require('./sessions.js'), N = require('./next.js');
+const DAY = 864e5, W = t => t.w, LIVE = { cap: 6, beta: 4.8, day: 2 }, sum = l => l.reduce((s, t) => s + t.r, 0), tot = a => a.reduce((x, y) => x + y, 0), f1 = v => (v >= 0 ? '+' : '') + v.toFixed(1), f2 = v => (v >= 0 ? '+' : '') + v.toFixed(2);
+const row = k => `  ${k.map(l => `${f1(sum(l))} (${risk(l).drop.toFixed(0)})`).join(' | ')} = ${f1(tot(k.map(sum)))}R, ${tot(k.map(l => l.length))} tr`, load = sfx => [1, 2, 3, 4, 5, 6, 7, 8].map(i => `bt-out/data-${i}-${sfx}.json`).filter(f => fs.existsSync(f)).map(f => JSON.parse(fs.readFileSync(f, 'utf8'))), prep = S => eras(S).map(e => ({ k: e.k, T: e.T.filter(t => t.v >= 3e7).map(t => t.side === 'LONG' ? { ...t, r: t.r / 2 } : t) }));
+const LIST = [ // key, name, settings
+  ['rally', 'shorts: no short after a 3-hour rise (rally rule)', 'rally=0'], ['btcg', 'shorts: Bitcoin bounce and green candle', 'btcbounce=0&btcgreen=0'], ['crt4', 'shorts: not after a 4h CRT sweep', 'nocrt4h=0'], ['badp', 'shorts: bad patterns', 'badpat=0'],
+  ['stack', 'longs: EMA 20/50/200 in order', 'emastack=0'], ['flat', 'longs: flat 1h trend', 'htfflat=paper'], ['retest', 'longs: no retest entries', 'lretest=2'],
+  ['vol', 'both: volume 0.5x', 'volx=0.05'], ['btcv', 'both: wild Bitcoin', 'btcvol=0'], ['adx', 'both: weak trend (ADX)', 'adxmin=0&diadx=0'], ['htf', 'both: 1h trend', 'htf=0'], ['cool', 'both: 4 hours rest per coin', 'cooldown=0']];
+function blockers(base, V) { // base: eras, V: { key: eras }
+  const L = [base.map(e => e.k).join(' | '), 'account: R (worst fall)'], b = base.map(e => sim(e.T, LIVE, W)), win = [], K = LIST.length, key = t => t.sym + t.t + t.side; L.push('ALL FILTERS ON (LIVE)', row(b));
+  for (const [k, n] of LIST) { const E = V[k]; if (!E || E.length !== base.length) { L.push('', `${n}: sets missing`); continue; }
+    const X = E.map((e, i) => { const s = new Set(base[i].T.map(key)); return e.T.filter(t => !s.has(key(t))); }), all = X.flat(), acc = E.map(e => sim(e.T, LIVE, W)), j = N.judge(acc, b, K), m = all.length ? sum(all) / all.length : 0, bt = all.length >= 60 ? boot(all, () => true, o => o[1] ? o[0] / o[1] : null, K) : null, up = X.filter(l => l.length && sum(l) > 0).length;
+    const v = !all.length ? 'blocks nothing (or is not on)' : all.length < 60 ? 'too few to judge' : bt && bt[0] > 0 && up >= 3 ? 'BLOCKS WINNERS, beyond luck' : m > 0 ? 'blocks small winners, could be luck' : bt && bt[1] < 0 ? 'BLOCKS LOSERS, keep it' : 'blocks losers, could be luck';
+    L.push('', `${n} -> ${v}`, `  blocked: ${X.map(l => `${l.length} ${l.length ? f2(sum(l) / l.length) : ''}`).join(' | ')} = ${all.length} tr ${f2(m)}R each`); if (all.length) L.push(`  switched off, account ${j === 'PASS' ? 'BETTER beyond luck' : j}:`, row(acc)); if (/WINNERS/.test(v) || j === 'PASS') win.push(`${n} (${/WINNERS/.test(v) ? v : 'account ' + j})`); }
+  L.push('', 'BLOCKING WINNERS: ' + (win.join('; ') || 'none proven'), `(luck-corrected for ${K} filters)`); return { lines: L, win };
+}
+function sim2(T, P) { // as sim, with its own weight limit per side and a number of trades per coin and day
+  const open = [], took = [], cnt = {}; for (const t of T) { for (let i = open.length - 1; i >= 0; i--) if (open[i].e <= t.t) open.splice(i, 1); const d = Math.floor(t.t / DAY), same = open.filter(o => o.side === t.side), lim = P.beta[t.side === 'LONG' ? 0 : 1], cap = P.cap[t.side === 'LONG' ? 0 : 1], k = t.sym + d;
+    if (P.day && took.reduce((s, o) => o.e <= t.t && Math.floor(o.e / DAY) === d ? s + o.r : s, 0) <= -P.day) continue; if (same.length >= cap || (same.length && same.reduce((s, o) => s + o.w, 0) + t.w > lim + 1e-9)) continue; if (open.some(o => o.sym === t.sym)) continue; if ((cnt[k] || 0) >= P.per) continue; cnt[k] = (cnt[k] || 0) + 1; open.push(t); took.push(t); } return took; }
+function most(l) { const e = l.flatMap(t => [[t.t, 1], [t.e, -1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); let n = 0, m = 0; for (const x of e) { n += x[1]; m = Math.max(m, n); } return m; }
+function slots(E) {
+  const P = (bl, bs, cl, cs, per = 1, day = 2) => ({ beta: [bl, bs], cap: [cl, cs], per, day }), R = [['live: weight 4.8 and 6 trades a side', P(4.8, 4.8, 6, 6)], ['shorts 7.2 / 9 trades', P(4.8, 7.2, 6, 9)], ['shorts 9.6 / 12 trades', P(4.8, 9.6, 6, 12)], ['shorts without a limit', P(4.8, 1e9, 6, 1e9)], ['both sides 7.2 / 9 trades', P(7.2, 7.2, 9, 9)], ['longs 2.4 / 3, shorts 7.2 / 9', P(2.4, 7.2, 3, 9)], ['a coin may trade twice a day', P(4.8, 4.8, 6, 6, 2)], ['tighter: 3.6 / 4 trades a side', P(3.6, 3.6, 4, 4)]];
+  const L = [E.map(e => e.k).join(' | '), 'R (worst fall), then $100 at 2.5% risk'], good = []; let b = null;
+  for (const [n, p] of R) { const k = E.map(e => sim2(e.T, p)); if (!b) b = k; const v = k === b ? '(LIVE)' : '-> ' + N.judge(k, b, R.length - 1), all = k.flat().sort((x, y) => x.e - y.e), a = N.run(all.map(t => t.r), 2.5); L.push('', `${n} ${v}`, row(k), `  $${a.b.toFixed(0)}, worst fall ${a.d.toFixed(0)}%, most open ${Math.max(...k.map(most))}`); if (/PASS|better/.test(v)) good.push(`${n} (${v.slice(3)})`); }
+  L.push('', `every trade without any limit: ${f1(tot(E.map(e => sum(e.T))))}R in ${tot(E.map(e => e.T.length))} tr`, 'WORTH A CLOSER LOOK: ' + (good.join('; ') || 'none')); return { lines: L, good };
+}
+module.exports = { blockers, slots, sim2, LIST };
+if (require.main === module) { const m = process.argv[2]; if (m === 'list') console.log(LIST.map(l => l[0] + '|' + l[2]).join('\n')); else { const B = load('ts0'); if (B.length !== 8) { console.log('saved trades missing: run scripts/longsexit.sh first'); process.exit(1); } const E = prep(B);
+  console.log(m === 'slots' ? '\n======== SLOTS (send this) ========\n' + slots(E).lines.join('\n') : '\n======== BLOCKERS (send this) ========\n' + blockers(E, Object.fromEntries(LIST.map(([k]) => { const S = load(k); return [k, S.length === 8 ? prep(S) : null]; }))).lines.join('\n')); } }
