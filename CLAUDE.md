@@ -66,7 +66,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
       - SLOTS (live +128.7R there, fall 29R): shorts 7.2/9 +179.6; shorts 9.6/12 +211.2; shorts no limit +320.0 (29 open, 75% fall at 2.5%); both 7.2/9 +182.6; **longs 2.4/3 + shorts 7.2/9 +172.9, better in all 4 stretches, same fall**; coin twice a day +120.6; tighter 3.6/4 +95.3R. No PASS, and "could be luck" shows in 9 of 12 random sets.
     - **CRT sweeps as an entry (Dec 22, `sweep.js`): 4h CRT and daily CRT, 8 improvements, 2 exits, both sides: nothing works, none even promising.** 4h longs -0.21R a trade. Don't auto-trade them.
     - **ASIAN and MIDDAY range sweeps, same test (Dec 22): nothing works.** Asian shorts 8,543 tr -0.114R, longs 9,626 tr -0.185R. Midday shorts (the live paper alerts) +212 | -407 | -19 | -464R = 7,229 tr -0.094R: Oct-Dec, where the idea came from, was the only good stretch. Midday longs -0.278R. Least bad: midday shorts after a poke over 1 ATR, 1,270 tr -0.019R. Keep paper only.
-  - `real.js`: real account vs plan, read only.
+  - `real.js`: real account vs plan, read only. **Result Dec 23, last 14 days:** 111 closed trades -11.27 USDT; 24 matched to a bot alert -1.15 (15 won), 87 without an alert -10.12 (43 won). Entries 0.002% off the alert, fees 0.098% a trade (backtests assume 0.14%), 4 alerts missed. The journal had only 30 alerts, the oldest match is Dec 20, so part of the 87 may be older bot trades. Since Dec 23 it also prints WHO TRADED: opened in the Binance app or through the API key, from Binance's own order label.
 
 ## Working rules
 - Develop on the session branch, then push the branch, then `git push origin HEAD:main`. Before pushing main, always run:

@@ -6,6 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..');
 const SPLIT_AT = Date.UTC(2026, 11, 22, 7, 21); // the per-side exits went live on the account (shorts: stop stays, no time stop; longs: 3 h time stop)
+const NO_TS = Date.UTC(2026, 11, 22, 21, 5); // from here on longs have no time stop
 const BAR = { '5m': 300e3, '15m': 900e3, '30m': 1800e3, '1h': 3600e3 };
 
 // fills -> positions (one-way mode). A position runs from flat to flat; fills that close something opened before the window are ignored.
@@ -13,10 +14,10 @@ function positions(fills) {
   const out = []; let p = null;
   for (const f of [...fills].sort((a, b) => a.time - b.time || a.id - b.id)) {
     let q = +f.qty; const s = f.side === 'BUY' ? 1 : -1, px = +f.price; let fee = +f.fee || 0, pnl = +f.realizedPnl || 0;
-    if (!p) { if (Math.abs(pnl) > 0) continue; p = { sym: f.symbol, side: s === 1 ? 'LONG' : 'SHORT', s, t0: f.time, pos: 0, oq: 0, on: 0, cq: 0, cn: 0, pnl: 0, fee: 0, exits: [] }; }
+    if (!p) { if (Math.abs(pnl) > 0) continue; p = { sym: f.symbol, oid: f.orderId, side: s === 1 ? 'LONG' : 'SHORT', s, t0: f.time, pos: 0, oq: 0, on: 0, cq: 0, cn: 0, pnl: 0, fee: 0, exits: [] }; }
     if (s === p.s) { p.pos += q; p.oq += q; p.on += q * px; p.fee += fee; continue; }
     const c = Math.min(q, p.pos), part = c / q; p.pos -= c; p.cq += c; p.cn += c * px; p.pnl += pnl; p.fee += fee * part; p.t1 = f.time; p.exits.push([f.time, px, c]);
-    if (p.pos < p.oq * 1e-6) { p.closed = true; out.push(p); p = null; if (q - c > 1e-12 * q && part < 0.999999) p = { sym: f.symbol, side: s === 1 ? 'LONG' : 'SHORT', s, t0: f.time, pos: q - c, oq: q - c, on: (q - c) * px, cq: 0, cn: 0, pnl: 0, fee: fee * (1 - part), exits: [] }; }
+    if (p.pos < p.oq * 1e-6) { p.closed = true; out.push(p); p = null; if (q - c > 1e-12 * q && part < 0.999999) p = { sym: f.symbol, oid: f.orderId, side: s === 1 ? 'LONG' : 'SHORT', s, t0: f.time, pos: q - c, oq: q - c, on: (q - c) * px, cq: 0, cn: 0, pnl: 0, fee: fee * (1 - part), exits: [] }; }
   }
   if (p) out.push(p);
   return out.map(x => Object.assign(x, { entry: x.on / x.oq, exit: x.cq ? x.cn / x.cq : null }));
@@ -34,7 +35,7 @@ function replay(a, k, rule) {
   }
   return { r: c.length ? got + left() * r(c[c.length - 1].c) : 0, why: 'still open', tp, open: true };
 }
-const ruleAt = (side, t) => t < SPLIT_AT ? { sm: 1, ts: 0 } : side === 'SHORT' ? { sm: 0, ts: 0 } : { sm: 1, ts: 12 };
+const ruleAt = (side, t) => t < SPLIT_AT ? { sm: 1, ts: 0 } : side === 'SHORT' ? { sm: 0, ts: 0 } : { sm: 1, ts: t < NO_TS ? 12 : 0 };
 function match(pos, alerts) { // the latest alert on that coin and side sent before the fill, at most 70 min earlier (pullback limits wait up to 60)
   const used = new Set();
   for (const p of pos) { const c = alerts.filter(a => !used.has(a) && a.sym === p.sym && a.side === p.side && p.t0 >= a.t - 5000 && p.t0 - a.t <= 70 * 60e3).sort((x, y) => (y.iv === '15m') - (x.iv === '15m') || y.t - x.t)[0]; if (c) { used.add(c); p.a = c; } }
@@ -44,6 +45,20 @@ function match(pos, alerts) { // the latest alert on that coin and side sent bef
 function explain(p, sim) {
   const d = p.side === 'LONG' ? 1 : -1, risk = p.oq * Math.abs(p.a.entry - p.a.stop), plan = sim.r * risk, entry = d * (p.a.entry - p.entry) * p.oq, net = p.pnl - p.fee + p.fund;
   return { risk, plan, entry, fees: -p.fee, fund: p.fund, exits: p.pnl - plan - entry, net };
+}
+// Who opened it (Dec 23): Binance puts its own label on orders from its apps (android_, ios_, web_ ...). Orders without one came through the API key: the bot, or
+// the old trade buttons on our site. first = the oldest alert in the journal: before it, "no alert" says nothing about who traded.
+const label = id => { const m = /^(android|ios|web|electron|mac|windows|h5|lite)[_-]/i.exec(String(id || '')); return m ? 'app' : /autoclose|settlement/i.test(String(id || '')) ? 'binance' : id ? 'api' : '?'; };
+const GROUPS = [['bot', 'matched to a bot alert'], ['app', 'NO ALERT: opened in the Binance app or website'], ['api', 'NO ALERT: through the API key (bot re-entry or our old trade buttons)'], ['old', 'through the API key before the journal began (bot or buttons, unknown)'], ['?', 'NO ALERT: Binance gave no label']];
+const groupOf = (p, first) => p.a ? 'bot' : p.who === 'app' ? 'app' : p.who === 'api' ? (p.t0 < first ? 'old' : 'api') : '?';
+function who(pos, first) {
+  const closed = pos.filter(p => p.closed), net = p => p.pnl - p.fee + p.fund, L = ['WHO OPENED THEM: trades, USDT, won'], one = l => `${l.length} tr ${usd(sum(l, net))}, ${l.filter(p => net(p) > 0).length} won`;
+  for (const [k, n] of GROUPS) { const l = closed.filter(p => groupOf(p, first) === k); if (l.length) L.push(`${n}`, `  ${one(l)} (longs ${one(l.filter(p => p.side === 'LONG'))}; shorts ${one(l.filter(p => p.side === 'SHORT'))})`); }
+  const hb = closed.filter(p => p.a && p.who === 'app'); if (hb.length) L.push(`of the matched ones, opened by hand in the app: ${one(hb)}`); L.push(`the journal begins ${day(first)}`);
+  L.push('', 'BY DAY (Nairobi): bot alerts | app | API without alert'); const D = {}; for (const p of closed) { const d = day(p.t0).slice(0, 5), g = groupOf(p, first), i = g === 'bot' ? 0 : g === 'app' ? 1 : 2; (D[d] = D[d] || [[], [], []])[i].push(p); }
+  for (const d of Object.keys(D).sort()) L.push(`  ${d}: ${D[d].map(l => l.length ? `${l.length} ${usd(sum(l, net))}` : '-').join(' | ')}`);
+  const rest = closed.filter(p => !p.a && net(p) < 0).sort((a, b) => net(a) - net(b)); if (rest.length) L.push('', 'the 6 biggest losses without an alert:', ...rest.slice(0, 6).map(p => `  ${day(p.t0)} ${p.sym.replace('USDT', '')} ${p.side} ${usd(net(p))}, $${p.on.toFixed(0)} size, held ${((p.t1 - p.t0) / 3600e3).toFixed(1)} h, ${p.who === 'app' ? 'app' : p.who === 'api' ? 'API' : 'no label'}`));
+  return L;
 }
 const usd = v => (v >= 0 ? '+' : '-') + Math.abs(v).toFixed(2), sum = (l, f) => l.reduce((s, x) => s + f(x), 0), day = t => new Date(t + 3 * 3600e3).toISOString().slice(5, 16).replace('T', ' ');
 
@@ -63,7 +78,7 @@ function report(pos, missed, logs, days) {
   Object.entries(why).sort((a, b) => b[1].length - a[1].length).slice(0, 6).forEach(([w, l]) => L.push(`  ${w}: ${rr(l)}`));
   return L;
 }
-module.exports = { positions, replay, match, explain, report, ruleAt, SPLIT_AT };
+module.exports = { who, label, groupOf, positions, replay, match, explain, report, ruleAt, SPLIT_AT };
 
 if (require.main === module) (async () => {
   const args = {}; process.argv.slice(2).forEach((a, i, all) => { if (a.startsWith('--')) args[a.slice(2)] = all[i + 1]; });
@@ -87,6 +102,7 @@ if (require.main === module) (async () => {
       const seen = new Set(), P = positions(f.filter(x => !seen.has(x.id) && seen.add(x.id)));
       P.forEach(p => { p.fund = sum(inc.filter(x => x.symbol === sym && x.incomeType === 'FUNDING_FEE' && x.time >= p.t0 && x.time <= (p.closed ? p.t1 : now) + 1000), x => +x.income); }); pos.push(...P);
     }
+    for (const [i, p] of pos.entries()) { process.stdout.write(`\rwho opened it ${i + 1}/${pos.length}          `); try { p.who = label((await get('/fapi/v1/order', { symbol: p.sym, orderId: p.oid })).clientOrderId); } catch (e) { p.who = '?'; } }
     const missed = match(pos, alerts).filter(a => a.iv === '15m' && a.t >= Math.max(from, 0)), cache = {};
     for (const a of [...pos.filter(p => p.a).map(p => p.a), ...missed]) {
       const id = a.sym + a.iv; if (!cache[id]) { const all = []; let s = from - 3 * 3600e3; for (;;) { const r = await get('/fapi/v1/klines', { symbol: a.sym, interval: a.iv, startTime: Math.floor(s), limit: 1000 }, false); all.push(...r); if (r.length < 1000) break; s = +r[r.length - 1][0] + 1; } cache[id] = all.filter(x => +x[6] < now).map(x => ({ t: +x[0], h: +x[2], l: +x[3], c: +x[4] })); }
@@ -95,6 +111,7 @@ if (require.main === module) (async () => {
     pos.forEach(p => { if (p.a) { p.sim = p.a.sim; p.x = explain(p, p.sim); } });
     const [lg] = await redis([['LRANGE', 'aut:log:' + email, '0', '49']]), logs = (lg || []).map(v => { try { const o = JSON.parse(v); o.at = Date.parse(String(o.at).replace(' UTC', 'Z').replace(' ', 'T')); return o; } catch (e) { return null; } }).filter(Boolean);
     console.log('\n\n======== REAL vs PLAN (send this) ========\n' + report(pos, missed, logs, days).join('\n'));
+    console.log('\n======== WHO TRADED (send this too) ========\n' + who(pos, alerts.length ? Math.min(...alerts.map(a => a.t)) : now).join('\n'));
   }
   process.exit(0);
 })().catch(e => { console.error('\nstopped: ' + (e.message || e)); process.exit(1); });
