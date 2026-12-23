@@ -9,3 +9,4 @@ For 2022: change the first month in dl15.js, END in lib15.js and A/Z in crowd2.j
 7. Round 2: `node d3f.js 0 4` .. `3 4`, `node d3.js 2023,2024 10`, `node alt.js 2023,2024`, `node upv.js 2023,2024,2025 10` = attempts to break the UP-VOLUME method
 8. `node slowtag.js 2023,2024` = 15m entries only where the slow methods agree (after steps 4 and 7). `node mkt.js 2023,2024` = the 40 coins as one basket on 15m events
 9. New coins, first 30 days (needs `fut/` from step 1): `mkdir newc`, `node newdl.js 0 4` .. `3 4`, `node newc.js 2023,2024`
+10. The three slow methods as one account: `node trio.js a|b|c` (needs d3-*.json and rank.json here for 2023-26, and the same in `y22/m15/` for 2022)
