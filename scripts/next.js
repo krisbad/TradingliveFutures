@@ -56,6 +56,6 @@ function newbot(A, B) {
   const base = a.map(e => sim(big(e.T), lim(2), W)), k = b.map(e => sim(half(big(e.T)), lim(2), W)), h = a.map(e => sim(half(big(e.T)), lim(2), W));
   L.push('before tonight', row(base), 'longs at half stake', row(h), `half stake + no time stop (NEW BOT) -> ${judge(k, base, 2)}`, row(k), '', 'RISK, all longs without a time stop'); L.push(...riskpct(B).lines.map(x => x.replace('THE BOT TODAY', 'LONGS AT FULL STAKE').replace('LONGS AT HALF STAKE', 'LONGS AT HALF STAKE (NEW BOT)'))); return { lines: L };
 }
-module.exports = { newbot, daystop, longsexit, stopsize, riskpct, run };
+module.exports = { judge, newbot, daystop, longsexit, stopsize, riskpct, run };
 if (require.main === module) { const m = process.argv[2], o = { daystop: ['DAY STOP', () => daystop(load(''))], longsexit: ['LONGS EXIT', () => longsexit({ 12: load(''), 24: load('-ts24'), 0: load('-ts0') })], stopsize: ['STOP SIZE', () => stopsize(load(''))], risk: ['RISK', () => riskpct(load(''))], newbot: ['NEW BOT', () => newbot(load(''), load('-ts0'))] }[m];
   console.log(`======== ${o[0]} (send this) ========\n` + o[1]().lines.join('\n')); }
