@@ -3305,8 +3305,9 @@ async function handleScan(req, res) {
   // close and NO main scan has run for that candle yet, this call runs the full scan instead (once per candle, Redis lock).
   // Every main scan stamps lastfull:<interval>. &autofull=0 on the checker URL turns this off.
   const lastClose = barMin ? Math.floor(Date.now() / (barMin * 60000)) * barMin * 60000 : 0;
-  // waits 60 s after the close, so a cron main scan arriving at the close always stamps lastfull first (no double scan)
-  if (checkerCall && liveSettings && authed && !dry && HAS_REDIS && barMin && q.autofull !== '0' && Date.now() - lastClose >= 60000 && Date.now() - lastClose < Math.min(windowMin, 5) * 60000) {
+  // waits 90 s after the close (Dec 23, was 60 s): on the VPS the checker and the main scan both start 62 s after it and the checker goes first,
+  // so every candle was scanned twice. Now the checker of the next minute is the backup.
+  if (checkerCall && liveSettings && authed && !dry && HAS_REDIS && barMin && q.autofull !== '0' && Date.now() - lastClose >= 90000 && Date.now() - lastClose < Math.min(windowMin, 5) * 60000) {
     try {
       // Dec 23 (owner): lastfull is written when a scan STARTS, so a restart in the middle of a scan lost that candle: the backup thought it was
       // done. lastdone = start time of the last full scan that FINISHED. Started for this candle, not finished and over 90 s ago = scan again.
