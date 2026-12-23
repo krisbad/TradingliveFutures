@@ -3510,6 +3510,7 @@ async function handleScan(req, res) {
   let logRaw = null; // the raw trade log, also read by the close-at-TP1 shadow
   let learning = null, logged = 0, logSize = 0, logTotal = 0, pruned = 0, modelObj = null, progress = null, shadow = null, excludedKinds = 0, logReports = null;
   if (HAS_REDIS && !dry && !resultsOnly) {
+    if (interval === '15m') { try { await require('../lib/tsfix.js').run(redis); } catch (e) { console.error('[tsfix]', e.message || e); } } // Dec 23: once, removes 4 false 3-hour results
     try { logged = await logClosedTrades(ok.flatMap(x => x.trades).filter(isFinal), tick, interval); if (logged) pruned = await pruneTradeLog(); } catch (e) { redisErr = String(e.message || e); }
   }
   if (HAS_REDIS && !resultsOnly) {
