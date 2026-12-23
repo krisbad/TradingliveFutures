@@ -3299,14 +3299,18 @@ async function handleScan(req, res) {
   // waits 60 s after the close, so a cron main scan arriving at the close always stamps lastfull first (no double scan)
   if (checkerCall && liveSettings && authed && !dry && HAS_REDIS && barMin && q.autofull !== '0' && Date.now() - lastClose >= 60000 && Date.now() - lastClose < Math.min(windowMin, 5) * 60000) {
     try {
-      const [lf] = await redis([['GET', 'lastfull:' + interval]]);
-      if (!(+lf >= lastClose)) {
-        const [got] = await redis([['SET', 'autofull:' + interval + ':' + lastClose, '1', 'NX', 'EX', String(barMin * 60)]]);
+      // Dec 23 (owner): lastfull is written when a scan STARTS, so a restart in the middle of a scan lost that candle: the backup thought it was
+      // done. lastdone = start time of the last full scan that FINISHED. Started for this candle, not finished and over 90 s ago = scan again.
+      // Nothing is sent or traded twice: every setup is claimed in Redis (eKey, NX) first. The lock is 2 min, so a lost backup is tried again too.
+      const [lf, ld] = await redis([['GET', 'lastfull:' + interval], ['GET', 'lastdone:' + interval]]);
+      if (!(+ld >= lastClose) && (!(+lf >= lastClose) || Date.now() - +lf > 90000)) {
+        const [got] = await redis([['SET', 'autofull:' + interval + ':' + lastClose, '1', 'NX', 'EX', '120']]);
         if (got === 'OK') resultsOnly = false;
       }
     } catch (e) {}
   }
-  if (!resultsOnly && authed && !dry && HAS_REDIS) { try { await redis([['SET', 'lastfull:' + interval, String(Date.now()), 'EX', String(7 * 86400)]]); } catch (e) {} }
+  const fullAt = Date.now(); let fullOk = false; // fullOk: this full scan got to its end (set just before its answer)
+  if (!resultsOnly && authed && !dry && HAS_REDIS) { try { await redis([['SET', 'lastfull:' + interval, String(fullAt), 'EX', String(7 * 86400)]]); } catch (e) {} }
   const shadowOn = !resultsOnly && q.shadowrules === '1' && ['LONG', 'SHORT'].some(sd => RULE_KEYS.some(k => !NR[sd][k])); // shadow pass = every new rule ON, on the same candles. &shadowrules=0 off.
   PSTOP_BARS = q.stopn !== undefined && +q.stopn >= 2 ? Math.round(+q.stopn) : 10;
   MM_MIN_R = q.mmmin !== undefined && +q.mmmin > 0 ? +q.mmmin : 2.5; MM_MAX_R = q.mmmax !== undefined && +q.mmmax > MM_MIN_R ? +q.mmmax : 6;
@@ -3330,7 +3334,8 @@ async function handleScan(req, res) {
   // for them (res.json below), and the JSON field of the same name gets the job's result.
   const bg = {}, bgMs = {}, cpu0 = process.cpuUsage(), t0 = Date.now(); // cpu0/t0: CPU and wall time per run, in the [scan] log line (Vercel Hobby: 4 h active CPU a month)
   { const _json = res.json.bind(res);
-    res.json = body => { const cpuMain = (c => Math.round((c.user + c.system) / 1000))(process.cpuUsage(cpu0)), msMain = Date.now() - t0; return Promise.all(Object.entries(bg).map(async ([k, p]) => { const v = await p; if (body && typeof body === 'object' && k in body) body[k] = v; })).then(() => {
+    res.json = body => { const cpuMain = (c => Math.round((c.user + c.system) / 1000))(process.cpuUsage(cpu0)), msMain = Date.now() - t0; return Promise.all(Object.entries(bg).map(async ([k, p]) => { const v = await p; if (body && typeof body === 'object' && k in body) body[k] = v; })).then(async () => {
+      if (fullOk) { try { await redis([['SET', 'lastdone:' + interval, String(fullAt), 'EX', String(7 * 86400)]]); } catch (e) {} } // alerts and auto-trades are out
       // Dec 17: one line per scan in the Vercel logs (no secrets), so runs and sends can be checked there
       try { const b = body || {}, n = a => Array.isArray(a) ? a.length : undefined;
         console.log('[scan]', JSON.stringify({ iv: b.interval, only: b.only, autofull: (checkerCall && !resultsOnly) || undefined, status: res.statusCode, scanned: b.scanned, signals: n(b.signals), sent: n(b.sent) ?? n(b.outcomes), sentTo: Array.isArray(b.sent) ? b.sent.map(x => x && x.sym ? x.sym + ':' + (x.type || '') + ':' + (x.via || '') : String(x)).slice(0, 12) : undefined, error: b.error || b.redisErr || b.imageError || undefined, ms: Date.now() - t0, cpuMs: (c => Math.round((c.user + c.system) / 1000))(process.cpuUsage(cpu0)), auto: b.autoTrade ? (b.autoTrade.error || (b.autoTrade.actions || []).length) : undefined, cpuMain, msMain, md: mdOn ? mdStats.md + ' ok/' + mdStats.fallback + ' fallback' : undefined, bgMs: Object.keys(bgMs).length ? bgMs : undefined })); } catch (e) {}
@@ -3811,6 +3816,7 @@ async function handleScan(req, res) {
   }
 
   if (resultsOnly) return res.status(200).json({ only: 'results', interval, stopMover, priceAlerts, ltfAlerts: null, btcWarnClose, btcLock, coins: ok.map(x => x.sym), outcomes: sent.map(x => `${x.sym} ${x.type}`), dedupe: 'redis', redisErr, errors: errors.slice(0, 20) });
+  fullOk = authed && !dry && HAS_REDIS && !explicit && ok.length > 0 && ok.length >= pairs.length / 2; // most coins not readable = not done, the backup tries again
   // Dec 11: a small summary of every real (cron) scan for the chart app's "Bot performance" card: read cheaply via /api/auth botstats,
   // so the app never has to run a heavy scan itself. Real results come from the journal (lib/realstats.js).
   if (authed && !dry && HAS_REDIS) {
