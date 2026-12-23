@@ -84,6 +84,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
 ## Live strategy (15m and 30m)
 - **Triggers:** SMA20 cross, DI cross and RETEST (break and retest, with a pattern stop).
   - 30m (from Dec 21): no SMA-cross longs (retest longs instead). "Against HTF trend" no longer blocks 30m longs. Swing stop and CRT stop move are off on 30m.
+  - **30m longs are not sent (seen Dec 23, 13:31):** three separate blocks, `PAPER_IVS` default `30m:LONG`, `SIDES_30M=SHORT` in the VPS `.env`, and the learning pause (last 300 trades -74.7R). They are only tracked. 30m is never auto-traded (`AUTO_TRADE_IV` = 15m).
 - **Pattern stop:** never tighter than `PSTOP_MIN_ATR` = the timeframe's STOP_ATR (2.5 ATR on 15m), Dec 19. Cards say "widened to 2.5x ATR". `&pstopmin=0` restores the old tight stop.
   - Backtest (longs): the old tight stop −0.058R; 2.5 ATR +0.053R.
 - **Long filters:**
