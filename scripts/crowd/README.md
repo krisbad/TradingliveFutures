@@ -11,3 +11,4 @@ For 2022: change the first month in dl15.js, END in lib15.js and A/Z in crowd2.j
 9. New coins, first 30 days (needs `fut/` from step 1): `mkdir newc`, `node newdl.js 0 4` .. `3 4`, `node newc.js 2023,2024`
 10. The three slow methods as one account: `node trio.js a|b|c` (needs d3-*.json and rank.json here for 2023-26, and the same in `y22/m15/` for 2022)
 11. Daily closes only: `node dclose.js 2021,2022,2023` (needs fut/), with `ONE=1` for trades of 1 day; `node trio.js d` = slow rankings held 24 h
+12. Trades of 1 to 24 hours with stop and TP1-3: `for p in 0 1 2 3; do node day24.js $p 4 & done; wait`, then `node day24r.js 2023,2024` (needs crowdrank.json and d3-*.json)
