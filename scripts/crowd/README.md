@@ -3,3 +3,4 @@ New 15m methods and AGAINST THE CROWD (Dec 23). Backtest only, no keys, no order
 2. `node hunt.js 0 4` .. `3 4`, `node base.js`, `node look2.js 2023,2024` = single-coin signals
 3. `node xs.js 2023,2024` = coins against each other. `node crowd2.js a|b|c` = attempts to break AGAINST THE CROWD. `node mix.js` = together with STRONG-WEAK, weekly
 For 2022: change the first month in dl15.js, END in lib15.js and A/Z in crowd2.js.
+4. Complete 15m trades with stops and targets (after step 1): `node ideas.js -1 0`, then `node ideas.js 0 4` .. `3 4`, `node idlook.js 2023,2024`, `node idgap.js 2023,2024 2025`, `node idfin.js`. Outside the repo set SCAN=/path/to/api/scan.js

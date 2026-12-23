@@ -1,0 +1,9 @@
+// usage: node idlook.js 2023,2024 [regex] ; t = day-clustered, over the random entries of the same side, year and exit
+const fs=require('fs');const[,,yrs,only]=process.argv,Y=yrs.split(',').map(Number);let ev=[];for(let p=0;p<4;p++)ev=ev.concat(JSON.parse(fs.readFileSync(`${__dirname}/m15/id-${p}.json`)));
+const yr=e=>new Date(e[2]).getUTCFullYear();ev=ev.filter(e=>Y.includes(yr(e)));
+const base={};for(const e of ev)if(e[0][0]==='0')for(const j of[4,5])if(e[j]!=null){const b=base[yr(e)+'|'+e[1]+'|'+j]??=[0,0];b[0]+=e[j];b[1]++;}
+const B=(e,j)=>{const b=base[yr(e)+'|'+e[1]+'|'+j];return b[0]/b[1];};
+const FL={all:()=>1,'crowd with':e=>e[6]!=null&&(e[1]>0?e[6]<=.25:e[6]>=.75),'crowd against':e=>e[6]!=null&&(e[1]>0?e[6]>=.75:e[6]<=.25),'strength with':e=>e[7]===e[1],'double':e=>e[8],'no double':e=>e[0]==='1 bot-like'&&!e[8]};
+const cl=(l,f)=>{const m=l.reduce((s,e)=>s+f(e),0)/l.length,D={};for(const e of l){const d=Math.floor(e[2]/864e5);D[d]=(D[d]||0)+f(e)-m;}return[m,m/(Math.sqrt(Object.values(D).reduce((s,v)=>s+v*v,0))/l.length)];};const F=(x,d=3)=>(x>=0?'+':'')+x.toFixed(d);
+const out=[];for(const nm of[...new Set(ev.map(e=>e[0]))])for(const d of[1,-1])for(const fn in FL)for(const j of[4,5]){const k=`${nm} ${d>0?'LONG':'SHORT'} | ${fn} | ${j===4?'targets':'hold 24h'}`;if(only&&!new RegExp(only).test(k))continue;const l=ev.filter(e=>e[0]===nm&&e[1]===d&&e[j]!=null&&FL[fn](e));if(l.length<50)continue;const[m,t]=cl(l,e=>e[j]),[x,tx]=cl(l,e=>e[j]-B(e,j));out.push([t,`${k.padEnd(62)} n ${String(l.length).padStart(6)} net ${F(m)}R (t ${F(t,1)}) over random ${F(x)} (t ${F(tx,1)}) win ${(l.filter(e=>e[j]>0).length/l.length*100).toFixed(0)}% | ${Y.map(y=>{const q=l.filter(e=>yr(e)===y);return q.length?F(q.reduce((a,e)=>a+e[j],0)/q.length):'-'}).join(' ')}`]);}
+if(!only)out.sort((a,b)=>b[0]-a[0]);console.log('tries',out.length);console.log(out.slice(0,only?80:32).map(x=>x[1]).join('\n'));
