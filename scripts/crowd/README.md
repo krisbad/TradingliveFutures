@@ -7,3 +7,4 @@ For 2022: change the first month in dl15.js, END in lib15.js and A/Z in crowd2.j
 5. 15m timing for AGAINST THE CROWD (needs crowdrank.json from `ideas.js -1 0`): `node timing.js 2023,2024 10`
 6. Second daily method: `node d2f.js 0 4` .. `3 4`, then `node d2.js 2023,2024 10`
 7. Round 2: `node d3f.js 0 4` .. `3 4`, `node d3.js 2023,2024 10`, `node alt.js 2023,2024`, `node upv.js 2023,2024,2025 10` = attempts to break the UP-VOLUME method
+8. `node slowtag.js 2023,2024` = 15m entries only where the slow methods agree (after steps 4 and 7). `node mkt.js 2023,2024` = the 40 coins as one basket on 15m events
