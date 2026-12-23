@@ -7,7 +7,7 @@
 const { barOf } = require('./alphas.js'), { skipTable } = require('./vol.js');
 const DAY = 864e5, TRIES = 8, mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0;
 function build(pn) {
-  const h = Math.round(3600e3 / pn.ivMs), W = Math.round(5 * DAY / pn.ivMs), back = Math.round(3 * 3600e3 / pn.ivMs), b = pn.at.BTCUSDT, n = pn.n;
+  const h = Math.max(1, Math.round(3600e3 / pn.ivMs)), W = Math.max(120, Math.round(5 * DAY / pn.ivMs)) /* 4h candles: 20 days */, back = Math.max(1, Math.round(3 * 3600e3 / pn.ivMs)), b = pn.at.BTCUSDT, n = pn.n;
   const mv = (p, i, d) => i >= d ? Math.log(p.c[i] / p.c[i - d]) : NaN, ret = pn.P.map(p => Float64Array.from({ length: n }, (_, i) => mv(p, i, h))), X = ret[b];
   const cum = ret.map(Y => { const C = [0, 1, 2, 3, 4, 5].map(() => new Float64Array(n + 1)); for (let i = 0; i < n; i++) { const x = X[i], y = Y[i], ok = Number.isFinite(x) && Number.isFinite(y), v = ok ? [1, x, y, x * x, y * y, x * y] : [0, 0, 0, 0, 0, 0]; for (let j = 0; j < 6; j++) C[j][i + 1] = C[j][i] + v[j]; } return C; });
   const stat = (k, e, w) => { if (e + 1 < w || e >= n) return null; const s = cum[k].map(c => c[e + 1] - c[e + 1 - w]); if (s[0] < w * 0.9) return null; const vx = s[3] / s[0] - (s[1] / s[0]) ** 2, vy = s[4] / s[0] - (s[2] / s[0]) ** 2, c = s[5] / s[0] - s[1] * s[2] / s[0] ** 2; return vx > 0 && vy > 0 ? { beta: c / vx, link: c / Math.sqrt(vx * vy) } : null; };

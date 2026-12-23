@@ -37,9 +37,9 @@ const TUNE = args.tune !== '0';
 const SKIP = Math.max(0, +(args.skip || 0)), AGO = Math.max(0, +(args.ago || 0)); // --skip 40 = leave out the 40 biggest coins; --ago 80 = end the test 80 days ago
 const TAG = (SKIP ? '-skip' + SKIP : '') + (AGO ? '-ago' + AGO : '');
 const SIDE = (args.side || '').toUpperCase() === 'LONG' ? 'LONG' : (args.side || '').toUpperCase() === 'SHORT' ? 'SHORT' : null; // --side LONG: tune for longs only
-const IV_MS = { '15m': 900e3, '30m': 1800e3, '1h': 3600e3 }[IV];
-if (!IV_MS) { console.error('interval must be 15m, 30m or 1h'); process.exit(1); }
-const HTF = { '15m': '1h', '30m': '4h', '1h': '4h' }[IV];
+const IV_MS = { '15m': 900e3, '30m': 1800e3, '1h': 3600e3, '4h': 14400e3 }[IV];
+if (!IV_MS) { console.error('interval must be 15m, 30m, 1h or 4h'); process.exit(1); }
+const HTF = { '15m': '1h', '30m': '4h', '1h': '4h', '4h': '1d' }[IV];
 const ROOT = path.join(__dirname, '..');
 const CACHE = path.join(ROOT, 'bt-cache'); const OUT = path.join(ROOT, 'bt-out');
 fs.mkdirSync(CACHE, { recursive: true }); fs.mkdirSync(OUT, { recursive: true });
@@ -64,7 +64,7 @@ async function getJ(url) {
   throw new Error('Binance kept refusing ' + url);
 }
 async function history(sym, iv, fromMs, toMs) { // every candle open in [fromMs, toMs), 1500 per call
-  const ms = { '15m': 900e3, '30m': 1800e3, '1h': 3600e3, '4h': 14400e3 }[iv], out = [];
+  const ms = { '15m': 900e3, '30m': 1800e3, '1h': 3600e3, '4h': 14400e3, '1d': 86400e3 }[iv], out = [];
   for (let t = fromMs; t < toMs;) {
     const rows = await getJ(`${BASE}/fapi/v1/klines?symbol=${sym}&interval=${iv}&startTime=${t}&endTime=${toMs - 1}&limit=1500`);
     if (!rows.length) break;
@@ -79,7 +79,7 @@ async function loadData() {
   if (fs.existsSync(file) && args.refresh !== '1') { console.log('candles from cache ' + path.basename(file)); return JSON.parse(fs.readFileSync(file, 'utf8')); }
   const end = Math.floor((Date.now() - AGO * 86400e3) / IV_MS) * IV_MS;          // last closed candle
   const testStart = end - DAYS * 86400e3;
-  const warm = 260 * IV_MS, htfWarm = 220 * { '1h': 3600e3, '4h': 14400e3 }[HTF];
+  const warm = 260 * IV_MS, htfWarm = 220 * { '1h': 3600e3, '4h': 14400e3, '1d': 86400e3 }[HTF];
   console.log('picking coins...');
   const info = await getJ(`${BASE}/fapi/v1/exchangeInfo`);
   const tick = await getJ(`${BASE}/fapi/v1/ticker/24hr`);
@@ -144,7 +144,7 @@ const LINK = (() => {
     for (let l of fs.readFileSync(path.join(ROOT, 'jobs.txt'), 'utf8').split(/\r?\n/)) {
       l = l.replace(/#.*$/, '').trim(); if (!l) continue;
       const u = new URL(l.split(/\s+/)[1], 'http://localhost');
-      if (u.pathname === '/api/scan' && u.searchParams.get('interval') === IV && !u.searchParams.get('only') && !u.searchParams.get('report')) { qs = u.search.slice(1); from = 'jobs.txt'; break; }
+      if (u.pathname === '/api/scan' && u.searchParams.get('interval') === (args.linkiv || IV) && !u.searchParams.get('only') && !u.searchParams.get('report')) { qs = u.search.slice(1); from = 'jobs.txt'; break; }
     }
   } catch (e) {}
   const q = {}; new URLSearchParams(qs || '').forEach((v, k) => { if (!NOT_RULES.has(k)) q[k] = v; });
