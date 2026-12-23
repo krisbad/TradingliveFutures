@@ -3916,6 +3916,9 @@ async function handleScan(req, res) {
 // Keyed requests (cron, manual) wait their turn; anonymous dry=1 requests never queue: they get 429 when a scan is running.
 let scanChain = Promise.resolve(), scansActive = 0;
 module.exports = async (req, res) => {
+  if (require('../lib/viewonly.js').viewOnly(req)) { // Dec 23: a link opened in a browser only shows the report
+    const j = res.json.bind(res); res.json = b => j(b && typeof b === 'object' && !Array.isArray(b) ? { viewOnly: 'opened in a browser: nothing sent, traded or saved', ...b } : b);
+  }
   const q = req.query || {}, secret = process.env.CRON_SECRET;
   const authed = !!secret && (req.headers.authorization === `Bearer ${secret}` || q.key === secret);
   if (!authed && q.dry === '1' && scansActive > 0) {

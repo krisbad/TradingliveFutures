@@ -101,6 +101,7 @@ const server = http.createServer(async (req, res) => {
   req.query = Object.fromEntries(url.searchParams);
   if (req.method !== 'GET' && req.method !== 'HEAD') req.body = await readBody(req);
 
+  if (m[1] === 'scan') require('./lib/viewonly.js').viewOnly(req); // Dec 23: a link opened in a browser never alerts or trades
   if (m[1] === 'scan' && isChecker(req.query) && (req.query.key === process.env.CRON_SECRET || req.headers.authorization === 'Bearer ' + process.env.CRON_SECRET)) {
     tradeWork(Object.assign({}, req.query)).catch((e) => console.error('[trade]', e));
     Object.assign(req.query, { stopmover: '0', bwlock: '0', smalllock: '0' }); // done above, not again inside the queued scan
