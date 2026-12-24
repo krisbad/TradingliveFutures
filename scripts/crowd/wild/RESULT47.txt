@@ -1,0 +1,23 @@
+version                 2022-24: trades, R each, t | 2025-26 | by year
+3 bear trap buy         2866 +0.022   0.3 |  2853 -0.099  -2.1 |  +69  -52  +46 -156 -126
+5 bottom climax short     34 +0.079   0.3 |    13 -0.790  -5.4 |   +5   -1   -1   -5   -5
+6 squeeze over buy        58 +0.002   0.0 |    66 +0.335   2.1 |  -12   +1  +11  +24   -2
+1 first red day short    378 -0.006  -0.1 |   285 -0.042  -0.5 |  +11   -3   -9   -3   -9
+6 squeeze over short      58 -0.043  -0.2 |    66 -0.419  -2.4 |   +8   -1  -10  -29   +1
+3 bear trap short       2866 -0.022  -0.3 |  2853 +0.022   0.4 |  -50  +12  -27  +61   +2
+9 round won buy          449 -0.014  -0.3 |   237 +0.163   2.0 |  -11   -1   +6  +22  +17
+8 round lost short       663 -0.025  -0.3 |   504 -0.068  -0.9 |  +14  -22   -9  -49  +14
+7 averaging down short   801 -0.025  -0.4 |   279 -0.049  -0.8 |   +9  -55  +26   +3  -17
+5 bottom climax buy       34 -0.104  -0.4 |    13 +0.981   4.1 |   -5   +1   +1   +8   +5
+4 top climax short       207 -0.030  -0.5 |   160 +0.059   0.8 |  +11   -7  -10   +1   +9
+4 top climax buy         207 -0.034  -0.6 |   160 -0.124  -1.6 |  -11   +5   -1   -5  -15
+8 round lost buy         663 -0.055  -0.7 |   504 -0.017  -0.3 |  -33   +4   -7  +31  -39
+1 first red day buy      378 -0.054  -0.9 |   285 +0.022   0.3 |  -14   -1   -5   -1   +7
+2 bull trap short       3068 -0.027  -0.9 |  1246 -0.026  -0.6 |   -1  +10  -93  -17  -15
+7 averaging down buy     801 -0.085  -1.3 |   279 +0.004   0.1 |  -40  +24  -52   -8   +9
+9 round won short        449 -0.074  -1.7 |   237 -0.203  -3.0 |   +1  -14  -21  -27  -21
+2 bull trap buy         3068 -0.074  -2.6 |  1246 -0.053  -1.4 |  -61  -99  -66  -46  -21
+
+PICK 3 bear trap buy
+double costs -0.127R each; without 10 best -302R; better than random times in 100%; account 3 open 2022-24 -55R (877 tr, fall 65) | 2025-26 -75R (1010 tr, fall 80)
+MARKS false false false true false FAILED
