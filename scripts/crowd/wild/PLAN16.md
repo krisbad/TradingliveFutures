@@ -1,0 +1,6 @@
+ROUND 16 (Dec 24), written before any result. A BUYING METHOD NEXT TO WILD COIN SHORT: does BIG CANDLE (on paper) make the account steadier?
+All live and nearly live methods are shorts and lose in the same weeks. Big Candle buys. Rule not changed: 4h candle with a green body over 2 ATR, coin in the lowest quarter by accounts long, stop 3 hourly ATR, thirds at 1/2/3R, out after 24 h, one trade per coin per 24 h (`day24.js` trades). It is the only buying rule tested here, nothing else is searched.
+Wild = the rule as live, 40 coins, 3 open. Big Candle gets its own 3 places. Never both on one coin, first come first served. Only crypto (stocks out, crowd ranks worked out again without them), 0.14% costs, real funding, Jan 2022 - Nov 2026.
+Shown: link of the weekly results, what Big Candle made in the weeks Wild lost, both at full stake, Big Candle at half stake, both at half stake.
+PASS (Wild at full + Big Candle at half stake, fixed now) = weekly t higher than Wild alone in 2022-24 AND in 2025-26, and at equal weekly ups and downs better in at least 6 of 10 half-years. Money at the same worst fall is shown too.
+HINDSIGHT: both rules were chosen on these years (Big Candle: best of 1,108 versions on 2023-24, held in 2025, about 0 in 2022 and 2026). Second count: the joint account in separate code.
