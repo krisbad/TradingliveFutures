@@ -1,0 +1,7 @@
+SMALLER KINDS OF BINANCE NEWS ABOUT A COIN (Dec 24), written after reading the texts, before any price was looked at. Same method as round 58.
+Seven kinds, coins taken from the texts, only coins with a USDT future trading at that moment, no stocks or gold, Jan 2022 - Dec 21 2026:
+ G margin trading or loans of the coin end; P one of the coin's spot pairs is removed (the coin itself stays); T leverage and margin tiers of its future change; D its collateral ratio is cut, U is raised; N it becomes borrowable on margin; W token swap, rebranding or network upgrade will be supported; R its Monitoring Tag is taken off.
+ A coin with news of round 58 (leaves spot, warning, future delisted) in the 3 days before is left out, so that this is not the same thing again.
+Trade: 15 or 60 minutes after the release, stop 10% (as in the warning short), thirds at 1/2/3R, out after 24 h, 0.30% costs, stops 0.3% worse, real funding, 1 minute candles.
+Sides: short G P T D N W, buy T U W R = 10 x 2 delays = 20 versions.
+First half of the announcements of each kind = search, second half = check. A version goes on if it has at least 8 announcements, is plus and has t (by announcement) of 1.5 or more on the first half; per kind and side only its better delay. PASS on the second half: t 2.0 if one goes on, 2.3 if two or three, 2.5 if more; plus with double costs; plus without its 5 best; better than the same coins 2 to 12 days before the news in 95% of redraws. Pass = VPS test. Fail = dropped.
