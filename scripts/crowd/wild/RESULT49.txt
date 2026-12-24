@@ -1,0 +1,12 @@
+10764 moments, known {'U': 1.0, 'T': 1.0} ; any moment short +0.000 buy -0.069
+Turkish extra top short              2022-24  222 +0.063 t  1.5 | 2025-26  131 -0.006 t -0.1 |   +8   -3   +9   -7   +6
+USDC against USDT, 24 h low buy      2022-24  273 +0.034 t  0.9 | 2025-26  164 -0.073 t -1.6 |   +0   +3   +6   -5   -6
+USDC against USDT, 24 h top short    2022-24  256 +0.030 t  0.7 | 2025-26  175 -0.014 t -0.3 |   +8   -5   +5   -5   +3
+Turkish extra low buy                2022-24  226 -0.030 t -0.7 | 2025-26  144 -0.023 t -0.5 |   -0   -8   +2   +2   -5
+Turkish extra low short              2022-24  226 -0.048 t -1.2 | 2025-26  144 -0.027 t -0.5 |   -3   +2  -10   -3   -1
+USDC against USDT, 24 h top buy      2022-24  256 -0.084 t -1.9 | 2025-26  175 -0.048 t -1.1 |   -8   -3  -11   +0   -9
+Turkish extra top buy                2022-24  222 -0.126 t -2.9 | 2025-26  131 -0.072 t -1.5 |  -14   -2  -12   +0  -10
+USDC against USDT, 24 h low short    2022-24  273 -0.121 t -3.4 | 2025-26  164 +0.033 t  0.7 |   -9   -8  -15   +4   +2
+
+PICK Turkish extra top short: 2025-26 -0.8R, double costs -5.0, without 5 best -8.6, beats 46% of random moments
+MARKS [False, False, False, False] FAILED | second count equal
