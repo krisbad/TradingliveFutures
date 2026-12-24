@@ -1,0 +1,48 @@
+coins over $30M per stretch [78, 79, 73, 80, 50, 18] setups over $30M 16084
+                     Nov20 Feb21 Apr21 Jul21 Oct21 Dec21   average of 21 runs (10% missed), R, every trade, trades, weekly t, worst fall
+LIVE NOW              +0    +5   +34   -25   +27    +4 =   +45R all   +55R  1143tr t  0.8 fall  44 better 0/6
+SMA stop 4            -3   +18   +30   -23   +18    +3 =   +44R all   +53R  1038tr t  0.8 fall  41 better 2/6
+retest 30% TP1        +1    +2   +42   -22   +20   +11 =   +54R all   +54R  1134tr t  0.8 fall  50 better 4/6
+retest 0% TP1         +2    -2   +49   -20   +15   +19 =   +64R all   +66R  1125tr t  0.8 fall  57 better 4/6
+both 30% TP1          +4    +4   +44   -21   +25    +9 =   +65R all   +69R  1133tr t  0.9 fall  50 better 4/6
+both 0% TP1           +7    +2   +55   -19   +21   +15 =   +81R all   +87R  1115tr t  1.0 fall  61 better 4/6
+SMA 4, both 30%       -1   +19   +40   -24    +9   +12 =   +54R all   +48R  1033tr t  0.8 fall  51 better 4/6
+SMA 4, both 0%        +0   +22   +48   -24    +7   +13 =   +66R all   +61R  1017tr t  0.8 fall  57 better 4/6
+no SMA shorts         +3    +1   +18   -12   +29    -4 =   +35R all   +31R   878tr t  0.7 fall  34 better 3/6
+no retests           +20   +12   +15   -30   +21    +0 =   +38R all   +27R  1087tr t  0.7 fall  46 better 2/6
+retests 3 ATR         +4    -1   +26   -18   +14    +6 =   +33R all   +35R  1397tr t  0.5 fall  50 better 3/6
+none under 5%         +0    -3   +24    -9    +8   +19 =   +38R all   +45R   728tr t  0.7 fall  47 better 2/6
+
+SAME RETEST SETUPS, every one, no limits: live, version, gain, t per day, hours
+retest 30% TP1     10912 +0.081 +0.096 +0.015 t 0.9 20h
+retest 0% TP1      10912 +0.081 +0.111 +0.030 t 0.9 20h
+both 30% TP1       10912 +0.081 +0.096 +0.015 t 0.9 20h
+both 0% TP1        10912 +0.081 +0.111 +0.030 t 0.9 20h
+SMA 4, both 30%    10912 +0.081 +0.096 +0.015 t 0.9 20h
+SMA 4, both 0%     10912 +0.081 +0.111 +0.030 t 0.9 20h
+retests 3 ATR      10912 +0.081 +0.082 +0.001 t 0.1 12h
+SMA every setup 5172 +0.010 per stretch +0.258 -0.083 +0.152 -0.089 +0.049 -0.028
+RETEST every setup 10912 +0.081 per stretch +0.025 +0.090 +0.387 -0.185 +0.009 +0.147
+f4a real 419 mine 419 same 419 missing 0 []
+ 3 ATR 463 same 463
+f2a real 611 mine 611 same 611 missing 0 []
+f0a real 841 mine 841 same 841 missing 0 []
+ 3 ATR 654 same 654
+ 3 ATR 975 same 975
+f4b real 86 mine 86 same 86 missing 0 []
+ 3 ATR 96 same 96
+f5a real 217 mine 217 same 217 missing 0 []
+ 3 ATR 235 same 235
+f2b real 433 mine 433 same 433 missing 0 []
+ 3 ATR 471 same 471
+f0b real 846 mine 846 same 846 missing 0 []
+ 3 ATR 1004 same 1004
+f3a real 536 mine 536 same 536 missing 0 []
+ 3 ATR 598 same 598
+f1a real 877 mine 877 same 877 missing 0 []
+ 3 ATR 953 same 953
+f3b real 472 mine 472 same 472 missing 0 []
+ 3 ATR 522 same 522
+f1b real 830 mine 830 same 830 missing 0 []
+ 3 ATR 907 same 907
+100 of 100 equal; by hand $8.89, test 8.89R
