@@ -1,0 +1,2 @@
+cd $1; sed -i 's/^const WIDE_X = 2, WIDE_TS = 96,/const WIDE_X = +process.env.WX_ || 2, WIDE_TS = +(process.env.WT_ ?? 96),/; s/    if (t.wst) { \/\* Dec 24/    if (t.wst \&\& !process.env.W6_) { \/* Dec 24/' api/scan.js
+i=0; for v in "WX_=2 WT_=0" "WX_=2 WT_=0 W6_=1" "WX_=1.5 WT_=0" "WX_=1 WT_=0" ; do i=$((i+1)); rm -rf bt-out; env $v node --max-old-space-size=2000 scripts/backtest.js --interval 15m --days 80 --top 40 --link "volx=0.5&stimestop=0&sstopmove=1&wshort=1" --try "wshort=1" > v$i.txt 2>&1; mkdir -p v; cp $(ls -S bt-out/.runs/*.json | head -1) v/$i.json; done
