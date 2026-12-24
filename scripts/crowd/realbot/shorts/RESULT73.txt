@@ -1,0 +1,24 @@
+retest setups 2022-24 | 2025-26: 33049 21094  average +0.108 +0.053
+clues again from the raw files: 993 of 1000 equal; known [1. 1. 1. 1.]
+
+version: kept share, R kept - dropped, t | 2022-24 | 2025-26
+stronger, 4 hours              50% +0.082 (-0.052, t -1.6) | +0.050 (-0.005, t -0.1)
+weaker, 4 hours                50% +0.134 (+0.052, t  1.6) | +0.055 (+0.005, t  0.1)
+stronger, 24 hours             50% +0.086 (-0.044, t -1.2) | +0.054 (+0.004, t  0.1)
+weaker, 24 hours               50% +0.130 (+0.044, t  1.2) | +0.051 (-0.004, t -0.1)
+stronger, 3 days               50% +0.095 (-0.026, t -0.7) | +0.047 (-0.012, t -0.3)
+weaker, 3 days                 50% +0.121 (+0.026, t  0.7) | +0.059 (+0.012, t  0.3)
+stronger, 7 days               50% +0.089 (-0.038, t -1.5) | +0.065 (+0.026, t  1.0)
+weaker, 7 days                 50% +0.127 (+0.038, t  1.5) | +0.039 (-0.026, t -1.0)
+
+ACCOUNT 2022-24 | 2025-26 (average of 11 runs)
+live now                 +23R fall  67 |  +10R fall  46
+no retests               +44R fall  63 |  -33R fall  66
+  stronger, 4 hours      -42R fall  92 |  -28R fall  59
+  weaker, 4 hours         -1R fall  95 |  -19R fall  65
+  stronger, 24 hours     -56R fall 117 |  -39R fall  69
+  weaker, 24 hours       +46R fall  68 |   -9R fall  60
+  stronger, 3 days       -46R fall 140 |  -36R fall  60
+  weaker, 3 days         +51R fall  56 |   +6R fall  47
+  stronger, 7 days        +1R fall  81 |   -1R fall  48
+  weaker, 7 days         +25R fall  83 |  +19R fall  38
