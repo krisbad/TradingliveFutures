@@ -1,0 +1,7 @@
+ROUND 14 (Dec 24), written before any result. HOW MUCH RISK FOR EACH BOT when the 15m shorts and WILD COIN SHORT run side by side on one balance.
+Trades: 15m = the rules live now, own limits; wild = the paper rule, 40 biggest coins. Only crypto, 18 stretches of 80 days, real money, 0.14% costs, real funding. As built: never both on one coin, own places each, the day stop -2R counts only 15m trades and stops only 15m trades, day of a trade = the day after its close. Not the 25R loss limit of wild (reported if it would have hit).
+Money: every closed trade changes the balance by risk % x R. 15m at 0 | 0.25 | 0.5 | 1 | 1.5 | 2.5%, wild at 0 | 0.5 | 1 | 2%. Next 12 months = 13 random 4-week blocks, the same block for both bots, 4,000 times; with the full edge and with half the edge of each. Reported: middle result of $100, chance of a loss, chance to be at half on the way.
+1. RECOMMENDED PAIR = the highest middle result at half the edge among pairs with at most 10% chance to halve at half the edge, picked on 2022-24 only. PASS if on 2025-26 it makes more than "15m 2.5% alone" and has a smaller worst fall.
+2. DOES THE 15m BOT ADD ANYTHING next to wild? Yes only if a mix beats wild alone at the same worst fall (wild scaled to that fall) in 2022-24 AND in 2025-26.
+HINDSIGHT: the wild rule was shaped on 2022-26, the live rules partly too, so all sums of money are too good. The reinforced stake of the 15m bot (about 1.3x) and the $5 minimum order are not in it.
+Second count: the joint account in separate code, same trades and R.
