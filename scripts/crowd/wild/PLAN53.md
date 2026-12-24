@@ -1,0 +1,4 @@
+SPOTLIGHT SHORT ON 2021 (Dec 24), written before the data. Round 52 failed two of its five marks (t 1.6 instead of 2; better than random times in 90% instead of 95%), but the pick was plus in both periods (+29 | +29R). Rule not changed: a coin (listed 14 days or more) closes a green day in the 15 most traded coins, not there on any of the 30 days before; short 15 minutes after midnight UTC, stop 3 hourly ATR, thirds, out after 24 h, 0.20% costs, real funding.
+Dates never used for it: Jan 1 2021 - Dec 31 2021, all USDT futures, only crypto. A rising market, so the hard case for a short.
+PASS, all: plus; better than the same coins at random times 2 to 22 days later in 90% of redraws; plus with double costs. Then: a VPS test. Fail = dropped, no other versions.
+Also shown: the same event bought.
