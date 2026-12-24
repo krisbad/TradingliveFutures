@@ -1,0 +1,31 @@
+402265 setups; share of time rising: {'BTC over 200 h': 0.49, 'BTC up 7 days': 0.51, '60% of coins up': 0.35, 'all three': 0.29} | BTC funding records 7578
+buy what          while             2022-24            | by year 2022..26
+fewest long       BTC over 200 h     +10R  2218 tr t  0.2 |  -33  +49   -6  -39  -22
+Bitcoin           all three           -8R   424 tr t -0.4 |  -11   +6   -3   -3   -9
+fewest long       BTC up 7 days      -28R  2300 tr t -0.5 |  -52  +42  -18  -42   +5
+fewest long       all three          -32R  1462 tr t -0.7 |  -22  +26  -36  -15   -0
+Bitcoin           BTC over 200 h     -20R   636 tr t -0.8 |  -27   -0   +7  -23  -23
+fewest long       60% of coins up    -43R  1738 tr t -0.9 |  -36  +29  -36  -27   -4
+Bitcoin           BTC up 7 days      -26R   649 tr t -1.1 |  -27   +9   -8  -26  -13
+strongest 7 days  all three          -46R  1501 tr t -1.1 |  -36  -10   +0  +17  -13
+Bitcoin           60% of coins up    -24R   505 tr t -1.2 |  -14   +0  -11   +1  -13
+strongest 7 days  BTC up 7 days      -70R  2333 tr t -1.3 |  -67  +10  -13  -59   -2
+strongest 7 days  60% of coins up    -63R  1786 tr t -1.3 |  -56   -3   -4   -6  -23
+strongest 7 days  BTC over 200 h     -76R  2243 tr t -1.4 |  -65  -11   +1  -22  -32
+strongest 24 h    BTC over 200 h     -84R  2344 tr t -1.5 |  -64   -4  -16  -42  -70
+any coin          all three          -79R  1478 tr t -1.5 |  -33  -17  -29  -21   -7
+any coin          60% of coins up    -84R  1760 tr t -1.5 |  -34  -19  -31  -22  -21
+strong, dipped    all three          -63R  1334 tr t -1.6 |  -31   -8  -24   +7   -6
+strongest 24 h    60% of coins up    -88R  1863 tr t -1.7 |  -44  -11  -33  -12  -36
+strong, dipped    60% of coins up    -74R  1586 tr t -1.8 |  -39   -8  -27  -13  -17
+strong, dipped    BTC over 200 h     -90R  2026 tr t -1.8 |  -43  -19  -28  -45  -34
+strongest 24 h    all three          -91R  1567 tr t -1.9 |  -30  -26  -34   +0  -22
+any coin          BTC over 200 h    -142R  2222 tr t -2.3 |  -75  -20  -46  -27  -47
+any coin          BTC up 7 days     -145R  2298 tr t -2.3 |  -70   -7  -68  -25  -26
+strongest 24 h    BTC up 7 days     -143R  2421 tr t -2.5 |  -79  +12  -75  -58  -42
+strong, dipped    BTC up 7 days     -139R  2086 tr t -2.7 |  -52  -27  -60  -47  -45
+
+PICK buy fewest long while BTC over 200 h: 2025-26 -61R 1360 tr t -1.5 fall 64; double costs -95R; random coins middle -82R, beats 87%; link with Wild -0.27
+Wild alone | with half: 2022-24 +63R t 1.5 fall 25 | +68R t 1.7 fall 30; 2025-26 +97R t 3.5 fall 19 | +66R t 2.3 fall 17
+MARKS [False, False, False, False] FAILED
+second count 3578 -51.067 first 3578 -51.067
