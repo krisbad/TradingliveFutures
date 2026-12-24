@@ -166,7 +166,8 @@ const DEFAULTS = { MIN_STOP_PCT, MAX_STOP_PCT, TIME_STOP_BARS, TIME_STOP_GRACE_R
 // Vercel > Storage > add Upstash Redis (sets KV_REST_API_URL / KV_REST_API_TOKEN automatically), then redeploy.
 const { sessionEmail, loadKey } = require('./auth.js');
 const { runStopMover, closeOnBtcWarn } = require('../lib/stopmove.js');
-const { runAutoTrade } = require('../lib/autotrade.js');
+const { runAutoTrade, sideOff } = require('../lib/autotrade.js');
+const longOff = (x, iv) => iv === (process.env.AUTO_TRADE_IV || '15m') && sideOff(x.side); // Dec 24: 15m longs are alerts only
 const { runBtcLock } = require('../lib/btclock.js');
 const { tgRetry, notConnected } = require('../lib/tg.js'); // try again when Telegram can't be reached
 const { runPriceAlerts } = require('../lib/pricealerts.js'); // chart-page accounts: logged-in users may run read-only scans
@@ -2645,7 +2646,7 @@ function entryCard(x, ohlc, n, interval, useTrend, opts = {}) { // opts.htf === 
     `24H vol $${fmtVol(x.vol || 0)}${modelLine(x.model)}`,
     ...(x.cm ? [`🧩 <b>Unsupervised model${CM_LIVE && x.side === 'LONG' ? '' : ' (paper)'}:</b> group ${x.cm.group} · <b>${x.cm.verdict}</b>` + (x.cm.n ? ` (${sgn(x.cm.avgR)}R/trade over ${x.cm.n} past trades)` : '')] : []),
     ...(x.rl ? [`🧠 <b>Reinforced model:</b> ${x.rl.arm} · stake <b>${x.rl.stake}x</b>` + (x.rl.db ? ' (raised: double bottom)' : '' ) + (x.rl.trades >= 20 ? ` (recent ${sgn(x.rl.recentAvgR)}R/trade over ${x.rl.trades} trades)` : ' (under 20 trades: 1x)')] : []),
-    ...(x.lh ? [`⚖️ <b>Long at ${x.lh === 0.5 ? 'half' : x.lh + 'x'} stake</b>`] : []),
+    ...(x.alertOnly ? ['🔕 <b>Alert only: auto-trade takes shorts only</b>'] : x.lh ? [`⚖️ <b>Long at ${x.lh === 0.5 ? 'half' : x.lh + 'x'} stake</b>`] : []),
     '',
     `<b>Setup:</b> ${trigger}${useTrend ? ' · SMA50 trend ✓' : ''}`,
     ...(patternLine(x) ? [patternLine(x)] : []),
@@ -2688,6 +2689,7 @@ function journalFilters(x, iv) {
   if (x.kind === 'PULL') on.push('pullback');
   if (x.swept) on.push('sweep entry');
   if (x.htfFlat) on.push('HTF flat (paper, let through)');
+  if (x.alertOnly) on.push('long (alert only, not auto-traded)');
   if (x.lowVol) on.push(noAuto(x) ? 'under $30M a day (alert only, not auto-traded)' : 'under $30M a day (paper, let through)');
   if (x.near50) on.push('close above SMA50 (paper, let through)');
   if (x.crtAg) on.push('4h CRT sweep against (paper, let through)');
@@ -3764,7 +3766,7 @@ async function handleScan(req, res) {
   // ---------- send ----------
   const sent = [], autoQueue = [];
   if (BANDIT_LIVE && logReports && logReports.bandit) for (const x of alerts) x.rl = banditStake(logReports.bandit, x);
-  for (const x of alerts) { const r = dbStake(x); if (r) x.rl = r; const lh = lhFor(x); if (lh < 1) x.lh = lh; }
+  for (const x of alerts) { const r = dbStake(x); if (r) x.rl = r; const lh = lhFor(x); if (lh < 1) x.lh = lh; if (longOff(x, interval)) x.alertOnly = 1; }
   let autoTrade = null;
   if (!dry) {
     // Dec 14 (owner: XMRUSDT long alerted at 344.16 but filled ~345.16): ORDER FIRST, ALERT SECOND. Each setup is claimed in Redis
