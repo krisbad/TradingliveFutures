@@ -1,0 +1,36 @@
+==== SHORT AFTER A BINANCE WARNING ====
+news read from Binance's own site: 3308; release times equal to the saved list: 151 of 151
+counted twice: 4403 of 4403 trades equal in plain dollars
+no future trading at the news: 23; no funding file: 9; texts not read: 0
+
+60 min after            real R   tr news  each    t  won fall  2022 23 24 25 26
+MONITORING TAG         +24.5   93   26 +0.26  3.9  65%   3  . -0 +4 +9 +12
+  double costs         +21.7   93   26 +0.23  3.4  62%   3  . -0 +4 +8 +10
+  stops 1% worse       +23.6   93   26 +0.25  3.6  65%   3  . -0 +4 +8 +12
+  45 min after         +30.1   93   26 +0.32  4.4  68%   3  . -0 +4 +12 +15
+  75 min after         +21.3   93   26 +0.23  3.5  65%   2  . +0 +3 +8 +9
+  30 min after         +31.9   93   26 +0.34  3.5  68%   4  . -0 +5 +13 +14
+  120 min after        +11.6   93   26 +0.13  1.3  61%   5  . +0 +3 +2 +7
+  at most 3 open       +11.6   61   26 +0.19  2.6  59%   2  . -0 +3 +4 +5
+shown only (hindsight):
+leaves spot            +33.9   66   27 +0.51  3.2  73%   4  . -0 +9 +7 +18
+future removed         +17.5  100   45 +0.18  1.5  55%   7  -2 . -2 +9 +12
+tag + leaves spot      +58.4  159   53 +0.37  4.6  68%   5  . -0 +13 +15 +30
+  at most 3 open       +44.9  120   53 +0.37  4.0  66%   4  . -0 +12 +11 +22
+
+first half +12.4R, second half +12.1R; without its 10 best +11.6R
+same coins at random times before the news -0.02R each; the rule is better in 100% of redraws
+next to Wild Coin Short, Oct 2023 on: Wild +71R t 2.29; + tag +82R t 2.66; + tag + spot +115R t 3.30
+smallest position $5.50 loses $0.55 at the stop: 5% of $11, 1% of $55
+FRESH NEWS since Dec 22 2026: none finished; still running: BB, JOE, MANTRA, RVN, SAGA, STRAX, TNSR, WAXP
+
+ANSWER
+yes  plus, t 2 or more, both halves plus
+yes  plus with double costs
+yes  plus without its 10 best trades
+yes  better than random times in 95%
+yes  plus 45 and 75 minutes after
+yes  plus as an account with 3 places
+PASS: worth a paper test, not proven
+Same news as my own test, so no fresh proof.
+======== END ========
