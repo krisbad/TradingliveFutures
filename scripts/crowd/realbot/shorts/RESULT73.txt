@@ -22,3 +22,4 @@ no retests               +44R fall  63 |  -33R fall  66
   weaker, 3 days         +51R fall  56 |   +6R fall  47
   stronger, 7 days        +1R fall  81 |   -1R fall  48
   weaker, 7 days         +25R fall  83 |  +19R fall  38
+PICK weaker, 4 hours  +10R fall  89 |  -23R fall  65 | halves of the coins -0.057 +0.054 | beats 44% of random skips | marks [False, False, False, False] FAILED
