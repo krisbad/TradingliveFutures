@@ -1,0 +1,8 @@
+402265 coin moments; habit known 0.95, friends known 0.79
+Wild here +160R t 3.2
+a same hours, short worst   2022-24    +0R t  0.0 | 2025-26    -7R t -0.1 |  6366 tr -0.001 t -0.1 fall 123 | double  -229R | beats  95% | link +0.53 |  +70  -94  +23   -4   -3 | FAILED, second count equal
+b same hours, BUY best      2022-24  -228R t -2.8 | 2025-26   -82R t -1.6 |  6363 tr -0.049 t -3.1 fall 312 | double  -513R | beats 100% | link -0.49 | -145   +1  -84  -75   -7 | FAILED, second count equal
+c short ahead of friends    2022-24   -18R t -0.2 | 2025-26    -0R t -0.0 |  6265 tr -0.003 t -0.2 fall 110 | double  -211R | beats  88% | link +0.48 |  +66  -88   +5  +15  -16 | FAILED, second count equal
+d BUY behind friends        2022-24  -264R t -3.3 | 2025-26   -94R t -1.8 |  5914 tr -0.060 t -3.8 fall 382 | double  -533R | beats  92% | link -0.54 | -105  -66  -92  -50  -44 | FAILED, second count equal
+e short behind friends      2022-24   +80R t  1.0 | 2025-26   -46R t -0.9 |  5840 tr +0.006 t  0.4 fall  88 | double  -142R | beats  97% | link +0.53 |  +51   +3  +26  -39   -7 | FAILED, second count equal
+f BUY ahead of friends      2022-24  -222R t -2.7 | 2025-26  -136R t -2.4 |  6310 tr -0.057 t -3.7 fall 375 | double  -555R | beats  90% | link -0.45 | -138  +22 -106 -110  -27 | FAILED, second count equal
