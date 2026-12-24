@@ -1,13 +1,15 @@
-# the live short filters one by one: python3 filt69.py (after filt69.sh)
+# the live short filters one by one: python3 filt69.py (after filt69.sh and filt69v.js)
 import json,os,glob,numpy as np
 S='/tmp/claude-0/s/494995305818/scratchpad/';no=set(open(S+'notcoin.txt').read().split());N={'rally':'no short after a 3 hour rise','badpat':'bad patterns','btcbounce':'Bitcoin bounce and green candle','nocrt4h':'not after a 4h CRT sweep','cooldown':'4 hours rest per coin','btcvol':'wild Bitcoin','adxmin':'weak trend (ADX)','htf':'1 hour trend','volx':'volume 0.5x'}
+VOL={}
+for f in glob.glob(S+'filt/v-*.json'):VOL.update(json.load(open(f)))
 B={};V={k:{} for k in N};sets={}
 for d in glob.glob(S+'filt/*-*-*/bt-out/.runs'):
     key='-'.join(d.split('/')[-3].split('-')[:2])
     for f in glob.glob(d+'/*.json'):
         a=json.load(open(f));a=a.get('trades',a) if isinstance(a,dict) else a;n=os.path.basename(f);k=n[2:-5].split('=')[0] if n[:2]=='q_' else None;sets.setdefault(k,set()).add(key)
         for t in a:
-            if t['side']=='SHORT' and t['r'] is not None and t['sym'] not in no and (t.get('v') or 0)>=3e7:(B if k is None else V[k])[(t['sym'],t['t'])]=t
+            if t['side']=='SHORT' and t['r'] is not None and t['sym'] not in no and VOL.get(t['sym']+'|'+str(int(t['t'])),0)>=3e7:(B if k is None else V[k])[(t['sym'],t['t'])]=t
 print('sets',{k:len(v) for k,v in sets.items()});D=lambda t:str(np.datetime64(int(t),'ms'))[:10]
 def st(l,n=None):
     l=sorted(l,key=lambda t:t['t']);l=l[-n:] if n else l;r=np.array([t['r'] for t in l])

@@ -1,0 +1,4 @@
+// dollar volume of the 24 hours before each short of filt69.sh: node filt69v.js -> filt/v-<set>.json {SYM|time: $}
+const fs=require('fs'),S='/tmp/claude-0/s/494995305818/scratchpad/';for(const p of process.argv.slice(2)){const[a,e]=p.split('-'),K=JSON.parse(fs.readFileSync(S+`${a}/${e}/bt-cache/15m-80d-top40.json`)).k,out={},C={};
+for(const q of[1,2]){const d=S+`filt/${p}-${q}/bt-out/.runs/`;for(const f of fs.readdirSync(d)){let l=JSON.parse(fs.readFileSync(d+f));l=l.trades||l;for(const t of l){if(t.side!=='SHORT'||out[t.sym+'|'+t.t])continue;const c=C[t.sym]??=(()=>{const k=K[t.sym+':15m'],s=[0];for(const x of k)s.push(s[s.length-1]+x[4]*x[5]);return{s,ix:new Map(k.map((x,i)=>[x[6],i]))};})(),i=c.ix.get(t.t);out[t.sym+'|'+t.t]=Math.round(c.s[i+1]-c.s[Math.max(0,i-95)]);}}}
+fs.writeFileSync(S+`filt/v-${p}.json`,JSON.stringify(out));console.log(p,Object.keys(out).length);}
