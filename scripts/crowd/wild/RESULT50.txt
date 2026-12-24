@@ -1,0 +1,11 @@
+1901 trades, short equal to the live code 1901, no coin to buy 0,0, bought part counted twice 22812 of 22812 equal
+without                       2022-24   +75R t 2.33 fall 19 | 2025-26   +67R t 3.35 fall 12 | +52 +16 +7 +38 +29
+0.5 x fewest longs            2022-24   +75R t 2.49 fall 23 | 2025-26   +59R t 2.91 fall 11 | +48 +37 -10 +35 +24
+1 x fewest longs              2022-24   +74R t 1.87 fall 45 | 2025-26   +51R t 1.94 fall 11 | +44 +58 -27 +32 +19
+0.5 x fewest longs, calm half 2022-24   +54R t 1.94 fall 24 | 2025-26   +50R t 2.81 fall 13 | +44 +18 -8 +28 +22
+1 x fewest longs, calm half   2022-24   +32R t 1.20 fall 35 | 2025-26   +32R t 1.81 fall 15 | +36 +19 -22 +17 +15
+the bought part alone at 1x, fewest longs: -17R
+the bought part alone at 1x, fewest longs, calm half: -78R
+random coin instead at 1x: -96R
+PICK 0.5 x fewest longs; beats 81.5% of random coins
+MARKS true false true true false FAILED

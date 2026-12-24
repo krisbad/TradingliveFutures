@@ -1,0 +1,5 @@
+SUDDENLY IN THE SPOTLIGHT (Dec 24), written before any result. The one event that worked (first spot listing) is a burst of attention. Same thing measured another way: a coin that jumps into the most traded coins of the day.
+Every day at 00:00 UTC all USDT futures, only crypto, at least 14 days old, are ranked by the turnover of the day just closed. Event: the coin is in the top 15 (or top 30) and was not there on any of the 30 days before (days before its listing do not count as "there"). First event per coin in 7 days.
+In 15 minutes after midnight, stop 3 hourly ATR, thirds at 1/2/3R, out after 24 h, 0.20% costs, real funding. Removed coins included.
+8 versions: top 15 or 30; the coin closed the day up or down; short or buy. Jan 2022 - Nov 2026.
+Pick on 2022-24: highest weekly t, at least 60 trades, plus. PASS on 2025 - Nov 2026, all: plus with t 2; plus with double costs; plus without its 5 best; better than the same coins at random times 2 to 22 days later in 95% of redraws; as an account with 3 open, most turnover first, plus. Pass = VPS test. Fail = dropped.
