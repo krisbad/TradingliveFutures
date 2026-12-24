@@ -1,0 +1,9 @@
+402265 coin moments; spot known 0.93; futures minus spot sd 0.0249; link F with S 0.35
+spot share again by plain sums: 300 of 300 equal
+Wild here +160R t 3.2
+a short futures-only buying 2022-24   -22R t -0.2 | 2025-26   -12R t -0.2 |  6138 tr -0.005 t -0.3 fall 135 | double  -270R | beats  37% | link +0.58 |  +39  -47  -14  -29  +17 | FAILED, second count equal
+b BUY futures-only selling  2022-24  -260R t -3.0 | 2025-26  -181R t -2.9 |  6295 tr -0.070 t -4.2 fall 449 | double  -680R | beats  48% | link -0.50 | -107  -30 -123  -92  -89 | FAILED, second count equal
+c short spot sells          2022-24   +17R t  0.2 | 2025-26    +6R t  0.1 |  6089 tr +0.004 t  0.2 fall  97 | double  -210R | beats  90% | link +0.52 |  +43  -27   +1  -14  +20 | FAILED, second count equal
+d BUY spot buys             2022-24  -287R t -3.3 | 2025-26  -186R t -3.4 |  6338 tr -0.075 t -4.5 fall 477 | double  -715R | beats  20% | link -0.50 | -136  -23 -127 -115  -71 | FAILED, second count equal
+e short a, coin up          2022-24   +22R t  0.3 | 2025-26    -9R t -0.2 |  5004 tr +0.003 t  0.1 fall  90 | double  -183R | beats  73% | link +0.48 |  +56  -39   +5   -2   -7 | FAILED, second count equal
+f BUY b, coin down          2022-24  -235R t -3.1 | 2025-26  -144R t -2.6 |  5377 tr -0.071 t -4.2 fall 391 | double  -576R | beats  90% | link -0.51 | -120  -43  -72 -110  -34 | FAILED, second count equal
