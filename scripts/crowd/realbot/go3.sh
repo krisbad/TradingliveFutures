@@ -1,0 +1,2 @@
+cd $1/$2; [ $1 = rbm ] && { cp -r ../../rb/$2/api ../../rb/$2/lib ../../rb/$2/scripts ../../rb/$2/package.json . 2>/dev/null; ln -sfn ../../rel2/node_modules node_modules; }
+mkdir -p w; for x in 0 1.2 1.4 1.6; do rm -rf bt-out; w=1; [ $x = 0 ] && w=0; WX_=$x WT_=0 W6_=1 node --max-old-space-size=1800 scripts/backtest.js --interval 15m --days 80 --top 40 --link "volx=0.5&stimestop=0&sstopmove=1&wshort=$w" --try "wshort=$w" > w/$x.txt 2>&1; cp $(ls -S bt-out/.runs/*.json | head -1) w/$x.json; done
