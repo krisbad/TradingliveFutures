@@ -1,0 +1,25 @@
+as live, equal to the live code 7719 of 7719
+2022-24 | 2025 - Nov 2026
+LIVE, at market                 +75R  1244 tr fall  19 |   +67R  657 tr fall  12 | filled 0%
+0.2 higher, 1 h, else market    +82R  1241 tr fall  17 |   +65R  653 tr fall  13 | filled 26%
+0.1 higher, 1 h, else market    +73R  1241 tr fall  17 |   +68R  655 tr fall  11 | filled 56%
+0.2 higher, 4 h, else market    +70R  1238 tr fall  16 |   +66R  652 tr fall  14 | filled 53%
+0.33 higher, 1 h, else market   +69R  1242 tr fall  21 |   +61R  654 tr fall  12 | filled 10%
+0.2 higher, 2 h, else market    +68R  1242 tr fall  20 |   +65R  653 tr fall  11 | filled 39%
+0.1 higher, 2 h, else market    +66R  1241 tr fall  21 |   +71R  655 tr fall  10 | filled 66%
+0.1 higher, 4 h, else market    +65R  1240 tr fall  20 |   +70R  655 tr fall  12 | filled 76%
+0.33 higher, 4 h, else market   +60R  1239 tr fall  27 |   +70R  652 tr fall  13 | filled 32%
+0.33 higher, 2 h, else market   +52R  1241 tr fall  28 |   +68R  654 tr fall  10 | filled 19%
+0.1 higher, 4 h, else skip      +47R  1136 tr fall  28 |   +68R  605 tr fall  13 | filled 75%
+0.2 higher, 1 h, else skip      +44R   672 tr fall  13 |   +39R  364 tr fall  14 | filled 24%
+0.1 higher, 2 h, else skip      +41R  1065 tr fall  27 |   +55R  575 tr fall  13 | filled 65%
+0.2 higher, 4 h, else skip      +41R   994 tr fall  24 |   +46R  524 tr fall  14 | filled 51%
+0.1 higher, 1 h, else skip      +34R   987 tr fall  31 |   +46R  539 tr fall  15 | filled 53%
+0.2 higher, 2 h, else skip      +29R   844 tr fall  29 |   +52R  471 tr fall  13 | filled 38%
+0.33 higher, 4 h, else skip     +17R   756 tr fall  24 |   +24R  411 tr fall  18 | filled 29%
+0.33 higher, 2 h, else skip      +2R   534 tr fall  27 |   +26R  313 tr fall  15 | filled 18%
+0.33 higher, 1 h, else skip      -1R   321 tr fall  13 |    +6R  191 tr fall  12 | filled 9%
+
+PICK 0.2 higher, 1 h, else market: 2025-26 +65R against +67R; half-years +9 +21 +11 +24 against +15 +23 +2 +27; same trades -0.001R each, t -0.0; a limit saves 0.6R in fees on top
+MARKS false false false false FAILED
+second count of the pick: 7719 of 7719 equal
