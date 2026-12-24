@@ -1,0 +1,3 @@
+AFTER THE GOOD NEWS (Dec 24), written before any price was looked at. "Binance Will List X" for a coin that already has a USDT future: the announcement comes hours before the first spot trade (round 35 shorted after that first trade).
+Same trades as round 58: 1, 5, 15 or 60 minutes after the release, 2 stops, 24 h, same costs. Here BOTH sides are candidates (buy the news, or short the jump): 16 versions.
+Pick on 2022-24: highest t by announcement, at least 15, plus. If fewer than 15 announcements exist before 2025: pick on the first half of the announcements, check on the second half. Marks as round 58. Pass = VPS test. Fail = dropped.
