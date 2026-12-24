@@ -1,0 +1,11 @@
+sets {'volx': 9, 'adxmin': 9, 'btcvol': 9, 'htf': 9, None: 9, 'nocrt4h': 9, 'rally': 9, 'btcbounce': 9, 'cooldown': 9, 'badpat': 9}
+PASSED all filters, every setup: 2297 trades from 2026-03-10: 1279 won, 1018 lost, -22R (-0.010) | last 300: 300 trades from 2026-11-07: 203 won, 97 lost, +97R (+0.324)
+no short after a 3 hour rise       BLOCKED 385 trades from 2026-03-10: 222 won, 163 lost, +11R (+0.028) t 0.3 | last 300 blocked: 300 trades from 2026-04-27: 176 won, 124 lost, +23R (+0.076)
+bad patterns                       BLOCKED 717 trades from 2026-03-11: 357 won, 360 lost, -84R (-0.117) t -1.8 | last 300 blocked: 300 trades from 2026-09-11: 151 won, 149 lost, -24R (-0.081)
+Bitcoin bounce and green candle    BLOCKED 23 trades from 2026-03-12: 11 won, 12 lost, -3R (-0.113) t -0.4 | last 300 blocked: 23 trades from 2026-03-12: 11 won, 12 lost, -3R (-0.113)
+not after a 4h CRT sweep           BLOCKED 251 trades from 2026-03-11: 134 won, 117 lost, -19R (-0.076) t -0.9 | last 300 blocked: 251 trades from 2026-03-11: 134 won, 117 lost, -19R (-0.076)
+4 hours rest per coin              BLOCKED 5965 trades from 2026-03-11: 3476 won, 2489 lost, +228R (+0.038) t 0.6 | last 300 blocked: 300 trades from 2026-11-20: 142 won, 158 lost, -101R (-0.337)
+wild Bitcoin                       BLOCKED 15 trades from 2026-04-12: 9 won, 6 lost, +1R (+0.062) t 0.2 | last 300 blocked: 15 trades from 2026-04-12: 9 won, 6 lost, +1R (+0.062)
+weak trend (ADX)                   BLOCKED 763 trades from 2026-03-11: 404 won, 359 lost, -40R (-0.052) t -0.8 | last 300 blocked: 300 trades from 2026-10-01: 173 won, 127 lost, +31R (+0.103)
+1 hour trend                       BLOCKED 1969 trades from 2026-03-10: 1083 won, 886 lost, -49R (-0.025) t -0.4 | last 300 blocked: 300 trades from 2026-10-22: 195 won, 105 lost, +77R (+0.256)
+volume 0.5x                        BLOCKED 252 trades from 2026-03-14: 140 won, 112 lost, -2R (-0.007) t -0.1 | last 300 blocked: 252 trades from 2026-03-14: 140 won, 112 lost, -2R (-0.007)
