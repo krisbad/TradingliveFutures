@@ -1,0 +1,20 @@
+strategy                       2022-24: trades, R each, t   | 2025-26: trades, R each, t   | all: won, R each before costs, stop middle
+Silver bullet short              3409 +0.098   1.6 |   2406 +0.034   0.5 | 41% +0.206 1.22%
+Opening range short             15966 +0.028   0.7 |   9919 -0.017  -0.4 | 43% +0.124 1.47%
+EMA 8/14/50 Stoch 1h short      23491 +0.004   0.3 |  15774 +0.005   0.3 | 58% +0.041 4.50%
+Triple Supertrend 1h short      11864 -0.003  -0.1 |   7649 -0.058  -1.9 | 44% +0.072 1.95%
+MACD + 200 EMA 1h short          8055 -0.011  -0.3 |   5797 -0.004  -0.1 | 47% +0.056 2.75%
+MACD + 200 EMA 1h buy            6093 -0.059  -1.5 |   3283 -0.077  -1.7 | 42% -0.008 3.04%
+Silver bullet buy                3416 -0.139  -2.1 |   2204 -0.166  -2.3 | 34% -0.008 1.14%
+MACD + 200 EMA 15m short        27699 -0.054  -2.4 |  17629 -0.083  -3.6 | 43% +0.058 1.36%
+Opening range buy               14212 -0.121  -3.3 |   9208 -0.148  -3.6 | 39% -0.017 1.43%
+EMA 8/14/50 Stoch 1h buy        20666 -0.060  -3.9 |  12123 -0.054  -2.5 | 54% -0.020 4.32%
+EMA 8/14/50 Stoch 15m short     76427 -0.049  -4.6 |  50684 -0.033  -2.9 | 62% +0.032 2.21%
+Triple Supertrend 15m short     36825 -0.098  -5.6 |  23977 -0.094  -4.5 | 43% +0.066 1.03%
+Triple Supertrend 1h buy         9032 -0.163  -6.3 |   4616 -0.117  -3.0 | 39% -0.054 2.01%
+MACD + 200 EMA 15m buy          23474 -0.132  -6.4 |  13424 -0.147  -6.0 | 40% -0.022 1.49%
+EMA 8/14/50 Stoch 15m buy       74051 -0.102 -10.5 |  44606 -0.096  -7.5 | 58% -0.023 2.14%
+Triple Supertrend 15m buy       31864 -0.206 -14.2 |  18272 -0.184  -8.4 | 39% -0.038 1.05%
+
+PICK Silver bullet short: 2025-26 +0.034R each, t 0.5, 2406 trades; double costs -0.089R; beats 100% of random times
+MARKS false false true FAILED
