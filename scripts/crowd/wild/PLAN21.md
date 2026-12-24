@@ -1,0 +1,6 @@
+A SECOND 1 TO 24 HOUR METHOD FROM DATA NOT USED BEFORE: THE GAP BETWEEN FUTURES AND SPOT PRICE (Dec 24), written before the download.
+Binance's premium index (futures price against the spot index). Idea: where the futures cost clearly more than spot, eager buyers are paying up and get punished; where they cost less, the opposite.
+Every 4 h (00, 04.. UTC), 40 biggest coins of the month, only crypto, removed coins included, 0.14% costs, real funding. Trade as Wild Coin Short: stop 3 hourly ATR, thirds at 1/2/3R, out after 24 h, at most 3 open, one trade per coin in 24 h, most extreme first.
+Gap = average of the hourly premium closes over the last 4 h, or 24 h (known at the entry). 16 versions: {short, buy} x {highest fifth, lowest fifth of the coins by gap} x {all coins, only the wildest quarter by hourly ATR %} x {4 h, 24 h}.
+Pick on 2022-24: highest weekly t with at least 300 trades. PASS = the pick on 2025 - Nov 2026 is plus with t 1.5 or more, beats 95% of random coins at the same moments (from the same coins: all, or the wildest quarter), is plus with double costs, and its weeks are linked under 0.5 with Wild Coin Short (else it is the same bet, not a second method).
+If it passes: the untouched dates Sep 2020 - Dec 2021, then a VPS test. If not: dropped.
