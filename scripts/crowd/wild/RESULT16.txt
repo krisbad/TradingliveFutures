@@ -1,0 +1,25 @@
+all big candles by year {2021: 46, 2022: 459, 2023: 701, 2024: 544, 2025: 615, 2026: 482}
+old ranks, stocks out: 1103 trades +95.9R
+ranks worked out again: 1085 trades +99.6R, no limit on open trades
+
+version | trades | R 2022..26 = total, fall | weekly t 2022-24, 2025-26, all | equal ups/downs: 2022-24, 2025-26, half-years better | $100 over 5 years at the fall of wild alone at 1% risk
+wild alone                   2475 |  +51  -10  +14  +40  +48 =  +143R  26 |  1.4  3.4  3.0 |  +56  +88  0/10 | $384 at 1.00% (fall 24%)
+big candle alone              990 |   +5  +35  +16  +21   +2 =   +79R  20 |  1.9  1.1  2.2 |  +74  +32  2/10 | $257 at 1.30% (fall 24%)
+wild + big half (the mark)   3465 |  +54   +8  +22  +51  +49 =  +183R  21 |  2.2  3.8  3.9 |  +86 +103  8/10 | $913 at 1.30% (fall 24%)
+both full                    3465 |  +56  +26  +30  +61  +50 =  +223R  29 |  2.7  3.7  4.3 | +104 +104  7/10 | $663 at 0.90% (fall 23%)
+both half                    3465 |  +28  +13  +15  +31  +25 =  +111R  15 |  2.7  3.7  4.3 | +104 +104  7/10 | $697 at 1.85% (fall 24%)
+
+link of the weeks -0.28 (2022-24 -0.31, 2025-26 -0.20) | in the 105 weeks wild lost: big +0.93R a week, won 53% of them; in weeks wild won -0.11R | wild's 26 worst weeks -130R, big then +42R
+MARK: t 2.17 against 1.37 | 3.81 against 3.36 | half-years 8 -> PASS
+count wild 2475 143.28
+count big 990 79.46
+second count wild 2475 143.28
+second count big 990 79.46
+
+if big candle has less edge than tested (wild as tested, big at half stake): total R | fall | t 2022-24, 2025-26, all; wild alone +143R 26 | 1.4 3.4 3.0
+  edge x  1.0:  +183R  21 | 2.2 3.8 3.9
+  edge x  0.5:  +163R  22 | 1.8 3.6 3.5
+  edge x  0.0:  +143R  23 | 1.4 3.3 3.0
+  edge x -0.5:  +123R  25 | 1.1 3.1 2.6
+
+random buys in coins with few longs: 2318 trades -134R a full stake; with wild at half stake +76R fall 40 t 0.4 2.3 1.6; link -0.27

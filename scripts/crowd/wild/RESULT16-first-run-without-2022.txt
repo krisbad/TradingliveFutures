@@ -1,0 +1,26 @@
+old ranks, stocks out: 857 trades +82.7R
+ranks worked out again: 853 trades +88.3R, no limit on open trades
+
+version | trades | R 2022..26 = total, fall | weekly t 2022-24, 2025-26, all | equal ups/downs: 2022-24, 2025-26, half-years better | $100 over 5 years at the fall of wild alone at 1% risk
+wild alone                   2475 |  +51  -10  +14  +40  +48 =  +143R  26 |  1.4  3.4  3.0 |  +56  +88  0/10 | $384 at 1.00% (fall 24%)
+big candle alone              784 |   +0  +33  +16  +21   +2 =   +72R  20 |  1.9  1.1  2.2 |  +71  +35  2/10 | $238 at 1.30% (fall 24%)
+wild + big half (the mark)   3259 |  +51   +7  +22  +51  +49 =  +179R  21 |  2.0  3.8  3.8 |  +82 +102  9/10 | $875 at 1.30% (fall 24%)
+both full                    3259 |  +51  +23  +30  +61  +50 =  +216R  29 |  2.5  3.7  4.2 |  +98 +105  6/10 | $627 at 0.90% (fall 23%)
+both half                    3259 |  +26  +11  +15  +31  +25 =  +108R  15 |  2.5  3.7  4.2 |  +98 +105  6/10 | $658 at 1.85% (fall 24%)
+
+link of the weeks -0.24 (2022-24 -0.27, 2025-26 -0.20) | in the 105 weeks wild lost: big +0.81R a week, won 44% of them; in weeks wild won -0.08R | wild's 26 worst weeks -130R, big then +32R
+MARK: t 2.04 against 1.37 | 3.81 against 3.36 | half-years 9 -> PASS
+count wild 2475 143.28
+count big 784 72.30
+second count wild 2475 143.28
+second count big 784 72.29
+all big candles 2534 lowest quarter 890 of these stocks/gold 33 by year {2021: (0, 0, 0), 2022: (0, 0, 0), 2023: (285, 0, 40.7), 2024: (242, 0, 24.1), 2025: (196, 0, 21.1), 2026: (167, 33, -4.3)}
+files {0: 75, 1: 74, 2: 75, 3: 75} coins removed most [('CLUSDT', 7), ('SNDKUSDT', 7), ('BZUSDT', 4), ('SOXSUSDT', 3), ('SPCXUSDT', 3), ('MUUSDT', 2), ('NVDAUSDT', 2), ('EWYUSDT', 2), ('MSTRUSDT', 1), ('KORUUSDT', 1), ('XAUUSDT', 1)]
+
+if big candle has less edge than tested (wild as tested, big at half stake): total R | fall | t 2022-24, 2025-26, all; wild alone +143R 26 | 1.4 3.4 3.0
+  edge x  1.0:  +179R  21 | 2.0 3.8 3.8
+  edge x  0.5:  +161R  22 | 1.8 3.5 3.4
+  edge x  0.0:  +143R  23 | 1.5 3.2 3.0
+  edge x -0.5:  +125R  27 | 1.2 3.0 2.6
+
+random buys in coins with few longs: 1787 trades -107R a full stake; with wild at half stake +90R fall 40 t 0.7 2.3 1.8; link -0.17
