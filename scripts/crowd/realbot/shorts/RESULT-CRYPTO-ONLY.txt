@@ -1,0 +1,29 @@
+WITH stocks and gold (as reported)
+LIVE NOW                           +49   +51   -15 =   +86R  3749tr  t  0.7  0.8 -0.3 all  0.8  fall  47  better  0/18
+before Dec 24                      -50   +29   -27 =   -48R  4896tr  t -0.6  0.4 -0.5 all -0.4  fall  61  better  5/18
+SMA stop 4                         +23   +51    -9 =   +64R  3404tr  t  0.3  0.9 -0.2 all  0.6  fall  43  better  9/18
+retest 30% TP1                     +60   +79    +0 =  +140R  3733tr  t  0.7  1.1  0.0 all  1.2  fall  48  better 13/18
+no SMA shorts                      +40   +39    +5 =   +84R  3150tr  t  0.6  0.7  0.1 all  0.8  fall  43  better 10/18
+no retests                         +67   -51   +14 =   +29R  3983tr  t  0.9 -0.9  0.3 all  0.3  fall  57  better  7/18
+live, 2025-26 stretch by stretch +8 -8 +13 +7 -11 -8 +51
+
+ONLY CRYPTO
+LIVE NOW                           +49    +9   -21 =   +38R  3620tr  t  0.7  0.2 -0.4 all  0.4  fall  47  better  0/18
+before Dec 24                      -50    +8   -19 =   -61R  4689tr  t -0.6  0.1 -0.3 all -0.5  fall  62  better  7/18
+SMA stop 4                         +23   +16   -12 =   +27R  3281tr  t  0.3  0.3 -0.3 all  0.3  fall  43  better  9/18
+retest 30% TP1                     +60   +22    -4 =   +78R  3605tr  t  0.7  0.3 -0.1 all  0.7  fall  48  better 13/18
+no SMA shorts                      +40   +12    +4 =   +56R  3031tr  t  0.6  0.3  0.1 all  0.6  fall  44  better 11/18
+no retests                         +67   -32   +14 =   +48R  3829tr  t  0.9 -0.6  0.3 all  0.5  fall  57  better  8/18
+live, 2025-26 stretch by stretch +8 -8 +13 +7 -9 -10 +8
+WILD 1-40: with stocks +57 -16 +17 +46 +59 = +163R 2589 tr t 3.2 fall 25
+   only crypto        +54 -15 +17 +38 +49 = +143R 2475 tr t 2.9 fall 26
+WILD 41-80: with stocks +70 -11 +16 +11 +18 = +103R 3409 tr t 1.7 fall 39
+   only crypto        +69 -4 +4 +25 +22 = +117R 3510 tr t 1.9 fall 37
+  only crypto, live alone    +45    +5   -21 =   +29R t  0.3 fall  47
+  only crypto, wild alone     +7   +46   +15 =   +68R t  1.6 fall  19
+  only crypto, both half      +8   +33    -7 =   +33R t  0.5 fall  32
+  link 0.47
+  only crypto, live alone    +44   +13   -14 =   +43R t  0.4 fall  47
+  only crypto, wild alone     +7   +31   +17 =   +56R t  1.0 fall  22
+  only crypto, both half     +13   +15    -5 =   +23R t  0.3 fall  34
+  link 0.56
