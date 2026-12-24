@@ -1,0 +1,4 @@
+S=/tmp/claude-0/s/494995305818/scratchpad; D=$S/relt/$1-$2$3; mkdir -p $D; cd $D; cp -r $S/rel2/api $S/rel2/lib $S/rel2/scripts $S/rel2/package.json .; ln -sfn $S/rel2/node_modules node_modules; mkdir -p bt-cache; ln -sfn $S/$1/$2/bt-cache/15m-80d-top40.json bt-cache/15m-80d-top40.json
+sed -i "s#return require('crypto').createHash('sha1').update(JSON.stringify(\[IV#if (q \&\& Object.keys(q).length) return 'q_' + new URLSearchParams(q).toString(); return require('crypto').createHash('sha1').update(JSON.stringify([IV#" scripts/backtest.js
+[ "$3" = cut ] && sed -i 's#const RETEST_FROM = Date.UTC(2026, 11, 24, 8, 0)#const RETEST_FROM = Date.UTC(2026, 9, 25, 0, 0)#' api/scan.js
+node --max-old-space-size=1700 scripts/backtest.js --interval 15m --days 80 --top 40 --link "volx=0.5&stimestop=0&sstopmove=1&nocrt4h=1&wshort=1" --try "sretest=1" > log.txt 2>&1
