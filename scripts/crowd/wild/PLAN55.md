@@ -1,0 +1,5 @@
+EVERY CLUE GETS ONE VOTE, BLIND (Dec 24), written before any result. Round 22 showed that the best version of a search loses afterwards. The opposite is tried here: no picking, all clues of the 4-hour table vote together.
+Coins 1-40, 4 h grid, traded as Wild Coin Short (3 hourly ATR, thirds, 24 h, 0.14% costs, real funding, 3 open).
+Every half-year from Jan 2023: with results of the past only (trades ended 48 h before), each clue is ranked among the coins of the moment; its vote is + or - according to whether high ranks did better or worse than the other coins, and it votes only if its weekly t is over 1. Score = average of the votes. For the next half-year the coins in the top tenth of the score are traded, best first. Shorts and buys learn separately. 2 versions, nothing else is tuned.
+PASS per side, all: Jan 2023 - Nov 2026 plus with weekly t of 2; plus in 2023-24 and in 2025-26; plus with double costs; beats 95% of random coins of the same moments; for the short: also a higher weekly t than Wild Coin Short with its live cut-offs on the same dates (that one has hindsight in it, so this is a hard mark).
+Pass = VPS test. Fail = dropped.
