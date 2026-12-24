@@ -1,0 +1,32 @@
+======== WILD COIN SHORT ========
+2021-12-02 to 2026-12-22, 11073 steps of 4 hours, coins removed from Binance included
+counted twice: 107351 of 107351 possible trades equal in plain dollars
+left out: 9 steps with too few coins, 12 coins without a price; 76 funding files missing (counted as 0)
+entry prices checked with Binance's live server: 0 of 0 equal
+
+version             real R fall trades   t  2022 23 24 25 26
+THE RULE            +142   19   1901  3.6  +52 +16 +7 +38 +29
+double costs        +105   27   1901  2.6  +42 +8 -3 +32 +25
+day stop -2R        +139   18   1887  3.5  +53 +16 +8 +34 +29
+1 open               +97   15   1251  3.4  +37 +6 -2 +31 +26
+5 open              +150   22   1953  3.6  +61 +19 +4 +37 +28
+random wild coins at the same moments: middle +46R, the rule beats 100%
+without its 10 best coins +68R; won 56%, all 3 targets 2%, held 20 h, stop 7.2%
+
+NEVER SEEN BEFORE (few trades): Dec 2021 +10.3R in 54, Dec 2026 +1.9R in 43
+LAST 560 DAYS: +56R, worst fall 6R, 453 trades. Live rules in your VPS test: -41R, fall 49R, 1381 trades
+  by 80 days, old to new: +2 | +9 | +16 | +0 | +3 | +6 | +20
+
+ANSWER
+yes  plus, t 2 or more, 4 of 5 years plus
+yes  plus with double costs
+yes  beats 95% of random wild coins
+yes  last 560 days better than the live rules
+PASS: worth a small live test, not proven
+
+$100, 12 months of redrawn weeks: middle, chance to lose half
+as tested: 0.5% risk $115, 0% | 1% risk $132, 0% | 2.5% risk $187, 0%
+half the edge: 0.5% risk $107, 0% | 1% risk $114, 0% | 2.5% risk $132, 1%
+
+The rule was made on 2022-26, so these years look a bit too good.
+======== END ========
