@@ -1,0 +1,21 @@
+14320 files, 120 missing, 659 thin 4-hour blocks left out; 65168 coin moments used
+buy share middle, 1% 0.533, 5% 0.566; steps 1767, coins a step 37
+
+version                          2023-24: R each, t, setups | against other coins, t || 2025-26 | against other coins, t
+1% most buy orders, short        +0.028   0.7   7175 | +0.029   2.8 || -0.010  -0.2   6353 | -0.006  -0.4
+5% most buy orders, short        +0.003   0.1   7175 | -0.003  -0.2 || -0.005  -0.1   6353 | -0.000  -0.0
+5% fewest buy orders, short      -0.006  -0.2   7175 | -0.013  -1.0 || -0.022  -0.5   6353 | -0.022  -1.5
+1% fewest buy orders, short      -0.020  -0.5   7175 | -0.031  -2.6 || -0.021  -0.5   6353 | -0.020  -1.3
+1% fewest buy orders, buy        -0.066  -1.9   7175 | +0.023   1.9 || -0.030  -0.7   6353 | +0.016   1.0
+5% fewest buy orders, buy        -0.072  -2.0   7175 | +0.015   1.2 || -0.030  -0.7   6353 | +0.015   1.0
+5% most buy orders, buy          -0.077  -2.1   7175 | +0.009   0.7 || -0.036  -0.9   6353 | +0.009   0.5
+1% most buy orders, buy          -0.103  -2.8   7175 | -0.024  -2.0 || -0.040  -0.9   6353 | +0.003   0.2
+
+PICK 1% most buy orders, short; double costs -0.046R
+MARKS [False, False, False] FAILED
+
+Wild Coin Short setups by the 5% clue: over the middle | under it
+  2023-24: +0.093R x 572 | +0.129R x 196 | difference -0.036, t -0.5
+  2025-26: +0.190R x 590 | +0.104R x 228 | difference +0.086, t 0.8
+  both: +0.142R x 1162 | +0.116R x 424 | difference +0.027, t 0.4
+second count 7175 0.027823 first 7175 0.027823
