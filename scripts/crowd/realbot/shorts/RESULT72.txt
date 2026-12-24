@@ -30,3 +30,4 @@ no retests               +44R fall  63 |  -33R fall  66
   top traders cut longs  +34R fall  61 |  -23R fall  52
   large orders on the retest  +11R fall  76 |   +6R fall  51
   small orders on the retest  +30R fall  60 |   +9R fall  49
+PICK crowd added longs   -0R fall  78 |  -27R fall  60 | halves of the coins +0.005 +0.051 | beats 46% of random skips | marks [False, True, False, False] FAILED
