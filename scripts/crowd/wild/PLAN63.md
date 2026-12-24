@@ -1,0 +1,2 @@
+DO THE OTHER WARNED COINS FALL TOO? (Dec 24), written before any price was looked at. Method, trade (stop 10%, 24 h, 0.30% costs), half/half split, marks and double count as round 60.
+When Binance gives a new warning (B) or says coins leave spot (A), take every coin with a future that got its warning in the 12 months before, is not named in this news, and has not had its own "leaves spot" or "future delisted" news yet. Short or buy all of them, 15 or 60 minutes after the release. 2 kinds of news x 2 sides x 2 delays = 8 versions; per kind and side the better delay goes on.
