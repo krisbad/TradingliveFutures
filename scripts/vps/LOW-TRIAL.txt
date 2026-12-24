@@ -1,0 +1,39 @@
+======== RECORD LOW SHORT ========
+2021-12-04 to 2026-12-22, coins removed from Binance included
+counted twice: 35809 of 35809 possible trades equal in plain dollars
+left out: 9 setups without candles, 255 without accounts long; 155 funding files missing (counted as 0)
+entry prices not checked, no answer from the live server
+
+version             real R fall trades   t  2022 23 24 25 26
+40 biggest coins     +35   18    779  1.2  -5 +3 +21 +14 +2
+  double costs       +16   20    779  0.6  -8 -1 +19 +9 -3
+coins 41-120         +98   22   1536  2.3  +19 +12 +27 +15 +23
+  double costs       +56   24   1536  1.3  +11 +7 +22 +4 +11
+Wild alone          +142   19   1901  3.6  +52 +16 +7 +38 +29
+Wild + record low   +151   23   2601  2.9  +45 +12 +18 +50 +27
+every setup against other coins of the moment: +0.042R better, t 2.3 (21487 setups)
+40 biggest: without its 10 best coins -21R; won 51%, held 20 h, stop 6.2%
+
+LAST 560 DAYS: 40 biggest +4R, fall 18R, 342 trades | coins 41-120 +23R, fall 20R, 684 trades
+  by 80 days, 40 biggest: +3 | -4 | +12 | -15 | +6 | -2 | +4
+Never seen before (few): Dec 2021 -1.5R in 7, Dec 2026 +1.0R in 21
+Trades that fit a balance ($5.50 smallest position, 5% at the stop): $12: 666 of 779, +38R | $20: 763 of 779, +38R | $40: 779 of 779, +35R
+
+ANSWER
+NO   40 biggest: plus, t 2 or more, 4 of 5 years plus
+yes  plus with double costs
+yes  coins 41-120: plus, t 2 or more
+yes  better than other coins, t 2 or more
+yes  last 560 days plus in both
+NO   steadier next to Wild (t 3.59 -> 2.89)
+NOT PASSED
+
+These years were seen before. In the rising market of Nov 2020 - Dec 2021 it made nothing.
+======== END ========
+
+Compared with round 43 (compare43.py): same result in every setup that both have. Round 43 had daily candles only from July 2021, so part of its 'record lows' were not real ones:
+old 30312 new 22201 in both 17971 same result within 0.02R: 1.000 mean 0.022705924601650253
+group 0 | only old: real record low, not in list of day 364 -0.009 | not a real record low (older history) 2591 0.061 | only new 925 -0.068
+group 1 | only old: real record low, not in list of day 5335 0.032 | not a real record low (older history) 4051 0.063 | only new 3305 -0.020
+old all 40-group 8119 0.04265306187995185
+new all 40-group 5195 0.003362816115697225
