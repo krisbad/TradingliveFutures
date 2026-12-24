@@ -1,0 +1,21 @@
+
+1-40 (seen): every setup young +0.089R (5323), old +0.036R (4987)
+   account full rule     +143R  2475 tr +0.058R t  2.8 fall  26 | by year  +54  -15  +17  +38  +49
+   account under 1 year  +119R  1256 tr +0.094R t  3.4 fall  15 | by year  +29   +4  +15  +34  +37
+   account over 1 year    +28R  1322 tr +0.021R t  0.9 fall  27 | by year  +26  -16   -2   +6  +14
+   shown only, by age 0-90 | 90-180 | 180-365 days | 1-2 | over 2 years: +0.204 +0.092 +0.050 +0.048 +0.006
+
+41-80: every setup young +0.023R (9390), old +0.024R (6460)
+   account full rule     +121R  3508 tr +0.035R t  2.0 fall  32 | by year  +69   +1   +4  +25  +22
+   account under 1 year   +95R  2054 tr +0.046R t  2.0 fall  24 | by year  +39  +12  +21  +18   +6
+   account over 1 year    +33R  1693 tr +0.019R t  0.9 fall  44 | by year  +36   -6  -17  +13   +6
+   shown only, by age 0-90 | 90-180 | 180-365 days | 1-2 | over 2 years: -0.011 +0.041 +0.012 +0.029 +0.016
+
+81-120: every setup young +0.059R (5977), old +0.050R (2415)
+   account full rule      +95R  1748 tr +0.054R t  1.9 fall  23 | by year  +19   +1  +47  +27   +0
+   account under 1 year   +57R  1255 tr +0.046R t  1.4 fall  35 | by year  +10   -3  +54   -3   +0
+   account over 1 year    +25R   618 tr +0.041R t  1.0 fall  20 | by year  +13   +4   -9  +17   +0
+   shown only, by age 0-90 | 90-180 | 180-365 days | 1-2 | over 2 years: +0.028 +0.108 +0.016 +0.066 +0.020
+
+coins 41-120 together: young better by +0.006R, t 0.2; accounts of the young together t 2.1
+MARKS [False, False, True, False] FAILED | second count equal
