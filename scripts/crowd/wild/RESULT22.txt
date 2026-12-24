@@ -1,0 +1,16 @@
+402265 setups, 16200 versions, 9 s
+2023-01 A best: short ema50: lowest + vol24h: highest (t 3.4) -> -21R, 10 best -18R | B place: best 0.5% of 15380 (t 2.2) | C cut-offs (0.7, 0.85) -> -0R
+2023-07 A best: short tight crowd change 3 days: highest + atr: highest (t 2.8) -> -38R, 10 best -17R | B place: best 0.0% of 15416 (t 2.8) | C cut-offs (0.9, 0.85) -> -2R
+2024-01 A best: short ema50: lowest + vol24h: highest (t 2.7) -> +15R, 10 best +15R | B place: best 0.0% of 16140 (t 2.3) | C cut-offs (0.9, 0.85) -> +6R
+2024-07 A best: short ema50: lowest + vol24h: highest (t 2.8) -> -5R, 10 best -8R | B place: best 0.0% of 16144 (t 2.7) | C cut-offs (0.8, 0.85) -> -9R
+2025-01 A best: short move in Asia hours, week: lowest + US minus Asia hours, week: lowest (t 2.8) -> -2R, 10 best +4R | B place: best 0.1% of 16152 (t 2.2) | C cut-offs (0.8, 0.85) -> +19R
+2025-07 A best: short crowd: highest + oi7d: highest (t 2.9) -> -13R, 10 best -2R | B place: best 0.1% of 16156 (t 2.3) | C cut-offs (0.8, 0.85) -> +8R
+2026-01 A best: short crowd: highest + oi24h: highest (t 2.6) -> +21R, 10 best +5R | B place: best 0.0% of 16160 (t 2.6) | C cut-offs (0.8, 0.85) -> +7R
+2026-07 A best: short crowd: highest + atr: highest (t 2.9) -> +21R, 10 best +4R | B place: best 0.0% of 16160 (t 2.9) | C cut-offs (0.8, 0.85) -> +10R
+
+A blind search, best one -23R 3309 tr t -0.3; 10 best averaged -17R t -0.3, 2 of 10 plus
+C fixed idea, blind details +40R 1011 tr +0.040R each t 1.3 fall by weeks 17 | live cut-offs, same dates +99R 1827 tr +0.054R t 2.4
+D no edge between coins, 20 times: C makes middle -1R (best +36R), t middle -0.0 (best 0.8); the real C beats 20 of 20
+MARKS C, B, A [False, True, False] NOT PASSED
+15 s
+second count of C: 1011 40.31 | first 1011 40.31
