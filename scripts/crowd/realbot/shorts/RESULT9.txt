@@ -1,0 +1,27 @@
+candles in a wave 8%, over 50% 0.4%
+2023-24 | 2025-26 | 2022, real money R; t each; at equal ups and downs; R of quiet / wave trades
+LIVE NOW                       +49   +51   -15 =   +86R  t  0.7  0.8 -0.3 all  0.8  fall  47  equal   +86  better  0/18  quiet +115 (3403) wave +24 (412)
+A wave 1.5x stake              +46   +52    -7 =   +92R  t  0.6  0.8 -0.1 all  0.8  fall  52  equal   +86  better  7/18  quiet +89 (3401) wave +39 (418)
+B wave 7.2/9                   +49   +24   -21 =   +52R  t  0.6  0.3 -0.4 all  0.4  fall  54  equal   +44  better  6/18  quiet +38 (2965) wave +25 (1454)
+C both (paper test)            +61   +12   -28 =   +46R  t  0.6  0.1 -0.4 all  0.3  fall  66  equal   +32  better  6/18  quiet +7 (2923) wave +32 (1458)
+D quiet 2.4/3, wave 7.2/9      +63   -12   -22 =   +29R  t  0.8 -0.2 -0.5 all  0.3  fall  46  equal   +28  better  7/18  quiet -20 (1395) wave +43 (2102)
+E quiet 3.6/4, wave 7.2/9      +57    +9   -29 =   +36R  t  0.7  0.1 -0.6 all  0.3  fall  47  equal   +33  better  5/18  quiet -18 (2158) wave +55 (1792)
+F quiet 0.5x, wave 1.5x        +13   +11    +1 =   +25R  t  0.3  0.3  0.0 all  0.4  fall  38  equal   +37  better  5/18  quiet +14 (3598) wave +22 (392)
+G none under 5%                +36   +29   +34 =   +99R  t  0.6  0.5  0.7 all  1.0  fall  34  equal  +109  better  7/18  quiet +104 (2503) wave +8 (453)
+H as C, over 50% = quiet       +59   +11   -28 =   +42R  t  0.6  0.1 -0.4 all  0.3  fall  66  equal   +30  better  5/18  quiet +19 (2934) wave +13 (1432)
+
+moved waves, t of all periods:
+A wave 1.5x stake            0.81 against 0.91, beats 5%
+B wave 7.2/9                 0.41 against 0.69, beats 2%
+C both (paper test)          0.30 against 0.70, beats 2%
+D quiet 2.4/3, wave 7.2/9    0.26 against 0.16, beats 68%
+E quiet 3.6/4, wave 7.2/9    0.30 against 0.52, beats 8%
+F quiet 0.5x, wave 1.5x      0.35 against 0.40, beats 30%
+G none under 5%              1.02 against 0.67, beats 88%
+H as C, over 50% = quiet     0.28 against 0.70, beats 0%
+
+live 3815 trades 139.17R
+D    3497 trades 23.03R
+LIVE NOW 3815 trades 139.17R
+D quiet 2.4/3, wave 7.2/9 3497 trades 23.03R
+live code second count: 51 sets, both 86606 same 86590 missing 0

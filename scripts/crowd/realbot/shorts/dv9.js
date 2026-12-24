@@ -1,0 +1,2 @@
+// how many coins were over $30M a day at every 15m candle, per data set
+const fs=require('fs'),S='/tmp/claude-0/s/494995305818/scratchpad/';for(const p of process.argv.slice(2)){const D=JSON.parse(fs.readFileSync(S+`flt2/${p}/bt-cache/15m-80d-top40.json`)),o={};for(const s of D.syms){const k=D.k[s+':15m'];let v=0;const l=[];for(let i=0;i<k.length;i++){v+=k[i][5]*k[i][4];if(i>=96)v-=k[i-96][5]*k[i-96][4];if(i>=95&&v>=3e7)l.push(Math.round((k[i][6]+1)/9e5));}o[s]=l;}fs.writeFileSync(S+`flt/dv9-${p}.json`,JSON.stringify(o));}
