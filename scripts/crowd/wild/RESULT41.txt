@@ -1,0 +1,8 @@
+402265 coin moments; no spot market 0.06; hype middle 5.3, top fifth over 8.0; crowd change known 0.97
+coins without spot in the list, by year [0.0, 0.0, 0.04, 0.1, 0.2]
+Wild here +160R t 3.2
+a short most hype           2022-24   -11R t -0.1 | 2025-26   +44R t  0.8 |  6099 tr +0.005 t  0.3 fall 113 | double  -180R | beats  95% | link +0.54 |  +63 -102  +28  +18  +26 | FAILED, second count equal
+b short no spot market      2022-24   +17R t  0.6 | 2025-26    +5R t  0.1 |  2937 tr +0.008 t  0.4 fall  51 | double   -39R | beats  83% | link +0.39 |   -2   +0  +20  +18  -12 | FAILED, second count equal
+c BUY least hype            2022-24  -363R t -4.2 | 2025-26  -144R t -2.6 |  6233 tr -0.081 t -5.0 fall 512 | double  -807R | beats  13% | link -0.51 | -152  -97 -114  -56  -88 | FAILED, second count equal
+d short dip buyers          2022-24   +65R t  0.8 | 2025-26    -8R t -0.1 |  5825 tr +0.010 t  0.6 fall  96 | double  -122R | beats  95% | link +0.53 |  +83   -1  -17   +4  -12 | FAILED, second count equal
+e BUY left alone            2022-24  -112R t -1.4 | 2025-26   -91R t -1.8 |  5902 tr -0.034 t -2.1 fall 208 | double  -394R | beats 100% | link -0.45 | -102  +39  -50  -51  -40 | FAILED, second count equal
