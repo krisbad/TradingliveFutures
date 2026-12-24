@@ -1,0 +1,5 @@
+WILD COIN SHORT: YOUNG COINS ONLY? (Dec 24), written after round 39 showed, on coins 1-40, under a year old +0.096R, over a year +0.021R (seen, so no proof), and before anything was looked at on coins 41-120.
+First a fix: the daily files start in July 2021, so older coins looked too young in 2022. Now the first month in Binance's archive counts (day = the first of that month for coins from before July 2021).
+One cut, fixed: 365 days. Rule unchanged (top fifth by accounts long, top quarter by hourly ATR, within each group of 40 coins; 3 open).
+TEST on coins 41-80 and 81-120, 2022 - Nov 2026. PASS, all: 1. every setup, both groups together: young better than old with t 2 or more; 2. young better in both groups; 3. account of the young plus in both groups, together t 2 or more; 4. young coins' account makes at least 80% of the R of the full rule, with a smaller worst fall, in both groups.
+Same dates as the discovery, so a pass is only a reason for a tag on the paper test, not for a change of the live rule.
