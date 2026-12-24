@@ -1,0 +1,17 @@
+402265 rows; columns 0-7: ['t', 'sym', 'long3', 'short3', 'long15', 'short15', 'hL', 'hS'] clues 53
+clues that differ between coins 53
+Wild Coin Short, live cut-offs: +100R t 2.3
+
+SHORT: +14R 5061 tr +0.003 t 0.2 fall 73 | 2023-24 -28R t -0.4 | 2025-26 +42R t 0.7 | double costs -142R | beats 100% of random | link with Wild 0.58
+  by half-year -23 -7 +12 -11 +19 +9 -1 +15
+  clues voting [33, 34, 40, 38, 34, 34, 39, 36]; R each by score, lowest fifth to highest -0.022 -0.009 -0.005 -0.001 +0.001
+  strongest votes at the end: below 4 week high -4.2, pos24h -4.0, pos7d -3.7, crowd +3.7, crowd vs its own 4 weeks +3.4, ret24h -3.2, crowd change 1 day +3.2, falls more than rises with BTC +2.9
+  second count equal
+MARKS [False, False, False, True, False] FAILED
+
+BUY: -197R 5265 tr -0.037 t -2.2 fall 235 | 2023-24 -50R t -0.8 | 2025-26 -148R t -2.2 | double costs -355R | beats 100% of random | link with Wild -0.42
+  by half-year -17 +28 -3 -58 -74 -34 +7 -46
+  clues voting [23, 27, 43, 41, 45, 38, 42, 38]; R each by score, lowest fifth to highest -0.070 -0.066 -0.066 -0.062 -0.049
+  strongest votes at the end: crowd -4.6, atr +3.6, up volume share, week +3.5, body4h +3.0, ret4h +2.9, ema200 +2.9, pos24h +2.7, ret7d +2.7
+  second count equal
+MARKS [False, False, False, True] FAILED

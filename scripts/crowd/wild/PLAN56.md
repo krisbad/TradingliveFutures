@@ -1,0 +1,3 @@
+GO WITH THE SPIKE (Dec 24), written before any result. Hindsight in the direction: in round 54 all 12 resting orders AGAINST spikes lost beyond luck, so the mirror gets one try.
+Same moments and coins as round 54, but a stop order in the direction of the move: buy k hourly ATR above the 4 h open, short k below, valid 4 h, filled when traded (at the open of the candle if it gapped past), 0.05% worse. Stop 1.5 or 3 hourly ATR, thirds at 1/2/3R, 24 h. In the candle of the fill the stop counts only if the candle CLOSES beyond it, targets do not count. 0.14% costs, stops 0.1% worse, real funding. k = 2, 3, 4; 12 versions.
+Marks as round 54 (pick on 2022-24; 2025-26 t 2, double costs, without 10 best, account, coins 41-120). Fail = dropped.

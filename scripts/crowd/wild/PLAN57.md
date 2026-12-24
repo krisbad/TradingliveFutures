@@ -1,0 +1,4 @@
+AFTER BIG US NEWS (Dec 24), written before any result. Inflation, jobs and the central bank come out at 8:30 and 14:00 New York time. No calendar is needed: a news day is a day on which Bitcoin's 15 minute candle at that time has more turnover than on 9 of 10 of the 60 days before at the same time.
+Trade: 15 minutes after the news candle closes (30 minutes after the news), each of the 40 biggest coins, only crypto, the average counts as one trade; with the direction of Bitcoin's news candle or against it. Stop 3 hourly ATR, thirds at 1/2/3R, out after 24 h, 0.14% costs, stops 0.1% worse, real funding.
+4 versions: 8:30 or 14:00, with or against. Jan 2022 - Nov 2026.
+Pick on 2022-24: highest t, at least 40 days, plus. PASS on 2025-26, all: plus with t 2; plus with double costs; plus without its 5 best days; better than the same on ordinary days (same time and direction rule, turnover not high) in 95% of redraws; shorts and buys of it both plus. Fail = dropped.
