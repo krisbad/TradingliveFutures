@@ -1,0 +1,2 @@
+const J=JSON.parse(require('fs').readFileSync(__dirname+'/more15.json')),H=36e5;
+for(const[u,C]of Object.entries(J))console.log('second count',u,[2,3,4,6,8,1e9].map(n=>{const got=[];let R=0;const by=new Map();for(const[t,h,s,r]of C){if(by.has(s)&&by.get(s)>t)continue;let open=0;for(let i=got.length-1;i>=0&&got[i].t>t-30*H;i--)if(got[i].e>t)open++;if(open>=n)continue;got.push({t,e:t+h*H});by.set(s,t+Math.max(24,h)*H);R+=r;}return got.length+' '+R.toFixed(1);}).join(' | '));
