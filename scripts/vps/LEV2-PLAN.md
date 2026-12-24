@@ -1,0 +1,4 @@
+# Wild Coin Short at 2 USDT x 25 exactly as it went live (Dec 24), written before the run
+wildlev.js had no limit on open stops and let positions grow with the balance. The live code: always 2 USDT x leverage, and a trade is skipped when all open stops together would cost over 80% of the balance (a stop already moved to entry is not known here and counts in full, so a few more trades are skipped than live).
+Same trades, edges, redraws and marks as LEV-PLAN.md. Versions, all with the limit: x5, x10, x15, **x25 (live)**; next to it x25 without the limit and the old small size. $15 and, shown only, $30.
+Same PASS marks for x25. Whatever comes out, nothing is changed live by it: the size is the owner's choice. Question it answers for him: does the limit help, and which leverage has the best chance on this balance.

@@ -1,0 +1,11 @@
+402265 coin moments; known 0.993; link order size with thin -0.64
+both clues again by plain sums: 300 of 300 equal
+Wild here +160R t 3.2
+64a short small orders      2022-24    +7R t  0.1 | 2025-26    +3R t  0.1 |  6461 tr +0.001 t  0.1 fall  68 | double  -212R | beats  85% | link +0.52 |  +41  -45  +11  -12  +15 | FAILED, second count equal
+64b short large orders      2022-24   -49R t -0.6 | 2025-26   -11R t -0.2 |  6539 tr -0.009 t -0.6 fall 158 | double  -265R | beats  32% | link +0.49 |  +54  -74  -28  -10   -1 | FAILED, second count equal
+64c short small, coin up    2022-24   +32R t  0.4 | 2025-26   +26R t  0.5 |  5343 tr +0.011 t  0.6 fall  65 | double  -134R | beats  98% | link +0.49 |  +35   -5   +2  +20   +7 | FAILED, second count equal
+65a short thin market       2022-24   -15R t -0.2 | 2025-26   -25R t -0.5 |  6438 tr -0.006 t -0.4 fall 117 | double  -233R | beats  47% | link +0.58 |  +51  -50  -16  -27   +1 | FAILED, second count equal
+65b short deep market       2022-24   -30R t -0.4 | 2025-26   -68R t -1.2 |  6513 tr -0.015 t -1.1 fall 173 | double  -290R | beats   8% | link +0.50 |  +46  -87  +11   +9  -77 | FAILED, second count equal
+65c short thin, coin up     2022-24   +10R t  0.1 | 2025-26   -21R t -0.4 |  5374 tr -0.002 t -0.1 fall 100 | double  -184R | beats  43% | link +0.54 |  +26  -32  +17  -13   -9 | FAILED, second count equal
+shown only: setups of Wild by order size, small | large 2022-24: +0.038R (2664), +0.055R (3306) | 2025-26: +0.103R (1907), +0.066R (2110)
+shown only: setups of Wild by market, deep | thin 2022-24: +0.035R (2974), +0.060R (2996) | 2025-26: +0.088R (1693), +0.081R (2324)
