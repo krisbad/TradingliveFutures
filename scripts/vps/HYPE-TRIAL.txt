@@ -1,0 +1,30 @@
+======== SPOTLIGHT SHORT ========
+2021-01-02 to 2026-12-22, coins removed from Binance included
+counted twice: 1578 of 1578 trades equal in plain dollars
+left out: 103 without enough candles or with a stop over 25%; 61 funding files missing (counted as 0)
+entry prices not checked, no answer from the live server
+
+version             real R fall trades   t  2021 22 23 24 25 26
+every trade          +44   19   1556  1.2  +6 -7 +33 -2 +12 +2
+  double costs       +10   25   1556  0.3  +3 -11 +25 -9 +7 -4
+at most 3 open       +39   19   1540  1.1  +4 -6 +31 -1 +12 +0
+Wild alone, 2022 on +142   19   1901  3.6   . +52 +16 +7 +38 +29
+Wild + this         +177   25   3259  3.2   . +45 +46 +7 +51 +29
+link of the weeks with Wild +0.13
+average +0.028R a trade; the same coins at random times -0.020R, the rule is better in 97% of redraws
+without its 10 best coins -3R; won 55%, held 18 h, stop 10.5%, 5.0 trades a week
+LAST 560 DAYS: +4R, fall 17R, 551 trades; by 80 days: -15 | +7 | +7 | +7 | -3 | -8 | +10
+Dec 2026, never seen: +3.1R in 22
+Trades that fit a balance ($5.50 smallest position, 5% at the stop): $12: 841 of 1556, +60R | $20: 1385 of 1556, +44R | $40: 1556 of 1556, +44R
+
+ANSWER
+NO   plus, t 2 or more, 5 of 6 years plus
+yes  plus with double costs
+yes  better than random times in 95%
+NO   plus without its 10 best coins
+yes  last 560 days plus
+NO   steadier next to Wild (t 3.59 -> 3.24)
+NOT PASSED
+
+2022-26 was seen when the rule was picked (best of 8).
+======== END ========
