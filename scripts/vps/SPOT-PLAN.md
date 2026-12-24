@@ -1,0 +1,6 @@
+SHORT AFTER A SPOT LISTING, TEST FOR THE OWNER'S VPS (Dec 24), written before it was run and before any listing after Oct 28, 2026 was looked at.
+A coin that already trades as a Binance future (at least 3 days) gets its first Binance spot trade. Short the future 15 minutes after that moment, stop 3 hourly ATR, thirds at 1/2/3R (stop to entry, then TP1), out after 24 h, 0.20% costs, real funding. Only crypto, removed coins included, 2021 until yesterday. Nothing is adjusted.
+Listings until Oct 28, 2026 were used to find this rule, so that part only checks the counting. FRESH = listings after it.
+MARKS: 1. all trades: plus with t 2 or more; 2. plus with 0.6% costs; 3. plus without the 5 best; 4. plus when entered 30 minutes after the listing; 5. better than the same coins at random later times in 95% of redrawn listings; 6. FRESH: total not below zero, with at least 5 trades. Fewer than 5 = "too few to say", so no pass.
+Also shown: how many of the trades a $12 account could have taken (smallest position $5.50, at most 5% of the balance lost at the stop).
+A pass means a paper test, not real orders. Every trade is counted twice (R and plain dollars); 30 prices are compared with Binance's live server.
