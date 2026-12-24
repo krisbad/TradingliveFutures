@@ -1,0 +1,19 @@
+
+WILD COINS 1-40 (known data): 2023-24 | 2025-26 | 2022, real money R
+live alone           +43   +44   -14 =   +74R  3742tr t  0.6  0.7 -0.3 all  0.7 worst fall in a stretch  47R equal ups/downs  +74R better 0/18  live part +116 wild part +0
+wild alone            +5   +63   +16 =   +84R  2060tr t  0.2  2.5  0.7 all  1.9 worst fall in a stretch  20R equal ups/downs +202R better 13/18  live part +0 wild part +97
+both, half stake     +12   +55    -3 =   +64R  5965tr t  0.3  1.4 -0.1 all  0.9 worst fall in a stretch  32R equal ups/downs  +99R better 10/18  live part +37 wild part +42
+both, full stake     +25  +123   -14 =  +134R  5684tr t  0.3  1.7 -0.2 all  1.0 worst fall in a stretch  62R equal ups/downs +108R better 11/18  live part +86 wild part +77
+link of the weeks 0.48 (0.50 | 0.36 | 0.59); wild in the weeks live lost: -0.64R a week, live won: +1.47R; when live lost, wild won in 34% of weeks; worst 20 live weeks -230R, wild then -34R
+
+WILD COINS 41-80 (the careful estimate): 2023-24 | 2025-26 | 2022, real money R
+live alone           +43   +37   -16 =   +65R  3742tr t  0.6  0.6 -0.3 all  0.6 worst fall in a stretch  49R equal ups/downs  +65R better 0/18  live part +116 wild part +0
+wild alone           +16   +26   +18 =   +59R  2662tr t  0.4  0.9  0.7 all  1.1 worst fall in a stretch  22R equal ups/downs +117R better 8/18  live part +0 wild part +62
+both, half stake     +16   +19    -3 =   +32R  6550tr t  0.3  0.5 -0.1 all  0.4 worst fall in a stretch  34R equal ups/downs  +46R better 7/18  live part +23 wild part +31
+both, full stake     +62   +48    +2 =  +112R  6249tr t  0.6  0.6  0.0 all  0.8 worst fall in a stretch  58R equal ups/downs  +84R better 10/18  live part +103 wild part +45
+link of the weeks 0.59 (0.64 | 0.53 | 0.60); wild in the weeks live lost: -1.32R a week, live won: +1.84R; when live lost, wild won in 34% of weeks; worst 20 live weeks -225R, wild then -50R
+live 3815 115.79
+wild 2118 97.16
+half 6116 78.07
+full 5803 162.81
+live 3815 115.79 | wild 2118 97.16 | half 6116 78.07 | full 5803 162.81 | live, round 9 way 3815 139.17
