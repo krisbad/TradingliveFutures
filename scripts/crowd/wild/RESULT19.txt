@@ -1,0 +1,78 @@
+======== WILD COIN SHORT WITH $12 (send this) ========
+1901 trades 2022 to Nov 2026, +142R; one year each
+
+as it is now, 1%
+ 48 real start months middle $12, half gone 0%, ends lower 0%, 0 trades, 0% at risk
+ redrawn, full edge   middle $12, half gone 0%, ends lower 0%, 0 trades, 0% at risk
+ redrawn, half edge   middle $12, half gone 0%, ends lower 0%, 0 trades, 0% at risk
+ redrawn, no edge     middle $12, half gone 0%, ends lower 0%, 0 trades, 0% at risk
+A smallest, max 5% lost
+ 48 real start months middle $20, half gone 0%, ends lower 10%, 355 trades, 2.7% at risk
+ redrawn, full edge   middle $19, half gone 1%, ends lower 9%, 360 trades, 2.7% at risk
+ redrawn, half edge   middle $14, half gone 6%, ends lower 32%, 339 trades, 3.0% at risk
+ redrawn, no edge     middle $10, half gone 20%, ends lower 64%, 304 trades, 3.3% at risk
+A smallest, no 5% rule
+ 48 real start months middle $21, half gone 2%, ends lower 17%, 381 trades, 3.0% at risk
+ redrawn, full edge   middle $23, half gone 4%, ends lower 5%, 392 trades, 2.9% at risk
+ redrawn, half edge   middle $16, half gone 18%, ends lower 26%, 388 trades, 3.6% at risk
+ redrawn, no edge     middle $10, half gone 49%, ends lower 64%, 368 trades, 4.7% at risk
+B 2 USDT margin
+ 48 real start months middle $27, half gone 33%, ends lower 17%, 361 trades, 5.0% at risk
+ redrawn, full edge   middle $29, half gone 18%, ends lower 8%, 380 trades, 4.3% at risk
+ redrawn, half edge   middle $18, half gone 41%, ends lower 31%, 349 trades, 5.5% at risk
+ redrawn, no edge     middle $2, half gone 71%, ends lower 69%, 285 trades, 7.0% at risk
+C 2 USDT at the stop
+ 48 real start months middle $3, half gone 67%, ends lower 65%, 156 trades, 9.1% at risk
+ redrawn, full edge   middle $45, half gone 52%, ends lower 40%, 246 trades, 7.6% at risk
+ redrawn, half edge   middle $3, half gone 72%, ends lower 64%, 178 trades, 9.7% at risk
+ redrawn, no edge     middle $3, half gone 89%, ends lower 86%, 115 trades, 12.5% at risk
+
+ANSWER for: A smallest, max 5% lost
+yes  full edge: half gone in at most 20% of years
+yes  full edge: middle end over $12
+yes  half edge: half gone in at most 35%
+PASS
+
+The 15m bot, which uses the same balance, is not in these numbers.
+======== END ========
+
+=== with $30
+======== WILD COIN SHORT WITH $30 (send this) ========
+1901 trades 2022 to Nov 2026, +142R; one year each
+
+as it is now, 1%
+ 48 real start months middle $32, half gone 0%, ends lower 27%, 155 trades, 1.0% at risk
+ redrawn, full edge   middle $36, half gone 0%, ends lower 9%, 170 trades, 1.0% at risk
+ redrawn, half edge   middle $34, half gone 0%, ends lower 18%, 156 trades, 1.0% at risk
+ redrawn, no edge     middle $32, half gone 0%, ends lower 31%, 142 trades, 1.0% at risk
+A smallest, max 5% lost
+ 48 real start months middle $41, half gone 0%, ends lower 17%, 381 trades, 1.4% at risk
+ redrawn, full edge   middle $42, half gone 0%, ends lower 5%, 393 trades, 1.4% at risk
+ redrawn, half edge   middle $35, half gone 1%, ends lower 26%, 393 trades, 1.5% at risk
+ redrawn, no edge     middle $28, half gone 6%, ends lower 64%, 392 trades, 1.6% at risk
+A smallest, no 5% rule
+ 48 real start months middle $41, half gone 0%, ends lower 17%, 381 trades, 1.4% at risk
+ redrawn, full edge   middle $42, half gone 0%, ends lower 5%, 393 trades, 1.4% at risk
+ redrawn, half edge   middle $35, half gone 1%, ends lower 25%, 393 trades, 1.5% at risk
+ redrawn, no edge     middle $28, half gone 6%, ends lower 64%, 393 trades, 1.6% at risk
+B 2 USDT margin
+ 48 real start months middle $45, half gone 0%, ends lower 17%, 381 trades, 2.1% at risk
+ redrawn, full edge   middle $48, half gone 1%, ends lower 6%, 393 trades, 2.0% at risk
+ redrawn, half edge   middle $37, half gone 6%, ends lower 26%, 393 trades, 2.4% at risk
+ redrawn, no edge     middle $26, half gone 27%, ends lower 66%, 390 trades, 2.9% at risk
+C 2 USDT at the stop
+ 48 real start months middle $82, half gone 27%, ends lower 19%, 364 trades, 5.1% at risk
+ redrawn, full edge   middle $87, half gone 18%, ends lower 7%, 380 trades, 4.3% at risk
+ redrawn, half edge   middle $57, half gone 36%, ends lower 26%, 350 trades, 5.5% at risk
+ redrawn, no edge     middle $17, half gone 66%, ends lower 62%, 297 trades, 7.2% at risk
+
+ANSWER for: A smallest, max 5% lost
+yes  full edge: half gone in at most 20% of years
+yes  full edge: middle end over $30
+yes  half edge: half gone in at most 35%
+PASS
+
+The 15m bot, which uses the same balance, is not in these numbers.
+======== END ========
+
+second count (check19.py), 48 real start months, version A: middle $19.83, half gone 0, lower 5, 17,045 trades: the same as the first
