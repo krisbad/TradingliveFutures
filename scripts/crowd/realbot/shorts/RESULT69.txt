@@ -1,0 +1,47 @@
+retest setups 2022-24 | 2025-26 | 2020-22: 33049 21094 10912  average +0.108 +0.053 +0.081
+
+same setups, change against live: 2022-24 | 2025-26 | 2020-22 | all
+1 hour                         -0.148, t -3.4 | -0.108, t -2.0 | -0.093, t -1.6 | -0.126, t -4.2   | own result -0.040 -0.055 -0.012, won 40%
+2 hours                        -0.148, t -3.6 | -0.101, t -2.0 | -0.066, t -1.2 | -0.119, t -4.3   | own result -0.040 -0.049 +0.015, won 42%
+4 hours                        -0.125, t -3.4 | -0.077, t -1.8 | -0.038, t -0.9 | -0.095, t -3.9   | own result -0.017 -0.025 +0.043, won 46%
+live own result +0.108 +0.053 +0.081 won 58%
+
+ACCOUNT 2022-24 | 2025-26 | 2020-22 (average of 11 runs)
+live now                 +23R fall  67 |  +10R fall  46 |  +29R fall  49
+1 hour                  -100R fall 166 | -123R fall 142 |  -54R fall  88 | marks [False, False, False, False] FAILED
+2 hours                  -79R fall 140 | -111R fall 135 |  -39R fall  91 | marks [False, False, False, False] FAILED
+4 hours                  -37R fall 124 |  -19R fall  79 |  -55R fall  90 | marks [False, False, False, False] FAILED
+
+LIVE NOW, TAKEN BY THE ACCOUNT, retest shorts, 1 = the money at risk
+last 100 : 100 trades 2026-10-16 to 2026-11-30: 60 won (average +0.97), 40 lost (average -1.27), 0 about even, total +7.6, longest losing run 6
+last 300 : 300 trades 2026-05-24 to 2026-11-30: 171 won (average +0.98), 129 lost (average -1.20), 0 about even, total +13.4, longest losing run 9
+last 600 : 600 trades 2025-11-21 to 2026-11-30: 325 won (average +0.97), 275 lost (average -1.21), 0 about even, total -18.8, longest losing run 9
+blocks of 300, oldest first: +6 +17 -32 +13
+all shorts, last 300: 300 trades 2026-07-24 to 2026-11-30: 160 won (average +1.00), 140 lost (average -1.19), 0 about even, total -7.0, longest losing run 10
+
+1 HOUR, TAKEN BY THE ACCOUNT, retest shorts, 1 = the money at risk
+last 100 : 100 trades 2026-11-13 to 2026-11-30: 35 won (average +0.33), 59 lost (average -0.30), 6 about even, total -6.0, longest losing run 9
+last 300 : 300 trades 2026-10-06 to 2026-11-30: 107 won (average +0.29), 178 lost (average -0.26), 15 about even, total -14.8, longest losing run 11
+last 600 : 600 trades 2026-07-06 to 2026-11-30: 194 won (average +0.28), 372 lost (average -0.26), 34 about even, total -41.3, longest losing run 13
+blocks of 300, oldest first: -3 -11 -4 -11 -18 -12 -24 -27 -15
+all shorts, last 300: 300 trades 2026-10-22 to 2026-11-30: 123 won (average +0.62), 166 lost (average -0.46), 11 about even, total -0.1, longest losing run 11
+
+2 HOURS, TAKEN BY THE ACCOUNT, retest shorts, 1 = the money at risk
+last 100 : 100 trades 2026-11-11 to 2026-11-29: 37 won (average +0.37), 59 lost (average -0.39), 4 about even, total -9.5, longest losing run 9
+last 300 : 300 trades 2026-09-22 to 2026-11-29: 123 won (average +0.31), 165 lost (average -0.37), 12 about even, total -22.3, longest losing run 9
+last 600 : 600 trades 2026-05-28 to 2026-11-29: 234 won (average +0.32), 343 lost (average -0.38), 23 about even, total -54.6, longest losing run 10
+blocks of 300, oldest first: -14 -7 -3 -26 +0 -32 -22
+all shorts, last 300: 300 trades 2026-10-16 to 2026-11-30: 145 won (average +0.62), 144 lost (average -0.56), 11 about even, total +9.7, longest losing run 10
+
+4 HOURS, TAKEN BY THE ACCOUNT, retest shorts, 1 = the money at risk
+last 100 : 100 trades 2026-11-10 to 2026-11-30: 38 won (average +0.48), 56 lost (average -0.52), 6 about even, total -10.7, longest losing run 8
+last 300 : 300 trades 2026-08-18 to 2026-11-30: 125 won (average +0.46), 164 lost (average -0.46), 11 about even, total -18.4, longest losing run 9
+last 600 : 600 trades 2026-04-29 to 2026-11-30: 235 won (average +0.49), 343 lost (average -0.46), 22 about even, total -43.1, longest losing run 10
+blocks of 300, oldest first: -3 -0 -34 +6 -25 -18
+all shorts, last 300: 300 trades 2026-10-10 to 2026-11-30: 156 won (average +0.69), 135 lost (average -0.64), 9 about even, total +21.4, longest losing run 9
+
+RETESTS ONLY in the account (no SMA shorts), 2022-24 | 2025-26 = the last 7 stretches, 560 days | 2020-22
+LIVE NOW   +67R |   -6R |   +5R (560 days, every trade taken: -10R, 1125 trades, 619 won, 506 lost, fall 36R)
+1 hour    -306R | -226R |  -74R (560 days, every trade taken: -242R, 4222 trades, 1604 won, 2618 lost, fall 242R)
+2 hours   -255R | -159R |  -56R (560 days, every trade taken: -168R, 3433 trades, 1432 won, 2001 lost, fall 168R)
+4 hours   -134R |  -92R |  -26R (560 days, every trade taken: -99R, 2821 trades, 1257 won, 1564 lost, fall 108R)

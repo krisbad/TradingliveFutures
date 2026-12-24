@@ -63,3 +63,9 @@ def plain(l,n):
 for v in['LIVE NOW']+EN:
   A=[x for i,o in enumerate(O) if G[i]==1 for x in sim(o[v])];Rr=[x for x in A if x[2]]
   print('\n'+v.upper()+', TAKEN BY THE ACCOUNT, retest shorts, 1 = the money at risk');[print('last',n,':',plain(Rr,n)) for n in(100,300,600)];q=sorted(Rr,key=lambda x:x[3]);print('blocks of 300, oldest first:',' '.join('%+.0f'%sum(x[1] for x in q[max(0,len(q)-300*(k+1)):len(q)-300*k]) for k in range(len(q)//300,-1,-1)));print('all shorts, last 300:',plain(A,300))
+print('\nRETESTS ONLY in the account (no SMA shorts), 2022-24 | 2025-26 = the last 7 stretches, 560 days | 2020-22')
+for v in['LIVE NOW']+EN:
+    X=[[x for i,o in enumerate(O) if G[i]==k for x in sim([q for q in o[v] if q[7]])] for k in(0,1,2)];y=[]
+    for z in range(11):
+        rg=np.random.default_rng(100+z);T=[[q for q in o[v] if q[7]] for o in O];y.append([sum(x[1] for i in range(len(O)) if G[i]==k for x in sim(T[i],None,rg.random(len(T[i])) if z else None)) for k in(0,1,2)])
+    r=np.array([x[1] for x in X[1]]);print(v.ljust(9),' | '.join(f'{a:+4.0f}R' for a in np.mean(y,0)),f'(560 days, every trade taken: {r.sum():+.0f}R, {len(r)} trades, {(r>0).sum()} won, {(r<=0).sum()} lost, fall {fall(X[1]):.0f}R)')
