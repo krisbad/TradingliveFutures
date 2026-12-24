@@ -1,0 +1,5 @@
+SHORT A NEW RECORD LOW ON COINS 41-120 (Dec 24), written before anything was looked at there. Round 42 d on coins 1-40: +87R, 944 trades, weekly t just under the 2.6 it needed, every other mark passed. Rule not adjusted:
+every 4 hours, coins (at least 60 finished days old) whose last finished daily close (UTC) was lower than every daily close before it; most accounts long first; 3 open, one trade per coin in 24 h; stop 3 hourly ATR, thirds, 24 h, 0.14% costs, real funding. Groups 41-80 and 81-120 of the month, 2022 - Nov 2026, only crypto.
+PASS, all: 1. account plus in both groups; 2. both accounts together weekly t 2 or more; 3. both together plus with double costs; 4. in both groups together, every setup beats the other coins of the same moments (same group, 60 days old) by t 2 or more in weekly sums; 5. plus in 2022-24 and in 2025-26, both groups together.
+Shown only: link with Wild Coin Short of coins 1-40, and the four groups of looks (0-4 h, 4-24 h after the close).
+Same dates as the discovery, other coins. A pass = next a VPS test and a paper test with the owner's yes, not real orders. Fail = dropped.

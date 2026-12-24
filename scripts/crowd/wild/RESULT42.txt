@@ -1,0 +1,8 @@
+402265 coin moments; Mondays 256 ; weekend gain over 5% in 0.15; new record low 0.019, near 0.050, new high 0.007
+Wild here +160R t 3.2
+a short weekend gainers     2022-24   -27R t -1.3 | 2025-26   +14R t  0.9 |   533 tr -0.025 t -0.5 fall  37 | double   -25R | beats  47% | link +0.21 |   -3   -4  -20  +12   +2 | FAILED, second count equal
+b BUY weekend losers        2022-24   -14R t -0.7 | 2025-26   -23R t -1.4 |   493 tr -0.075 t -1.4 fall  45 | double   -48R | beats  67% | link -0.16 |   -1   -9   -5  -13   -9 | FAILED, second count equal
+c BUY weekend gainers       2022-24    +0R t  0.0 | 2025-26   -25R t -1.7 |   533 tr -0.047 t -1.0 fall  32 | double   -37R | beats  28% | link -0.18 |   -8   -3  +11  -19   -6 | FAILED, second count equal
+d short new record low      2022-24   +39R t  1.5 | 2025-26   +48R t  2.3 |   944 tr +0.092 t  2.6 fall  19 | double   +61R | beats 100% | link +0.27 |  +25   -1  +15  +28  +20 | FAILED, second count equal
+e short near record low     2022-24    +8R t  0.2 | 2025-26   +49R t  1.3 |  2172 tr +0.026 t  0.9 fall  45 | double   -22R | beats 100% | link +0.30 |   -8  -12  +27  +40   +9 | FAILED, second count equal
+f BUY new record high       2022-24   -16R t -1.1 | 2025-26   +24R t  1.4 |   486 tr +0.016 t  0.4 fall  22 | double    -3R | beats 100% | link -0.00 |   -7   +9  -18   +8  +16 | FAILED, second count equal
