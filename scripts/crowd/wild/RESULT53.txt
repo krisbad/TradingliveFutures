@@ -1,0 +1,4 @@
+2021: 168 shorts +8.4R, +0.050 each, t 0.9, won 61%; double costs +5.9; random times -0.065, better in 95%; quarters Q1 -3.0 Q2 +2.2 Q3 +2.6 Q4 +6.6
+MARKS true true true PASS
+bought instead: -12.1R, -0.072 each
+counted twice 2856 of 2856 equal
