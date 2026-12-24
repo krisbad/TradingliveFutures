@@ -15,7 +15,8 @@ for d in(M2,M):
             if e[1]==1 and e[3] not in no and e[0] in('6 very big candle 4h','0 random 4h'):EV[e[0],e[2],e[3]]=e
 ev=[e for e in EV.values() if e[0][0]=='6'];ys=lambda e:1970+int(np.datetime64(int(e[2]),'ms').astype('datetime64[Y]').astype(int));print('all big candles by year',{v:sum(ys(e)==v for e in ev) for v in range(2021,2027)})
 raw=[e for e in ev if e[4] is not None and e[4]<=.25];print('old ranks, stocks out:',len(raw),'trades %+.1fR'%sum(e[7][1][0] for e in raw))
-BIG=sorted((int(e[2]),e[7][1][1]*.25,e[3],e[7][1][0]) for e in ev if (lambda r:r is not None and r<=.25)(rank(e[2],e[3])) and e[2]>=1640995200000)
+BIG=[(x[0],)+x[3:] for x in sorted((int(e[2]),rank(e[2],e[3]),int(e[2]),e[7][1][1]*.25,e[3],e[7][1][0]) for e in ev if (lambda r:r is not None and r<=.25)(rank(e[2],e[3])) and e[2]>=1640995200000)] # fewest longs first, as live
+BIG.sort(key=lambda c:c[0])
 print('ranks worked out again:',len(BIG),'trades %+.1fR, no limit on open trades'%sum(e[3] for e in BIG))
 WILD=clean11.cands2(0,40,1);json.dump({'wild':WILD,'big':BIG},open(F+'pair16.json','w'))
 def acct(sw,sb):

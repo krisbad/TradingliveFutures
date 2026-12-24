@@ -1,0 +1,8 @@
+// real candles, funding and stop distance for every Big Candle setup of round 16; the stop comes from the LIVE signal code. node gen17.js <folder> <tag>
+const fs=require('fs'),R='/home/user/TradingliveFutures/lib/',B=require(R+'bigcandle.js'),[,,dir,tag]=process.argv,L=require(dir+'/lib15.js'),Q=9e5,DAY=864e5,J=JSON.parse(fs.readFileSync('flt/pair16.json')).big;
+const agg=(r,k,to)=>{const f=(k-(r.t0/Q)%k)%k,b=[];for(let i=Math.max(f,to-300*k);i<to;i++){if((r.t0/Q+i)%k)continue;if(i+k>to)break;let h=-1/0,l=1/0;for(let j=i;j<i+k;j++){h=Math.max(h,r.h[j]);l=Math.min(l,r.l[j]);}b.push([r.t0+i*Q,r.o[i],h,l,r.c[i+k-1]]);}return b;};
+const by={};J.forEach((e,n)=>{(by[e[2]]??=[]).push([...e,n]);});const out={};let n=0,no=0,miss=0,md=[];
+for(const s in by){const rs=L.series(s,L.all);let fu=[];for(const f of[dir+'/fut/','fut/',dir+'/../fut/'])if(!fu.length)try{fu=JSON.parse(fs.readFileSync(f+s+'.fund'));}catch(e){}
+ for(const[t,h,,r,k]of by[s]){const x=rs.find(x=>t>x.t0&&t<x.t0+x.n*Q);if(!x){miss++;continue;}const i=(t-x.t0)/Q,sg=B.signal(agg(x,16,i),agg(x,4,i),t);n++;if(!sg){no++;continue;}const en=x.o[i],c1=x.c[i-1],b=[];for(let j=i;j<i+96&&j<x.n;j++)b.push([j-i,x.o[j],x.h[j],x.l[j],x.c[j]]);
+  (out[t]??=[]).push({s,k,R:Math.max(3*sg.atr/c1,.006),en,b,r,fl:fu.filter(z=>z[0]>=t+6e4&&z[0]<=t+DAY).map(z=>[z[0]-t,z[1]])});}}
+const m={};for(const t in out)(m[new Date(+t).toISOString().slice(0,7)]??=[]).push([+t,out[t]]);for(const k in m)fs.writeFileSync(`bt-out/big/m-${k}-${tag}.json`,JSON.stringify({steps:m[k].sort((a,b)=>a[0]-b[0])}));console.log(tag,'setups',n,'live code sees no signal',no,'not in this folder',miss);

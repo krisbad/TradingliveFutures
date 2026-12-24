@@ -1,0 +1,60 @@
+as tested (988 tr)
+  big alone     +76R fall 20 t 2.0 | +5 +35 +15 +18 +2
+  wild alone   +142R fall 19 t 3.6 | +52 +16 +7 +38 +29
+  wild+big/2   +180R fall 13 t 4.5 | +55 +33 +14 +47 +30
+15 min late (989 tr)
+  big alone     +51R fall 20 t 1.3 | -3 +38 +3 +6 +8
+  wild alone   +149R fall 16 t 3.8 | +54 +11 +7 +39 +38
+  wild+big/2   +175R fall 14 t 4.3 | +53 +30 +9 +42 +41
+30 min late (991 tr)
+  big alone     +46R fall 24 t 1.3 | +1 +25 +0 +2 +19
+  wild alone   +156R fall 14 t 4.1 | +57 +13 +11 +37 +38
+  wild+big/2   +179R fall 12 t 4.6 | +58 +25 +11 +38 +47
+entry 0.1% worse (989 tr)
+  big alone     +53R fall 22 t 1.4 | -0 +27 +12 +12 +2
+  wild alone   +117R fall 21 t 2.9 | +45 +11 +2 +34 +26
+  wild+big/2   +144R fall 14 t 3.6 | +44 +25 +8 +40 +27
+stops 0.3% worse (988 tr)
+  big alone     +50R fall 23 t 1.3 | +0 +27 +9 +14 -1
+  wild alone   +117R fall 24 t 2.9 | +46 +11 -0 +34 +26
+  wild+big/2   +142R fall 15 t 3.5 | +46 +25 +4 +41 +26
+stops 1% worse (988 tr)
+  big alone     -10R fall 36 t -0.3 | -11 +9 -4 +4 -8
+  wild alone    +59R fall 45 t 1.4 | +32 -0 -17 +24 +20
+  wild+big/2    +54R fall 37 t 1.3 | +26 +4 -19 +26 +16
+targets by 0.1% (988 tr)
+  big alone     +66R fall 21 t 1.8 | +5 +32 +13 +13 +2
+  wild alone   +142R fall 19 t 3.6 | +52 +16 +6 +38 +29
+  wild+big/2   +175R fall 13 t 4.3 | +54 +32 +13 +45 +30
+double costs (988 tr)
+  big alone     +48R fall 22 t 1.3 | -1 +27 +9 +14 -1
+  wild alone   +105R fall 27 t 2.6 | +42 +8 -3 +32 +25
+  wild+big/2   +129R fall 16 t 3.2 | +42 +22 +2 +39 +25
+ALL BAD (989 tr)
+  big alone      -3R fall 27 t -0.1 | -14 +23 -11 -2 +2
+  wild alone    +95R fall 30 t 2.4 | +42 +1 -8 +29 +31
+  wild+big/2    +94R fall 24 t 2.3 | +35 +13 -13 +28 +32
+all at TP2 (994 tr)
+  big alone     +71R fall 27 t 1.6 | -1 +39 +19 +11 +3
+  wild alone   +152R fall 19 t 3.7 | +61 +22 +4 +31 +34
+  wild+big/2   +188R fall 14 t 4.5 | +60 +42 +14 +36 +36
+all at TP2, ALL BAD (993 tr)
+  big alone      +5R fall 33 t 0.1 | -22 +30 -3 +1 -1
+  wild alone   +117R fall 27 t 2.8 | +53 +6 -6 +29 +36
+  wild+big/2   +120R fall 19 t 2.8 | +42 +21 -8 +29 +35
+PASS A: NO | PASS B: YES
+stop middle 5.8%, 10% over 10.1%; balance so that 9 of 10 trades reach $5 at 0.5%: $101, for thirds of $5 each $303
+held 15.3 h
+second count against round 16: 1084 of 1084 within 0.005R, largest difference 0.002 []
+
+D. live code over the same candles (BOT=big REPLAY=...): 988 trades 2022 - Nov 2026, 988 equal. Wild Coin Short after the change to the shared code:
+REPLAY 2023,6: backtest 144 trades, live code 144, equal 144; R before costs -0.04 against -0.04 [] []
+REPLAY 2023,0: backtest 164 trades, live code 164, equal 164; R before costs 22.71 against 22.71 [] []
+REPLAY 2022,6: backtest 224 trades, live code 224, equal 224; R before costs 27.53 against 27.53 [] []
+REPLAY 2022,0: backtest 234 trades, live code 234, equal 234; R before costs 38.16 against 38.15 [] []
+REPLAY 2024,0: backtest 195 trades, live code 195, equal 195; R before costs 10.41 against 10.40 [] []
+REPLAY 2025,6: backtest 108 trades, live code 108, equal 108; R before costs 24.92 against 24.92 [] []
+REPLAY 2025,0: backtest 249 trades, live code 249, equal 249; R before costs 20.06 against 20.06 [] []
+REPLAY 2024,6: backtest 285 trades, live code 285, equal 285; R before costs 4.18 against 4.17 [] []
+REPLAY 2026,0: backtest 167 trades, live code 167, equal 167; R before costs 3.82 against 3.82 [] []
+REPLAY 2026,6: backtest 135 trades, live code 135, equal 135; R before costs 29.96 against 29.96 [] []
