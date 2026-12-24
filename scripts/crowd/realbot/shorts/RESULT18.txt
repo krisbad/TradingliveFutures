@@ -29,3 +29,31 @@ RETEST accounts long  0.0-0.2: +0.089 | -0.009 (2231)  0.2-0.4: +0.066 | +0.120 
 RETEST wild           0.0-0.2: +0.096 | +0.024 (3732)  0.2-0.4: +0.102 | +0.084 (3066)  0.4-0.6: +0.114 | -0.014 (2926)  0.6-0.8: +0.068 | +0.065 (2911)  0.8-1.0: +0.130 | +0.115 (2235)
 SMA    accounts long  0.0-0.2: +0.059 | +0.053 (902)  0.2-0.4: +0.047 | +0.019 (1126)  0.4-0.6: +0.037 | -0.048 (1392)  0.6-0.8: +0.093 | -0.088 (1791)  0.8-1.0: +0.059 | -0.091 (2351)
 SMA    wild           0.0-0.2: +0.014 | -0.035 (1938)  0.2-0.4: +0.059 | -0.099 (1611)  0.4-0.6: +0.021 | -0.122 (1523)  0.6-0.8: +0.083 | -0.013 (1338)  0.8-1.0: +0.157 | +0.097 (1149)
+
+=== HINDSIGHT versions
+only retests             2022-24  +72  2025-26   +0 =  +72R  2936 tr | t  0.9  0.0 all  0.7 | fall  50 | better 10/18
+only retests, top half   2022-24 +106  2025-26  -24 =  +82R  2071 tr | t  1.7 -0.7 all  1.2 | fall  29 | better 10/18
+only retests, top 1/3    2022-24 +112  2025-26  +22 = +134R  1713 tr | t  2.2  0.7 all  2.2 | fall  22 | better 14/18
+only retests, top 1/4    2022-24 +122  2025-26  +20 = +143R  1430 tr | t  2.7  0.8 all  2.7 | fall  17 | better 11/18
+only retests, top 1/5    2022-24 +127  2025-26  +15 = +142R  1220 tr | t  3.0  0.7 all  3.0 | fall  16 | better 11/18
+random retests, same number: middle +86R, top 1/4 beats 94%
+live second count 3690 75.66 | first 3690 75.66
+all top 1/4 second count 2042 126.77 | first 2042 126.77
+only retests top 1/4 second count 1505 150.70 | first 1505 150.70
+
+=== 18b, fresh dates
+setups over $30M 5540 without a place 189
+version | by stretch, old to new = R | trades | weekly t | worst fall | better
+LIVE NOW                 +0   +3  +36  -25  +19   -1 =  +33R  1154 t  0.5 fall  53 0/6
+top quarter              +0   -5   +8  -13  +16  +11 =  +17R   464 t  0.6 fall  29 2/6
+top half (shown only)    +0   +8  +10  -32  +12   +8 =   +5R   684 t  0.1 fall  64 2/6
+keeps 16%, random skips middle +24R, beats 40%
+MARKS [False, True, False, False, True] FAILED
+EVERY SETUP by place (average real R, number):
+RETEST 0.00+: +0.089 (1156)  0.25+: +0.065 (897)  0.50+: +0.059 (801)  0.75+: +0.179 (533)
+SMA    0.00+: -0.004 (620)  0.25+: +0.021 (532)  0.50+: -0.018 (470)  0.75+: -0.001 (342)
+2020-22 only retests               -7   +5  +20  -14  +15   -6 =  +13R   860 tr | t  0.3 | fall  43 | better 2/6
+2020-22 only retests, top half     +0   +5  +18   -8  +10  +11 =  +34R   494 tr | t  1.0 | fall  31 | better 3/6
+2020-22 only retests, top 1/3      +0   +0  +11  -10  +19  +12 =  +33R   392 tr | t  1.1 | fall  24 | better 2/6
+2020-22 only retests, top 1/4      +0   +0   +9   -3  +15  +16 =  +38R   305 tr | t  1.6 | fall  13 | better 2/6
+2020-22 only retests, top 1/5      +0   +2   +2   +3   +5  +25 =  +37R   246 tr | t  1.7 | fall  15 | better 2/6

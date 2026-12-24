@@ -1,0 +1,29 @@
+======== ONLY THE WILDEST RETEST SHORTS (send this) ========
+7 periods of 80 days, 7177 short setups, 5046 retests, 17% of them in the wildest quarter
+account counted twice: equal; setups without a place: 0
+periods start: 25-03-13 | 25-06-13 | 25-09-12 | 25-12-11 | 26-03-13 | 26-06-13 | 26-09-12
+
+version             real R fall trades   t better  by period
+LIVE NOW               -18   53   1295 -0.3        +1 -9 +14 -5 -2 -11 -6
+only retests           -28   50   1090 -0.5   3/7  -4 -23 +14 -3 -7 -8 +2
+retests, top half      -20   46    765 -0.5   4/7  -14 -3 +6 -4 -13 -6 +14
+retests, top third     -16   38    623 -0.5   3/7  +0 -10 -2 +12 -25 -2 +10
+WILDEST RETESTS         +4   34    512  0.1   4/7  -1 -6 +9 +17 -25 -4 +14
+
+random retests, as many: middle +6R, the rule beats 48.5%
+the rule: won 54%, held 24 h, over 24 h 35%, 6.4 trades a week, without its 5 best coins -24R
+
+ANSWER
+yes  more R than live
+NO   worst fall at most half of live's
+NO   better in 5 of 7 periods
+yes  plus after costs
+NO   beats 90% of random retests
+NOT PASSED
+
+$100, 12 months of redrawn weeks: middle, chance to lose half
+live now: 1% risk $82, 21% | 2.5% risk $39, 78%
+wildest retests: 1% risk $102, 0% | 2.5% risk $96, 23%
+
+The rule was found on dates that overlap with these, so a pass is no proof.
+======== END ========
