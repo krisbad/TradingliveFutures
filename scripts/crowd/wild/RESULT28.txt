@@ -1,0 +1,27 @@
+over +0.1%: 1103 payments of 696285
+under -0.1%: 11836 payments of 696285
+under -0.3%: 3164 payments of 696285
+
+version               2022-24                      | by year 2022..26 (last two only shown)
+under -0.3% buy   8 h   +18R  331 tr t  1.3 fall  11 |   +4  +11   +3  -17   +2
+under -0.3% buy   1 h    +6R  331 tr t  1.3 fall   2 |   +4   +0   +2   -9  -18
+over +0.1%  short 8 h   +12R  134 tr t  1.3 fall   6 |   -1   +1  +11   +2   +0
+over +0.1%  short 4 h    +9R  150 tr t  1.2 fall   4 |   -1   +1   +8   -5   -8
+under -0.3% buy   4 h    +6R  331 tr t  0.7 fall  11 |   +7   -3   +2  -17  -10
+over +0.1%  buy   1 h    +2R  150 tr t  0.3 fall   5 |   +0   +1   +0   +1   -7
+under -0.1% buy   8 h   -29R 1376 tr t -1.2 fall  42 |   -8   +0  -22  -47  -31
+over +0.1%  short 1 h    -9R  150 tr t -1.3 fall   9 |   -1   -1   -8   -1   -3
+over +0.1%  buy   4 h   -12R  150 tr t -1.3 fall  17 |   +1   -1  -12   +7   +2
+over +0.1%  buy   8 h   -17R  135 tr t -1.4 fall  22 |   +1   -1  -18   -0   -7
+under -0.3% short 8 h   -18R  331 tr t -1.5 fall  23 |   -5  -14   +0   -2   -3
+under -0.1% short 4 h   -29R 1377 tr t -1.5 fall  40 |  -14  -12   -3   -4   +1
+under -0.1% short 8 h   -38R 1376 tr t -1.7 fall  59 |  -28  -21  +11   +8  -13
+under -0.1% buy   4 h   -37R 1377 tr t -2.0 fall  52 |  -20   -9   -9  -39  -42
+under -0.3% short 4 h   -20R  331 tr t -2.3 fall  22 |  -11   -5   -3   +3   +3
+under -0.1% buy   1 h   -28R 1377 tr t -2.8 fall  30 |  -16   +0  -12  -38  -48
+under -0.3% short 1 h   -17R  331 tr t -3.7 fall  18 |   -7   -5   -5   +2   +9
+under -0.1% short 1 h   -37R 1377 tr t -3.7 fall  38 |  -12  -23   -2   -2   +4
+
+PICK under -0.3% buy   8 h: 2025-26 -15R 742 tr t -0.8 fall 26; double costs -27R; random coins middle -5R, beats 24%; link with Wild -0.11
+MARKS [False, False, False, True] FAILED
+second count: equal, all 18
