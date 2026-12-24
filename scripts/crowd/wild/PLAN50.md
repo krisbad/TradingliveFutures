@@ -1,0 +1,4 @@
+WILD COIN SHORT WITH A BUY OF THE COIN NOBODY IS LONG ON (Dec 24), written before any result. Bitcoin as protection failed (round 31). The daily method AGAINST THE CROWD buys the coins with the fewest accounts long, so that may be the better other half.
+Next to every Wild trade (VPS test trades unchanged) one coin of the 40 biggest of the month is bought: the one with the fewest accounts long 30 minutes before, not one that is already bought or shorted. Reduced and closed together with the short. 0.14% costs and its own funding. Same R (the short's stop distance).
+4 versions: 0.5 or 1 times the size of the short; from all 40, or only from the calmer half (hourly movement of the last 24 h).
+Pick on 2022-24: highest weekly t. PASS on 2025 - Nov 2026, all: weekly t higher than without; at least 80% of the R without; fall not deeper; and on 2022-24 the pick beats "without". Also 95% better than buying a random coin of the 40 instead (200 draws). Fail = dropped.

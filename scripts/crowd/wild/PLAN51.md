@@ -1,0 +1,4 @@
+WHAT THE BIG BITCOIN MARKETS EXPECT (Dec 24), written before the data was downloaded. Never used before: Bitcoin's quarterly future and Binance's index of expected movement from options (BVOL, from June 2023).
+ B = price of the quarterly future against the perpetual, per year (the nearest one with 14 days or more to go). V = BVOL. Level (average of the last 24 h) and change over 24 h of both, each against its own last 30 days: top tenth or lowest tenth. One trade in 24 hours per version.
+Trade: the 40 biggest coins as one basket as in round 49, short or buy. 4 signals x 2 ends x 2 sides = 16 versions.
+Pick on 2022-24: highest weekly t, at least 60 trades, plus. PASS on 2025 - Nov 2026, all: plus with t 2; plus with double costs; plus without its 5 best; better than random moments in 95% of 2,000 draws. Fail = dropped.
