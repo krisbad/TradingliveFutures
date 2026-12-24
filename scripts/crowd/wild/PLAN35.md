@@ -3,3 +3,5 @@ All USDT perpetual coins, removed ones included, no stocks or gold, Jan 2021 - N
 6 versions: in 15 minutes, 4 hours or 24 hours after that moment, short or buy. Stop 3 hourly ATR (ATR of the 24 hours before the entry), thirds at 1/2/3R, out after 24 h, real funding, 0.20% costs (these coins are jumpy).
 Pick on 2021-24: highest t, at least 40 trades, plus. PASS on 2025 - Nov 2026, all: at least 25 trades; plus with t 1.7 or more; plus with double costs; better than the same coins at random times in the 3 weeks after, in 90% of 1,000 draws; still plus without its 3 best trades.
 Few events, so a pass is only a paper test. Fail = dropped.
+
+ADDED AFTER THE FIRST RESULT (so hindsight): only 7 listings before 2025, so nothing could be picked; formally FAILED. Seen: short after 15 minutes +0.289R x 63 in 2025-26, t 2.6. Checks fixed now, all on that one line, all years: entry 30, 45, 60, 90, 120 minutes after the listing; costs 0.4% and 0.6%; without its 5 best; half-years; same coins at random times 2 to 22 days later. It is worth a paper test only if: 0.6% costs plus, without 5 best plus, entry at 30 and 45 minutes both plus, better than random times in 95%.
