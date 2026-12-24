@@ -1,0 +1,32 @@
+retest setups 2022-24 | 2025-26: 33049 21094  average +0.108 +0.053
+clues again from the raw files: 1000 of 1000 equal; known [1.   1.   1.   1.   0.86 1.  ]
+
+version: kept share, R kept - dropped, t | 2022-24 | 2025-26
+open interest grew more        50% +0.114 (+0.011, t  0.6) | +0.080 (+0.058, t  2.5)
+open interest grew less        50% +0.103 (-0.011, t -0.6) | +0.025 (-0.053, t -2.3)
+more buying on the way back    50% +0.116 (+0.015, t  0.9) | +0.060 (+0.013, t  0.5)
+less buying on the way back    50% +0.101 (-0.015, t -0.9) | +0.047 (-0.013, t -0.5)
+more buying on the break       50% +0.093 (-0.031, t -1.3) | +0.049 (-0.006, t -0.2)
+less buying on the break       50% +0.124 (+0.031, t  1.3) | +0.055 (+0.006, t  0.2)
+crowd added longs              50% +0.129 (+0.041, t  1.8) | +0.074 (+0.030, t  0.8)
+crowd cut longs                50% +0.088 (-0.040, t -1.8) | +0.046 (-0.024, t -0.6)
+top traders added longs        61% +0.113 (+0.012, t  0.3) | +0.064 (+0.023, t  0.9)
+top traders cut longs          61% +0.116 (+0.019, t  0.5) | +0.044 (-0.018, t -0.7)
+large orders on the retest     50% +0.102 (-0.012, t -0.5) | +0.061 (+0.018, t  0.5)
+small orders on the retest     50% +0.114 (+0.012, t  0.5) | +0.043 (-0.018, t -0.5)
+
+ACCOUNT 2022-24 | 2025-26 (average of 11 runs)
+live now                 +23R fall  67 |  +10R fall  46
+no retests               +44R fall  63 |  -33R fall  66
+  open interest grew more   +6R fall 103 |  +13R fall  41
+  open interest grew less  +27R fall  61 |  -17R fall  62
+  more buying on the way back  -49R fall 115 |   -5R fall  51
+  less buying on the way back  +60R fall  58 |  -38R fall  74
+  more buying on the break  +18R fall  81 |  +34R fall  40
+  less buying on the break  -22R fall 107 |  -26R fall  54
+  crowd added longs       -9R fall  85 |  -21R fall  53
+  crowd cut longs        +28R fall  76 |  +15R fall  43
+  top traders added longs  -17R fall  87 |   -2R fall  47
+  top traders cut longs  +34R fall  61 |  -23R fall  52
+  large orders on the retest  +11R fall  76 |   +6R fall  51
+  small orders on the retest  +30R fall  60 |   +9R fall  49

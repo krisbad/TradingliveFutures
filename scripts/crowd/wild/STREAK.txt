@@ -1,0 +1,21 @@
+
+2022 to Nov 2026: 1901 trades, 1058 won (56%), 843 lost, +142R; win +0.71R, loss -0.72R; full stops (under -0.9R) 481
+ losing streaks: 425 average 2.0 longest 11 | length: times {1: 226, 2: 89, 3: 54, 4: 33, 5: 7, 6: 9, 7: 4, 8: 1, 9: 1, 11: 1}
+ a streak of at least n, per year: {2: 40.5, 3: 22.4, 4: 11.4, 5: 4.7, 6: 3.3, 8: 0.6, 10: 0.2}
+ R lost in the worst streaks: [-10.2, -7.6, -7.2, -6.1, -5.5]
+ in any 20 trades in a row: lost middle 9 worst 17
+ chance the next trade loses 44 %
+
+last 560 days: 425 trades, 256 won (60%), 169 lost, +55R; win +0.66R, loss -0.68R; full stops (under -0.9R) 93
+ losing streaks: 105 average 1.6 longest 6 | length: times {1: 68, 2: 18, 3: 13, 4: 5, 6: 1}
+ a streak of at least n, per year: {2: 24.2, 3: 12.4, 4: 3.9, 5: 0.7, 6: 0.7, 8: 0.0, 10: 0.0}
+ R lost in the worst streaks: [-4.0, -3.6, -3.6, -3.2, -3.1]
+ in any 20 trades in a row: lost middle 8 worst 14
+ chance the next trade loses 40 %
+
+last 300 trades: 300 trades, 177 won (59%), 123 lost, +29R; win +0.63R, loss -0.68R; full stops (under -0.9R) 68
+ losing streaks: 75 average 1.6 longest 6 | length: times {1: 50, 2: 10, 3: 9, 4: 5, 6: 1}
+ a streak of at least n, per year: {2: 27.7, 3: 16.6, 4: 6.6, 5: 1.1, 6: 1.1, 8: 0.0, 10: 0.0}
+ R lost in the worst streaks: [-4.0, -3.6, -3.6, -3.2, -2.6]
+ in any 20 trades in a row: lost middle 8 worst 14
+ chance the next trade loses 41 %
