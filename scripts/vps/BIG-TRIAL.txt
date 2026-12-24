@@ -1,0 +1,31 @@
+======== BIG CANDLE ========
+2021-12-02 to 2026-12-22, buys, coins removed from Binance included
+counted twice: 10255 of 10255 possible trades equal in plain dollars
+left out: 1 steps with too few coins, 9 coins without enough candles; 34 funding files missing (counted as 0)
+entry prices not checked, no answer from the live server
+
+version             real R fall trades   t  2022 23 24 25 26
+BIG CANDLE           +88   30   1159  2.2  +36 +37 +12 +10 -7
+double costs         +59   35   1159  1.5  +29 +29 +6 +5 -11
+bad fills            +27   28   1156  0.7  +14 +27 -6 -5 -3
+all at TP2           +88   32   1164  1.9  +32 +44 +13 +11 -12
+
+Wild Coin alone     +142   19   1901  3.6  +52 +16 +7 +38 +29
++ Big half stake    +188   11   3060  4.7  +70 +36 +13 +43 +25
+  with bad Big fills +156   13   3057  3.9  +59 +29 +4 +36 +28
+
+random buys, coins with few longs, same moments: middle -8R, the rule beats 100%
+without its 10 best coins +11R; won 52%, held 15 h, stop 6.5%
+Shown only: Dec 2021 -1.8R in 18 trades, Dec 2026 +2.3R in 15
+LAST 560 DAYS: Big -12R, fall 30, 303 trades; Wild +56R, fall 6; together +49R, fall 7
+
+ANSWER
+yes  plus, t 2 or more, 4 of 5 years plus
+yes  plus with double costs
+yes  beats 95% of random buys
+NO   steadier next to Wild: t 2.3 -> 3.8, 3.3 -> 3.1, fall 19 -> 11
+yes  still plus with bad fills
+NOT PASSED: no live version
+
+The rule was chosen on these years, so they look too good.
+======== END ========

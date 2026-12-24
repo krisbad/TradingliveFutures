@@ -150,6 +150,7 @@ This file is the shared memory for Claude sessions. Update it when something imp
 - Never print or decrypt CRON_SECRET, Redis tokens, TRADE_KEY_SECRET or Binance keys. The owner's email stays private.
 - Live auto-trading is authorized by the owner. Recommend Binance API keys with withdrawals OFF.
 - Don't create PRs unless asked.
+- **Every new live version or change of live rules comes with a VPS test the owner can run (`scripts/vps/`), BEFORE asking to push it to main** (owner, Dec 24: "Don't forget again").
 - **Never switch a removed filter back on without telling the owner first** that it was removed and why (owner's rule, Dec 22). Off by the owner's choice on 15m longs: BTC below SMA50 (`btcsma`). Also off: the 12-candle drop (`ldrop`), switched off again by the owner on Dec 22 at 16:56. Flat HTF and no-retest-longs are ON for 15m longs (owner, Dec 22).
 - Every new rule starts as a paper ("shadow") test. Trust it only past ~100 trades in the bucket you're judging (blocked, kept, with or without). Read the R figures as gross or net exactly as each note in the JSON says.
 - From this container, fapi.binance.com is geo-blocked. Use `data-api.binance.vision` (spot) with `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`.
@@ -387,3 +388,8 @@ Longs only (shorts are the same in every row: A +95.1R, B +26.4R). Owner's decis
   - As tested: Big alone +76R, t 2.0; Wild + Big half +180R, fall 13R, t 4.5. **All bad together (15 min late, entry 0.1% and stops 0.3% worse, targets passed by 0.1%): Big alone -3R; both +94R, fall 24R, t 2.3 against Wild alone +95R, 30R, 2.4.** So with bad fills it earns nothing but costs nothing much either.
   - One at a time, Big alone: 15 min late +51R, entry 0.1% worse +53R, stops 0.3% worse +50R, double costs +48R; stops 1% worse -10R. Real stop slip of Wild was 0.02%, not measured for Big Candle's stops. The edge is thin: about 0.08R a trade.
   - All at TP2 (small account) +71R: PASS. Balance for the $5 minimum at 0.5% risk: about $101 for 9 of 10 trades (stop middle 5.8%). So together with Wild: about $100 or more.
+- **BIG CANDLE TEST FOR THE VPS (Dec 24, owner: "Bring vps test"; `scripts/vps/bigtest.sh` + `bigtest.js`, plan `BIG-PLAN.md` in git first, trial `BIG-TRIAL.txt`; branch only): TRIAL HERE NOT PASSED (4 of 5 marks).** Uses the 40 biggest coins worked out EVERY DAY, as the live bot does; rounds 16 and 17 used a list per month, so this is the better test and replaces their numbers.
+  - 2022..26 +36 | +37 | +12 | +10 | -7 = +88R, 1,159 tr, t 2.2, fall 30R; double costs +59R; bad fills +27R; beats 100% of random buys. **Last 560 days -12R, fall 30R, 303 tr.** Without its 10 best coins +11R.
+  - Next to Wild (half stake): +142 -> +188R, fall 19 -> 11R, but the weekly t in 2025-26 fell from 3.3 to 3.1, so the gain is all from 2022-24: that mark failed. Last 560 days together +49R, fall 7R, against Wild alone +56R, 6R.
+  - Same trades as round 16 where both lists have the coin: 820 of 820 equal; the extra coins of the daily list lost 18R in 2025-26. 10,255 of 10,255 counted twice equal.
+  - So: keep `BIG_LIVE` unset, paper test runs on. Owner's own VPS run: waiting.
