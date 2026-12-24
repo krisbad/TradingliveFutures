@@ -1,0 +1,41 @@
+402265 rows, gap known [0.998, 0.997] coins a step 37.4
+Wild Coin Short, monthly list: 2022-24 +63R t 1.5 | 2025-26 +97R t 3.5
+2022-24 only:
+  short gap highest wildest    4 h    +52R  3675 tr t  0.7 fall  84
+  short gap highest wildest   24 h     +6R  3274 tr t  0.1 fall  71
+  short gap lowest  wildest    4 h     -8R  3585 tr t -0.1 fall  93
+  short gap highest all coins 24 h    -20R  3959 tr t -0.2 fall  80
+  short gap highest all coins  4 h    -29R  3978 tr t -0.3 fall  71
+  short gap lowest  wildest   24 h    -26R  3120 tr t -0.4 fall  95
+  short gap lowest  all coins 24 h    -85R  3897 tr t -0.9 fall 135
+  short gap lowest  all coins  4 h   -132R  3969 tr t -1.7 fall 161
+  buy   gap lowest  all coins  4 h   -146R  3997 tr t -1.7 fall 171
+  buy   gap lowest  wildest   24 h   -110R  3104 tr t -1.7 fall 142
+  buy   gap lowest  wildest    4 h   -125R  3577 tr t -1.7 fall 156
+  buy   gap highest wildest   24 h   -181R  3276 tr t -2.7 fall 190
+  buy   gap highest wildest    4 h   -215R  3703 tr t -2.9 fall 226
+  buy   gap lowest  all coins 24 h   -267R  4004 tr t -3.2 fall 290
+  buy   gap highest all coins  4 h   -294R  4008 tr t -3.5 fall 302
+  buy   gap highest all coins 24 h   -339R  4002 tr t -3.8 fall 343
+
+PICK short gap highest wildest    4 h: 2025-26 +22R, 2343 tr, t 0.5, fall 52; double costs -19R; random coins middle +3R, beats 75%; link with Wild 0.52 (2022-24 0.60)
+MARKS [False, False, False, False] FAILED
+
+by year, shown only (all versions, 2025-26 now seen):
+  short gap highest wildest    4 h   +97  -32  -13  +12  +10
+  short gap highest wildest   24 h   +44  -46   +7  -22  +18
+  short gap lowest  wildest    4 h   +26  -54  +19  +10   +7
+  short gap highest all coins 24 h   +42  -54   -8  -28   +7
+  short gap highest all coins  4 h   +16  -53   +8  -42  +27
+  short gap lowest  wildest   24 h   +51  -75   -2   +2   +1
+  short gap lowest  all coins 24 h   -27  -61   +3  +11  +13
+  short gap lowest  all coins  4 h    -5 -112  -15   -8  -18
+  buy   gap lowest  all coins  4 h  -122  +31  -55  -86  -51
+  buy   gap lowest  wildest   24 h   -87  +19  -42  -45  -42
+  buy   gap lowest  wildest    4 h   -80  +28  -73  -90  -38
+  buy   gap highest wildest   24 h  -114  -14  -53  -21  -17
+  buy   gap highest wildest    4 h  -127  -17  -71  -34  -10
+  buy   gap lowest  all coins 24 h  -117  -50  -99  -74  -94
+  buy   gap highest all coins  4 h  -148  -53  -93  -43 -118
+  buy   gap highest all coins 24 h  -178  -53 -107  -10  -74
+second count 6018 73.879 first 6018 73.879
