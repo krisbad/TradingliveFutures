@@ -1,0 +1,38 @@
+Counting, a minute or two...
+======== WILD COIN SHORT, 2 USDT AT 25x, $15 BALANCE (send this) ========
+1901 trades 2022 to Nov 2026, +142R; one year each
+
+TODAY: about $5, 5x
+ 48 real start months middle $22, half gone 0%, nearly all gone 0%, ends lower 25%, 366 trades, 2.5% at risk
+ edge as tested       middle $23, half gone 2%, nearly all gone 0%, ends lower 12%, 374 trades, 2.3% at risk
+ realistic edge       middle $16, half gone 10%, nearly all gone 0%, ends lower 43%, 357 trades, 2.7% at risk
+ no edge              middle $12, half gone 28%, nearly all gone 0%, ends lower 75%, 333 trades, 3.0% at risk
+2 USDT x 5 = $10
+ 48 real start months middle $31, half gone 25%, nearly all gone 0%, ends lower 17%, 381 trades, 4.3% at risk
+ edge as tested       middle $34, half gone 12%, nearly all gone 3%, ends lower 5%, 387 trades, 3.9% at risk
+ realistic edge       middle $22, half gone 35%, nearly all gone 16%, ends lower 30%, 365 trades, 5.1% at risk
+ no edge              middle $9, half gone 66%, nearly all gone 44%, ends lower 65%, 316 trades, 6.5% at risk
+2 USDT x 10 = $20
+ 48 real start months middle $47, half gone 46%, nearly all gone 38%, ends lower 38%, 292 trades, 7.0% at risk
+ edge as tested       middle $52, half gone 37%, nearly all gone 18%, ends lower 17%, 345 trades, 6.3% at risk
+ realistic edge       middle $21, half gone 62%, nearly all gone 44%, ends lower 45%, 280 trades, 8.4% at risk
+ no edge              middle $2, half gone 83%, nearly all gone 73%, ends lower 76%, 203 trades, 10.9% at risk
+2 USDT x 25 = $50
+ 48 real start months middle $2, half gone 69%, nearly all gone 58%, ends lower 58%, 167 trades, 11.6% at risk
+ edge as tested       middle $2, half gone 67%, nearly all gone 54%, ends lower 50%, 215 trades, 10.0% at risk
+ realistic edge       middle $1, half gone 82%, nearly all gone 76%, ends lower 74%, 146 trades, 13.8% at risk
+ no edge              middle $1, half gone 93%, nearly all gone 89%, ends lower 88%, 98 trades, 18.0% at risk
+about $5, but 25x set
+ 48 real start months middle $22, half gone 0%, nearly all gone 0%, ends lower 25%, 366 trades, 2.5% at risk
+ edge as tested       middle $23, half gone 2%, nearly all gone 0%, ends lower 12%, 374 trades, 2.3% at risk
+ realistic edge       middle $16, half gone 10%, nearly all gone 0%, ends lower 43%, 357 trades, 2.7% at risk
+ no edge              middle $12, half gone 28%, nearly all gone 0%, ends lower 75%, 333 trades, 3.0% at risk
+
+ANSWER for: 2 USDT x 25 = $50
+NO   edge as tested: half gone in at most 20% of years
+NO   edge as tested: middle end over $15
+NO   realistic edge: half gone in at most 35%
+NOT PASSED
+
+The 15m bot, which uses the same balance, is not in these numbers.
+======== END ========
