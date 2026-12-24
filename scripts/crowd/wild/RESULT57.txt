@@ -1,0 +1,8 @@
+8:30 with the move       2022-24  87 days -0.165 t -2.4 | 2025-26  57 +0.008 t  0.1 | ordinary days -0.070 | -7.1 -5.0 -2.4 -3.1 +3.6
+8:30 against the move    2022-24  87 days +0.104 t  1.4 | 2025-26  57 -0.078 t -1.0 | ordinary days -0.012 | +5.7 +2.3 +1.1 +0.4 -4.9
+14:00 with the move      2022-24  84 days +0.017 t  0.2 | 2025-26  52 -0.044 t -0.5 | ordinary days -0.042 | -5.4 +8.1 -1.3 +0.5 -2.7
+14:00 against the move   2022-24  84 days -0.093 t -1.2 | 2025-26  52 -0.036 t -0.4 | ordinary days -0.046 | +2.2 -10.8 +0.7 -2.0 +0.2
+
+PICK 8:30 against the move: double costs -0.113; without 5 best -9.2R; better than ordinary days in 12%; shorts -0.156 (31) buys +0.014 (26)
+MARKS false false false false false FAILED
+counted twice 201838 of 201838 equal
