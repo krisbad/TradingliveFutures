@@ -1,0 +1,5 @@
+HYPE COINS AND DIP BUYERS (Dec 24), written before any result. Coins 1-40 a month, only crypto, every 4 hours, traded as Wild Coin Short (stop 3 hourly ATR, thirds, 24 h, 3 open, one trade per coin in 24 h, 0.14% costs, real funding). New data: Binance spot turnover per day.
+Hype = futures turnover / spot turnover of the last 7 finished UTC days (1000PEPE = PEPE on spot; no spot market = endless).
+a. short the fifth with the most hype among coins that have a spot market, most hype first. b. short coins without a Binance spot market, most accounts long first. c. BUY the fifth with the least hype, least first.
+Dip buyers = the coin fell over the last 24 h and its accounts-long ratio rose. d. short the fifth with the largest rise of that ratio in 24 h, only if the price fell, largest rise first. e. BUY the mirror: price rose and the ratio fell most.
+PASS: plus in 2022-24 and in 2025 - Nov 2026; weekly t 2.6 or more (five tries); plus with double costs; beats 95% of random coins of the same moments; link with Wild under 0.6. A pass goes to coins 41-120 next. Fail = dropped.
