@@ -1,0 +1,7 @@
+402265 coin moments; known 0.99; D middle 0.27, top fifth over 0.46, lowest under 0.16; link of ranks with accounts long 0.19, with movement -0.61
+Wild here +160R t 3.2
+a short stuck positions     2022-24  -136R t -1.4 | 2025-26  -106R t -1.6 |  6590 tr -0.037 t -2.1 fall 305 | double  -581R | beats   2% | link +0.44 |  -27  -70  -40  -90  -15 | FAILED, second count equal
+b short a, crowd long       2022-24    -5R t -0.1 | 2025-26   -18R t -0.3 |  6042 tr -0.004 t -0.2 fall  93 | double  -325R | beats  40% | link +0.49 |  +34  -67  +28   -5  -13 | FAILED, second count equal
+c short b, coin down        2022-24    -6R t -0.1 | 2025-26    -4R t -0.1 |  4442 tr -0.002 t -0.1 fall  96 | double  -229R | beats  80% | link +0.48 |  +47  -70  +17  -13   +8 | FAILED, second count equal
+d BUY trapped shorts        2022-24  -205R t -3.5 | 2025-26   -56R t -1.2 |  4304 tr -0.061 t -3.5 fall 263 | double  -465R | beats  67% | link -0.40 |  -69  -65  -71   -1  -55 | FAILED, second count equal
+e short all trading         2022-24   +38R t  0.5 | 2025-26   -22R t -0.4 |  6334 tr +0.003 t  0.2 fall 102 | double  -119R | beats  92% | link +0.53 |  +70  -12  -20   -3  -19 | FAILED, second count equal
