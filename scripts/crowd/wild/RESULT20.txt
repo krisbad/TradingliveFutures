@@ -1,0 +1,23 @@
+steps 44294, possible trades 429276, counted twice equal 429276
+live clock, same picks as the VPS test: 7719 of 7719 (VPS test 7719)
+UTC clock
+00 04 08 .. (LIVE)         +142R fall  19  1901 tr t 3.6 | +52 +16 +7 +38 +29 | last 540 days +53
+01 05 09 ..                +160R fall  24  1903 tr t 4.0 | +57 +11 -5 +53 +43 | last 540 days +73
+02 06 10 ..                +162R fall  17  1927 tr t 4.0 | +60 +20 +1 +45 +36 | last 540 days +50
+03 07 11 ..                +123R fall  30  1914 tr t 3.0 | +57 +18 -15 +38 +25 | last 540 days +44
+  clock +1 h: random wild coins at the same moments middle +48R, the rule beats 100%
+  clock +2 h: random wild coins at the same moments middle +52R, the rule beats 100%
+  clock +3 h: random wild coins at the same moments middle +30R, the rule beats 100%
+yes each other clock plus, t 1.5 or more
+yes average +148R at least 60% of +142R
+yes average plus in 4 of 5 years: +58 +16 -6 +45 +35
+PASS
+
+shown only
+every hour, 3 places       +149R fall  29  2196 tr t 3.2 | +67 +10 -7 +43 +38 | last 540 days +58
+every 2 hours, 3 places    +176R fall  20  2076 tr t 4.2 | +69 +16 +6 +47 +38 | last 540 days +55
+all 4 clocks, 1/4 stake    +147R fall  19  7645 tr t 3.9 | +57 +16 -3 +44 +33 | last 540 days +55
+link of weeks with live clock, +0 h: 1.00
+link of weeks with live clock, +1 h: 0.86
+link of weeks with live clock, +2 h: 0.82
+link of weeks with live clock, +3 h: 0.85
