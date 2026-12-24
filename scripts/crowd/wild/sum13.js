@@ -1,0 +1,12 @@
+const fs=require('fs'),m=require('./real13.js'),{acct,tt,fall,sum,yr,A,B,Y}=m,P=JSON.parse(fs.readFileSync('s13/pick.json')),O=P.map((_,i)=>JSON.parse(fs.readFileSync(`s13/o/${i}.json`)));
+const X=P.map((p,i)=>({...p,...O[i]})),G=X.filter(x=>x.f&&x.f[0]&&x.f[2]&&!x.g),q=(a,p)=>[...a].sort((x,y)=>x-y)[Math.min(a.length-1,a.length*p|0)],pc=x=>(100*x).toFixed(2)+'%';
+console.log(`drawn ${P.filter(p=>!p.g).length}, measured ${G.length}, no file ${X.filter(x=>x.miss).length}, stop price not found ${X.filter(x=>x.none).length}`);
+const S=k=>G.map(x=>x.f[k]/x.px-1);['0.3 s','1 s','5 s'].forEach((n,k)=>{const a=S(k);console.log(`${n.padEnd(6)} average ${pc(sum(a)/a.length)} middle ${pc(q(a,.5))} 9 of 10 under ${pc(q(a,.9))} 99 of 100 under ${pc(q(a,.99))} worst ${pc(Math.max(...a))} over 1%: ${a.filter(x=>x>.01).length}`);});
+console.log('average at 0.3 s without the 5 worst:',pc(sum([...S(0)].sort((a,b)=>a-b).slice(0,-5))/(G.length-5)));
+console.log('by year (0.3 s):',Y.map(y=>{const a=G.filter(x=>new Date(x.bar).getUTCFullYear()===y).map(x=>x.f[0]/x.px-1);return y+' '+pc(sum(a)/a.length)+' ('+a.length+')';}).join(' | '));
+for(const[n,f]of[['stop under 6%',x=>x.R<.06],['6 to 9%',x=>x.R>=.06&&x.R<.09],['over 9%',x=>x.R>=.09],['first stop',x=>x.left>.99],['moved stop',x=>x.left<=.99]]){const a=G.filter(f).map(x=>x.f[0]/x.px-1);console.log(n.padEnd(15),pc(sum(a)/a.length),a.length);}
+console.log('20 biggest jumps:',X.filter(x=>x.g&&x.f).map(x=>pc(x.f[0]/x.px-1)).join(' '));
+console.log('worst five drawn:',[...G].sort((a,b)=>b.f[0]/b.px-a.f[0]/a.px).slice(0,5).map(x=>`${x.c} ${new Date(x.tr).toISOString().slice(0,16)} ${pc(x.f[0]/x.px-1)}`).join(', '));
+let z=7;const rnd=()=>{z=(z+0x6D2B79F5)|0;let t=Math.imul(z^z>>>15,1|z);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/2**32;};
+const T0=acct({}),R={};for(const[n,k,c]of[['0.3 s',0,1],['5 s',2,1],['5 s, double costs',2,2]]){const a=S(k),r=[];for(let i=0;i<200;i++){const T=T0.map(x=>{let y=x.r-(c-1)*.0014/x.R;if(x.sp)y-=x.sp.left*x.sp.px/x.en/x.R*a[rnd()*a.length|0];return{...x,r:y};});r.push([sum(T.map(x=>x.r)),tt(T,A,B),fall(T),yr(T)]);}r.sort((x,y)=>x[0]-y[0]);R[n]=r;console.log(`account, stops slip as measured at ${n}: middle ${r[100][0].toFixed(0)}R t ${r[100][1].toFixed(1)} fall ${r[100][2].toFixed(0)}, years ${r[100][3].map(x=>x.toFixed(0)).join(' ')}, worst of 200 ${r[0][0].toFixed(0)}R`);}
+const a=S(0),r=R['0.3 s'];console.log('without slip',sum(T0.map(x=>x.r)).toFixed(0)+'R');console.log('PASS:',sum(a)/a.length<.003&&r[100][1]>=2&&r[100][0]>0&&r[10][0]>0?'YES':'NO');

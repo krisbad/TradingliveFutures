@@ -1,0 +1,3 @@
+const{acct,sum}=require('./real13.js'),T=acct({}),s=T.filter(x=>x.sp);let z=13;const rnd=()=>{z=(z+0x6D2B79F5)|0;let t=Math.imul(z^z>>>15,1|z);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/2**32;};
+const m=s.map(x=>({c:x.s,t:x.t,R:x.R,...x.sp}));for(let i=m.length-1;i>0;i--){const j=rnd()*(i+1)|0;[m[i],m[j]]=[m[j],m[i]];}
+const a=m.slice(0,400).map(x=>({...x,g:0})),b=m.slice(400).sort((x,y)=>y.hi/y.px-x.hi/x.px).slice(0,20).map(x=>({...x,g:1}));require('fs').writeFileSync('s13/pick.json',JSON.stringify([...a,...b]));console.log('trades',T.length,'R',sum(T.map(x=>x.r)).toFixed(1),'ended on a stop',s.length,'full',s.filter(x=>x.sp.left>.99).length);
