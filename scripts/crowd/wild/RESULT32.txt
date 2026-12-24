@@ -1,0 +1,15 @@
+3 3442 counted twice 3442 of 3442
+0 2987 counted twice 2987 of 2987
+2 3524 counted twice 3524 of 3524
+1 3780 counted twice 3780 of 3780
+4 48 counted twice 48 of 48
+5 565 counted twice 565 of 565
+6 529 counted twice 529 of 529
+7 300 counted twice 300 of 300
+8 269 counted twice 269 of 269
+9 99 counted twice 99 of 99
+FRESH Nov 2020 - Dec 2021  every trade -0.096R x 1810, t -1.1, random times +0.016R, better in 10% | account +33R 462 tr t 0.8 fall 28
+coins 1-40, 2022-24        every trade +0.166R x 3280, t 2.5, random times +0.021R, better in 99% | account +126R 1053 tr t 2.2 fall 25
+coins 1-40, 2025-26        every trade +0.077R x 2308, t 1.0, random times -0.012R, better in 82% | account +25R 745 tr t 0.5 fall 41
+coins 41-120, 2022-26      every trade +0.084R x 8145, t 1.7, random times -0.010R, better in 95% | account -26R 2065 tr t -0.3 fall 74
+MARKS false true false false FAILED
