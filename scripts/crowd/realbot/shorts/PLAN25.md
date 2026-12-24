@@ -1,0 +1,6 @@
+ROUND 25 (Dec 24), written before any result. THE REAL $12 ACCOUNT: both bots on one balance, with Binance's $5 minimum (round 14 left it out).
+Trades and rules as round 14 (only crypto, 18 stretches of 80 days, real funding, own places, one coin never twice, day stop -2R for the 15m bot only).
+15m bot as in lib/autotrade.js: position = balance x risk x 1.3 (its reinforced stake) / (size stop % + 0.1%), at most 20% of the balance as margin; under $5 (ETH $20, BTC $50) it is SKIPPED and takes no place. Wild as live: 1% risk, else $5.50 if its stop costs at most 5% of the balance. No trade without free margin.
+A year = 4.5 stretches drawn at random, 400 years for each setting, start $12, 10% of setups missed. 15m risk: off, 0.5, 1, 1.5, 2.5%, each with Wild; and 2.5% alone. Shown too: start $50 and $100.
+Two worlds: as in the backtest; and the realistic one (Wild +0.035R a trade as in round 22, the 15m bot 0R: plus here and in 2020-22, minus on the owner's VPS).
+ADVICE = the setting with the highest middle result in the realistic world among those with at most 10% chance to fall to half; if that is not "off", it must also beat "off" in the backtest world. Second count: the first path of each setting in separate code.
