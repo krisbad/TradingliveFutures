@@ -7,3 +7,8 @@ PASS = all of: 1. the pick makes more R than live AND than "no retests" in 2025-
 A PROVEN PROFIT needs weekly t 2 or more over all stretches; said separately.
 HINDSIGHT: the clue itself was found on 2022-26, on other trades (4-hour entries). So a pass = paper test and VPS test, not live at once.
 Second count: the account in separate code (JavaScript).
+
+ROUND 18b, written after round 18 (FAILED: the pick "all shorts only in the wildest quarter of the coins" made +137R in 2022-24 but +1R in 2025-26, live +9R) and before looking at any fresh result.
+One rule: take SMA20 and retest shorts only on coins in the top quarter by hourly ATR % (24 hours, known at the last 4-hour mark, places among the coins of the stretch). Fresh dates for this rule: Nov 2020 - Mar 2022, 6 stretches, real bot code, real money and funding (data of round 10; those dates were used for other questions, never for this one).
+PASS = more R than live, weekly t higher than live, better in 4 of 6 stretches, beats 90% of 200 random skips of the same size, and the total is plus. Shown only: top half.
+If it passes: VPS test next, then a paper test or the owner's choice. If it fails: dropped.
