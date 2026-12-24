@@ -5005,16 +5005,18 @@ function formatPrice(p) {
           let m = Math.max(0, Math.floor((Date.now() - o.t) / 60000)); const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); m %= 60;
           return '⏱ ' + (o.exact ? '' : '>') + (d ? d + 'd ' + h + 'h' : h ? h + 'h ' + m + 'm' : m + 'm');
         }
+        const isBotTp = o => o.type === 'LIMIT' && String(o.reduceOnly) === 'true' && /^[wsb]lt/.test(String(o.clientOrderId || ''));
         async function poll() {
           if (!TR.key || busyPoll) return; busyPoll = true;
           try {
             state.livePos = (await trReq('GET', '/fapi/v2/positionRisk')).filter(p => +p.positionAmt !== 0);
             if (!panel.hidden || state.livePos.length) {
               try { algos = await trReq('GET', '/fapi/v1/openAlgoOrders'); if (!Array.isArray(algos)) algos = algos.orders || []; } catch (e) { algos = []; }
+              // Dec 24: Wild Coin Short and the spot listing bot place their targets as limit orders (ids wlt.., slt.., blt..). Shown as TP like the others
+              try { ords = await trReq('GET', '/fapi/v1/openOrders'); algos = algos.concat(ords.filter(isBotTp).map(o => ({ algoId: 'L:' + o.symbol + ':' + o.orderId, symbol: o.symbol, side: o.side, orderType: 'TAKE_PROFIT_MARKET', triggerPrice: o.price, quantity: o.origQty, reduceOnly: true, botTp: 1 }))); } catch (e) {}
               state.liveOrd = algos;
             }
             if (!panel.hidden) {
-              try { ords = await trReq('GET', '/fapi/v1/openOrders'); } catch (e) {}
               try { const u = (await trReq('GET', '/fapi/v2/balance')).find(x => x.asset === 'USDT'); bal = u ? { wallet: +u.balance, avail: +u.availableBalance } : null; } catch (e) {}
             }
           } catch (e) { if (!panel.hidden) msg('Could not load positions: ' + e.message, true); }
@@ -5058,7 +5060,8 @@ function formatPrice(p) {
               (tpN.length ? tpN.map((t, i) => `<span class="tp">TP${i + 1}<b>${formatPrice(t)}</b></span>`).join('') : '<span class="tp">TP<b>—</b></span>') + '</div>';
             const plan = amv.plans[p.symbol];
             const notes = [];
-            if (amv.on) notes.push('🛡️ ' + (plan ? (plan.note || (plan.stage ? 'Stop moved' : 'Watching: stop moves after TP1')) : 'Not placed from an alert, auto-move leaves it alone'));
+            if (my.some(o => o.botTp)) notes.push('⚡ The bot looks after this trade: its own stop, targets and 24-hour close');
+            else if (amv.on) notes.push('🛡️ ' + (plan ? (plan.note || (plan.stage ? 'Stop moved' : 'Watching: stop moves after TP1')) : 'Not placed from an alert, auto-move leaves it alone'));
             if (p.marginType === 'cross') notes.push('⚠️ Cross margin: the whole balance backs this trade');
             if (slN.length > 1) notes.push('Stops on Binance: ' + slN.map(formatPrice).join(', '));
             const isOpen = ppMore.has(p.symbol);
