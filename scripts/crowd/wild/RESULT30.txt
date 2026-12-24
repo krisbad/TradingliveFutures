@@ -1,0 +1,39 @@
+window NY  sweep target stop    | 2022-24, coins 1-40          | 2025-26 (only shown)
+10-11           2R     wide stop |   +86R 1053 tr t  1.5 fall  28 |    +5R  745 tr t  0.1 fall  50
+10-11           thirds wide stop |   +38R 1054 tr t  0.8 fall  32 |   -32R  747 tr t -0.8 fall  79
+10-11     sweep 2R     wide stop |   +10R  668 tr t  0.2 fall  32 |   +13R  485 tr t  0.4 fall  40
+10-11           2R               |    +5R 1085 tr t  0.1 fall  65 |   -45R  777 tr t -0.9 fall  93
+10-11     sweep thirds wide stop |    +2R  667 tr t  0.0 fall  29 |   +10R  487 tr t  0.3 fall  48
+10-11     sweep 2R               |   -18R  681 tr t -0.4 fall  48 |   -22R  492 tr t -0.6 fall  71
+10-11     sweep thirds           |   -36R  679 tr t -1.0 fall  59 |   -40R  494 tr t -1.3 fall  73
+10-11           thirds           |   -54R 1090 tr t -1.2 fall  88 |   -71R  776 tr t -1.7 fall  97
+3-4             2R     wide stop |   -82R 1238 tr t -1.4 fall 120 |  -109R  952 tr t -1.9 fall 125
+all three       2R     wide stop |  -193R 2839 tr t -2.0 fall 231 |  -221R 2083 tr t -2.8 fall 243
+3-4       sweep 2R     wide stop |  -113R  716 tr t -2.4 fall 142 |   -46R  524 tr t -1.1 fall  68
+3-4             thirds wide stop |  -137R 1239 tr t -2.7 fall 157 |  -136R  952 tr t -3.1 fall 147
+all three sweep 2R     wide stop |  -236R 1731 tr t -3.0 fall 272 |  -122R 1225 tr t -2.0 fall 147
+all three       thirds wide stop |  -255R 2879 tr t -3.2 fall 278 |  -285R 2121 tr t -4.6 fall 297
+3-4       sweep thirds wide stop |  -127R  716 tr t -3.5 fall 145 |   -59R  525 tr t -1.8 fall  69
+all three sweep thirds wide stop |  -240R 1733 tr t -3.9 fall 260 |  -118R 1244 tr t -2.4 fall 143
+14-15           2R     wide stop |  -231R 1019 tr t -4.1 fall 243 |  -122R  840 tr t -2.6 fall 134
+14-15           thirds wide stop |  -209R 1022 tr t -4.4 fall 214 |  -135R  839 tr t -3.3 fall 150
+14-15     sweep thirds wide stop |  -138R  455 tr t -4.5 fall 143 |   -78R  343 tr t -3.1 fall  86
+14-15     sweep 2R     wide stop |  -161R  454 tr t -4.5 fall 171 |   -91R  343 tr t -3.1 fall 102
+3-4       sweep 2R               |  -223R  737 tr t -4.7 fall 243 |  -176R  544 tr t -4.5 fall 182
+14-15           2R               |  -301R 1071 tr t -4.8 fall 316 |  -235R  870 tr t -4.0 fall 244
+3-4             2R               |  -332R 1321 tr t -4.8 fall 351 |  -321R 1011 tr t -5.6 fall 334
+all three       2R               |  -579R 3242 tr t -5.2 fall 600 |  -562R 2392 tr t -5.9 fall 588
+3-4       sweep thirds           |  -210R  736 tr t -5.2 fall 210 |  -172R  545 tr t -5.3 fall 177
+all three sweep 2R               |  -425R 1826 tr t -5.5 fall 446 |  -316R 1313 tr t -5.0 fall 342
+3-4             thirds           |  -330R 1322 tr t -5.5 fall 340 |  -323R 1018 tr t -6.5 fall 332
+14-15     sweep 2R               |  -215R  467 tr t -5.8 fall 221 |  -156R  348 tr t -4.6 fall 165
+14-15     sweep thirds           |  -188R  469 tr t -5.9 fall 192 |  -129R  348 tr t -4.7 fall 135
+14-15           thirds           |  -311R 1076 tr t -6.0 fall 324 |  -219R  868 tr t -4.7 fall 230
+all three sweep thirds           |  -397R 1827 tr t -6.2 fall 406 |  -306R 1315 tr t -6.0 fall 315
+all three       thirds           |  -629R 3280 tr t -6.8 fall 644 |  -575R 2407 tr t -7.6 fall 587
+
+PICK 10-11 2R wide stop
+ coins 1-40, 2025-26: +5R 745 tr t 0.1 fall 50; double costs -65R
+ coins 41-120, every trade: +0.054R x 8145, t 1.0, before costs +0.140R; random times -0.031R, better in 95% of redrawn weeks; stop middle 1.81%
+ account by year, coins 1-40 | 41-120: +25 +29 +32 +24 -19 | -43 +12 -19 +23 -59
+MARKS false false false true FAILED
