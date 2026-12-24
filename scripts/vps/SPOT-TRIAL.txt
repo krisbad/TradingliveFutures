@@ -1,0 +1,27 @@
+SHORT AFTER A SPOT LISTING, 2026-12-24 16:35 Nairobi
+72 listings, archive until 2026-12-23
+
+ALL                       72 trades   +18.3R  +0.25R each  67% won
+until Oct 28 (known)      70 trades   +18.6R  +0.27R each  67% won
+FRESH since Oct 28         2 trades    -0.3R  -0.13R each  50% won
+   2026-12-02 MON        +0.75R  stop 11% away  (funding missing)
+   2026-12-11 PREDICT    -1.01R  stop 17% away  (funding missing)
+
+by year
+  2023                     2 trades    +0.8R  +0.40R each  50% won
+  2024                     5 trades    -0.4R  -0.08R each  60% won
+  2025                    44 trades   +14.0R  +0.32R each  68% won
+  2026                    21 trades    +3.9R  +0.19R each  67% won
+
+held 17 h on average, stop middle 17% away
+$12 account ($5.50 positions, at most 5% lost): 13 of 72 trades fit, -2.2R
+
+ok   all trades plus, t 2 or more: +18.3R, t 2.4
+ok   costs 0.6%: +16.4R
+ok   without its 5 best: +9.9R
+ok   30 minutes late: +14.4R
+ok   better than random times: in 100%
+NO   fresh listings not below 0: too few to say (2)
+
+counted twice: 1583 of 1583 equal; entry prices equal to Binance: not reachable here
+NOT DECIDED: too few fresh listings
