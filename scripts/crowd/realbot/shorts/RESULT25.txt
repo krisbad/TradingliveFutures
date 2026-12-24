@@ -1,0 +1,28 @@
+taken by the limits: 15m +0.011R x 3612, wild +0.034R x 1966; size stop of 15m trades: middle 2.68%, so $5 needs a risk of about 0.9% of $12
+
+START $12          as in the backtest: middle, ends lower, half gone | realistic: middle, ends lower, half gone | trades a year 15m (too small), wild (too small)
+15m off   + Wild  $    18  20%  10% | $    19  19%  10% | 0 (0), 442 (185)
+15m 0.5%  + Wild  $    17  26%  14% | $    17  27%  14% | 477 (3421), 432 (220)
+15m 1.0%  + Wild  $    14  45%  46% | $    12  49%  48% | 723 (1621), 370 (462)
+15m 1.5%  + Wild  $    10  56%  63% | $     7  65%  68% | 724 (1515), 293 (757)
+15m 2.5%  + Wild  $     3  73%  83% | $     2  79%  87% | 669 (1717), 216 (1049)
+15m 2.5%  alone   $     5  73%  84% | $     3  81%  89% | 699 (1493), 0 (0)
+
+START $50          as in the backtest: middle, ends lower, half gone | realistic: middle, ends lower, half gone | trades a year 15m (too small), wild (too small)
+15m off   + Wild  $    60  20%   0% | $    60  20%   0% | 0 (0), 488 (0)
+15m 0.5%  + Wild  $    59  31%   6% | $    56  37%   7% | 905 (38), 485 (0)
+15m 1.0%  + Wild  $    55  44%  30% | $    49  52%  35% | 904 (30), 483 (5)
+15m 1.5%  + Wild  $    47  54%  55% | $    39  62%  60% | 898 (78), 474 (40)
+15m 2.5%  + Wild  $    25  69%  82% | $    19  74%  87% | 867 (293), 423 (239)
+15m 2.5%  alone   $    23  72%  84% | $    17  80%  89% | 873 (245), 0 (0)
+
+START $100          as in the backtest: middle, ends lower, half gone | realistic: middle, ends lower, half gone | trades a year 15m (too small), wild (too small)
+15m off   + Wild  $   118  21%   0% | $   119  21%   0% | 0 (0), 488 (0)
+15m 0.5%  + Wild  $   117  34%   4% | $   111  42%   7% | 906 (3), 485 (0)
+15m 1.0%  + Wild  $   107  46%  30% | $    96  54%  34% | 905 (1), 485 (0)
+15m 1.5%  + Wild  $    90  56%  56% | $    76  64%  61% | 904 (10), 483 (5)
+15m 2.5%  + Wild  $    49  71%  83% | $    37  76%  88% | 889 (131), 458 (102)
+15m 2.5%  alone   $    46  72%  84% | $    34  80%  89% | 893 (91), 0 (0)
+
+BEST IN THE REALISTIC WORLD ($12): (0, 1) | beats "off" in the backtest world: False
+second count: 12 of 12 settings equal
