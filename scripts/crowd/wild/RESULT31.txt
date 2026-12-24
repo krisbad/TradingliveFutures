@@ -1,0 +1,9 @@
+1901 trades, short equal to the live code 1901 of 1901, no BTC candle 0, BTC part counted twice 1901 of 1901 equal
+BTC bought   2022-24                | 2025-26                | by year
+none           +75R t 2.3 fall 19 |   +67R t 3.3 fall 12 | +52 +16 +7 +38 +29
+0.5 x the short   +65R t 2.3 fall 17 |   +63R t 3.3 fall 12 | +42 +19 +4 +35 +27
+1 x the short   +54R t 2.2 fall 16 |   +59R t 3.2 fall 12 | +33 +21 +0 +33 +26
+1.5 x the short   +43R t 1.8 fall 16 |   +54R t 3.1 fall 12 | +23 +24 -3 +30 +25
+the BTC part alone: -30R
+PICK 0.5 x
+MARKS true false true true FAILED
