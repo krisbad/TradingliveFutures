@@ -1,0 +1,35 @@
+average price move in % against the minute before the release
+kind                cases  -60 min  +1 min  +15 min  +60 min  +24 h
+pair removed         1014    -0.02    +0.00    +0.02    -0.06    -0.30
+leverage tiers       1349    +0.24    +0.06    +0.06    +0.20    -0.47
+collateral raised     156    +0.09    +0.04    +0.05    +0.15    -1.42
+collateral cut        517    +0.10    -0.01    -0.03    -0.13    -1.01
+new borrowable         78    +0.58    +0.14    +0.13    +0.31    -1.41
+swap/rebrand           28    -0.55    +2.67    +1.71    +1.64    +1.06
+margin ends            14    -4.90    -2.54    +0.92    -5.63    -1.17
+tag off                 6    -0.06    +6.44    +2.20    +3.25    +1.54
+
+version                             first half: cases(news) R each  t | second half | R by year 2022..26
+short pair removed, 15 min             436( 89) -0.019  -0.3 |   578( 93) -0.005  -0.1 |    +7.2  -23.4   +7.4  -14.1  +12.0
+short pair removed, 60 min             436( 89) -0.036  -0.6 |   578( 93) -0.017  -0.3 |    +7.3  -30.3   +6.7  -15.8   +7.1
+short leverage tiers, 15 min           440( 85) -0.042  -0.6 |   906( 86) +0.006   0.1 |    +1.7  -12.2   -4.7   +2.8   -0.8
+buy leverage tiers, 15 min             440( 85) +0.005   0.1 |   906( 86) -0.047  -1.0 |    -0.3   +7.2   -6.9  -25.4  -14.6
+short leverage tiers, 60 min           440( 85) -0.043  -0.6 |   906( 86) -0.019  -0.4 |    -4.1   -7.2   -7.0  -11.8   -6.5
+buy leverage tiers, 60 min             440( 85) -0.007  -0.1 |   906( 86) -0.031  -0.7 |    +4.7   -0.7   -9.2  -16.8   -8.9
+buy collateral raised, 15 min          109( 20) -0.214  -3.5 |    47( 21) -0.033  -0.3 |    +0.0   +0.0   -4.3  -20.6   -0.0
+buy collateral raised, 60 min          109( 20) -0.190  -2.9 |    47( 21) -0.039  -0.4 |    +0.0   +0.0   -4.8  -17.6   -0.1
+short collateral cut, 15 min           260( 36) +0.024   0.4 |   257( 36) +0.051   0.9 |    +0.0   +0.0   -0.7  +18.4   +1.8
+short collateral cut, 60 min           260( 36) -0.019  -0.3 |   257( 36) +0.072   1.3 |    +0.0   +0.0   -0.7   +8.1   +6.3
+short new borrowable, 15 min            33( 19) +0.120   0.7 |    36( 26) +0.068   0.5 |    +1.8   +4.6   +0.0   +0.0   +0.0
+short new borrowable, 60 min            33( 19) +0.190   1.2 |    36( 26) +0.079   0.6 |    +4.5   +4.6   +0.0   +0.0   +0.0
+short swap/rebrand, 15 min              13( 13) -0.063  -0.3 |    15( 15) -0.003  -0.0 |    -0.8   -1.7   +1.6   +0.0   +0.0
+buy swap/rebrand, 15 min                13( 13) -0.083  -0.4 |    15( 15) -0.178  -1.0 |    -1.1   +0.0   -2.7   +0.0   +0.0
+short swap/rebrand, 60 min              13( 13) -0.027  -0.1 |    15( 15) -0.061  -0.4 |    -0.4   -2.5   +1.6   +0.0   +0.0
+buy swap/rebrand, 60 min                13( 13) -0.091  -0.5 |    15( 15) -0.088  -0.6 |    -1.2   +1.3   -2.6   +0.0   +0.0
+short margin ends, 15 min                3(  3) -0.686  -2.3 |    11(  8) -0.171  -1.1 |    -1.0   -1.1   +0.0   +0.0   -1.9
+short margin ends, 60 min                3(  3) -0.667  -2.1 |    11(  8) -0.191  -1.1 |    -0.9   -1.1   +0.0   +0.0   -2.1
+buy tag off, 15 min                      3(  2) -0.225  -2.8 |     3(  3) +0.223   0.4 |    +0.0   +0.0   -0.4   -1.1   +1.4
+buy tag off, 60 min                      3(  2) -0.238  -1.8 |     3(  3) -0.003  -0.0 |    +0.0   +0.0   -0.5   -1.2   +1.0
+
+go on: NONE, FAILED; t needed 2
+counted twice 9048 of 9048 equal
