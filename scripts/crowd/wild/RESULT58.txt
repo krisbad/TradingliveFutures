@@ -1,0 +1,87 @@
+price against the last close before the release minute, middle of all coins (average)
+minutes after             -720          -60          -10           -3            0            1            2            5           15           60          240          720         1439
+spot delisting      +1.4(+2.7)   +0.0(+0.2)   +0.0(+0.4)   +0.0(+0.0) -12.6(-11.1) -12.4(-10.6) -13.0(-11.3) -13.3(-11.5)  -14.2(-9.9) -13.6(-11.9) -20.0(-16.5) -22.9(-17.0) -22.5(-17.4)
+monitoring tag      +1.2(+2.2)   +0.2(+0.3)   +0.1(+0.2)   +0.0(+0.0)   -3.8(-5.2)   -4.7(-5.5)   -5.2(-5.7)   -5.4(-6.1)   -5.3(-6.3)   -6.3(-7.3)   -7.8(-8.9)  -9.9(-10.3) -11.8(-11.6)
+future delisted    +0.9(+83.6)   -0.1(+2.2)   -0.1(-0.6)   -0.0(-0.3)   -0.6(+0.1)   -1.6(-0.5)   -2.0(-1.1)   -2.9(-1.9)   -3.6(-2.9)   -3.9(-5.3)   -5.3(-3.6)   -6.6(-9.2)   -8.0(-9.7)
+will list           -1.5(-2.6)   -0.4(-0.8)   -0.1(-0.1)   -0.0(+0.1) +10.6(+15.2) +10.5(+19.0)  +8.9(+18.2)  +8.7(+17.4)  +8.0(+19.0) +12.3(+20.6)  +8.3(+18.4)  +9.8(+15.0)  +4.5(+12.3)
+
+ROUND 58, shorts after bad news
+version                                       first half: cases(news) R each  t | second half
+short monitoring tag, 60 min, stop 10%         37(13) +0.341   2.9 |  55(13) +0.220   2.6 |   +0.0   -0.0   +4.0   +8.7  +12.1
+short monitoring tag, 60 min, stop 3 ATR       37(13) +0.352   2.6 |  55(13) +0.220   1.7 |   +0.0   -0.1   +5.5   +7.6  +12.1
+short spot delisting, 15 min, stop 3 ATR       23(13) +0.553   2.3 |  42(14) +0.332   1.5 |   +0.0   +0.8   +4.1  +13.4   +8.3
+short spot delisting, 60 min, stop 3 ATR       23(13) +0.589   2.1 |  42(14) +0.261   1.4 |   +0.0   -0.1   +8.4   +3.9  +12.4
+short spot delisting, 60 min, stop 10%         23(13) +0.595   1.8 |  42(14) +0.488   2.6 |   +0.0   -0.1   +9.5   +6.7  +18.1
+short spot delisting, 15 min, stop 10%         23(13) +0.536   1.8 |  42(14) +0.477   2.1 |   +0.0   +0.8   +6.4  +10.2  +15.0
+short monitoring tag, 15 min, stop 10%         37(13) +0.400   1.7 |  55(13) +0.363   3.0 |   +0.0   -0.1   +5.1   +9.9  +20.0
+short monitoring tag, 1 min, stop 3 ATR        37(13) +0.497   1.6 |  55(13) +0.574   2.4 |   +0.0   -0.6   +6.9  +12.1  +31.6
+short monitoring tag, 15 min, stop 3 ATR       37(13) +0.330   1.4 |  55(13) +0.437   2.6 |   +0.0   -0.4   +6.3   +6.3  +24.0
+short monitoring tag, 5 min, stop 3 ATR        37(13) +0.432   1.4 |  55(13) +0.525   2.7 |   +0.0   -0.4   +6.8   +9.6  +28.9
+short monitoring tag, 1 min, stop 10%          37(13) +0.350   1.2 |  55(13) +0.423   3.0 |   +0.0   -0.2   +4.5   +8.7  +23.2
+short monitoring tag, 5 min, stop 10%          37(13) +0.317   1.1 |  55(13) +0.383   3.0 |   +0.0   -0.1   +4.5   +7.4  +21.1
+short spot delisting, 5 min, stop 10%          23(13) +0.236   0.7 |  42(14) +0.006   0.0 |   +0.0   +0.5   +7.0   -1.0   -0.9
+short spot delisting, 1 min, stop 10%          23(13) +0.251   0.6 |  42(14) +0.298   1.3 |   +0.0   +1.0   +7.6   +1.6   +8.1
+short spot delisting, 1 min, stop 3 ATR        23(13) +0.202   0.5 |  42(14) +0.534   2.4 |   +0.0   +1.3   +6.2   +1.8  +17.8
+short spot delisting, 5 min, stop 3 ATR        23(13) +0.153   0.5 |  42(14) +0.025   0.1 |   +0.0   +0.5   +6.4   -6.3   +3.9
+short future delisted, 15 min, stop 10%        40(22) -0.075  -0.5 |  59(23) +0.626   3.7 |   -1.0   +0.0   -3.2  +12.4  +25.8
+short future delisted, 1 min, stop 3 ATR       38(20) -0.097  -0.6 |  58(22) +0.556   3.3 |   -1.5   +0.0   -0.7  +10.4  +20.3
+short future delisted, 60 min, stop 10%        40(22) -0.086  -0.6 |  59(23) +0.362   2.3 |   -2.0   +0.0   -1.1   +9.2  +11.9
+short future delisted, 5 min, stop 10%         40(22) -0.095  -0.7 |  59(23) +0.588   4.0 |   +0.3   +0.0   -2.9   +7.7  +25.7
+short future delisted, 5 min, stop 3 ATR       38(20) -0.124  -0.8 |  58(22) +0.682   4.5 |   -1.7   +0.0   -4.6  +12.2  +29.0
+short future delisted, 1 min, stop 10%         40(22) -0.142  -0.9 |  59(23) +0.741   5.0 |   +0.3   +0.0   -3.1  +12.9  +28.0
+short future delisted, 60 min, stop 3 ATR      38(20) -0.181  -1.2 |  58(22) +0.430   2.4 |   -2.3   +0.0   -3.8   +7.5  +16.6
+short future delisted, 15 min, stop 3 ATR      38(20) -0.243  -1.5 |  58(22) +0.558   4.0 |   -2.2   +0.0   -7.9  +10.8  +22.5
+PICK short monitoring tag, 60 min, stop 10%; second half from 2026-01-02
+double costs +0.190; without 5 best +7.0R; better than random times before the news in 99%; 2 min later +0.208; won 65%, held 21 h, middle stop 10.0%, funding -0.07% a trade
+MARKS true true true true true PASS
+
+ROUND 59, after "Will List"
+version                                       first half: cases(news) R each  t | second half
+short will list, 60 min, stop 3 ATR            24(16) +0.373   1.8 |  19(17) +0.138   0.6 |   +0.0   -1.1   -1.0  +11.1   +2.6
+short will list, 60 min, stop 10%              24(16) +0.426   1.6 |  19(17) +0.294   1.4 |   +0.0   -1.2   +1.0  +10.4   +5.6
+buy will list, 5 min, stop 10%                 24(16) +0.076   0.4 |  19(17) -0.267  -1.0 |   +0.0   +0.6   +1.0   +0.2   -5.1
+short will list, 1 min, stop 10%               24(16) +0.081   0.3 |  19(17) +0.242   1.0 |   +0.0   -0.8   -1.7   +4.5   +4.6
+buy will list, 15 min, stop 10%                24(16) +0.030   0.2 |  19(17) -0.458  -3.0 |   +0.0   +1.3   -0.3   -0.3   -8.7
+short will list, 5 min, stop 3 ATR             24(16) +0.031   0.2 |  19(17) +0.272   1.1 |   +0.0   -1.3   -0.6   +2.7   +5.2
+short will list, 1 min, stop 3 ATR             24(16) +0.020   0.1 |  19(17) +0.345   1.3 |   +0.0   +0.3   -0.6   +0.8   +6.6
+buy will list, 5 min, stop 3 ATR               24(16) +0.003   0.0 |  19(17) -0.310  -1.3 |   +0.0   +0.6   +0.9   -1.3   -5.9
+short will list, 15 min, stop 3 ATR            24(16) -0.007  -0.0 |  19(17) +0.373   2.0 |   +0.0   -1.1   -0.8   +1.8   +7.1
+short will list, 15 min, stop 10%              24(16) -0.017  -0.1 |  19(17) +0.426   2.4 |   +0.0   -1.2   +1.3   -0.6   +8.1
+buy will list, 15 min, stop 3 ATR              24(16) -0.040  -0.2 |  19(17) -0.440  -2.9 |   +0.0   +0.4   +1.0   -2.4   -8.4
+short will list, 5 min, stop 10%               24(16) -0.120  -0.6 |  19(17) +0.268   1.2 |   +0.0   -2.1   -1.4   +0.7   +5.1
+buy will list, 1 min, stop 10%                 24(16) -0.115  -0.6 |  19(17) -0.287  -1.3 |   +0.0   -0.4   +1.4   -3.7   -5.5
+buy will list, 1 min, stop 3 ATR               24(16) -0.201  -0.9 |  19(17) -0.339  -1.2 |   +0.0   -0.7   +1.3   -5.5   -6.4
+buy will list, 60 min, stop 10%                24(16) -0.329  -1.7 |  19(17) -0.380  -2.2 |   +0.0   +1.4   -1.0   -8.3   -7.2
+buy will list, 60 min, stop 3 ATR              24(16) -0.435  -2.8 |  19(17) -0.246  -1.2 |   +0.0   +0.4   -0.7  -10.1   -4.7
+PICK short will list, 60 min, stop 3 ATR; second half from 2026-01-07
+double costs +0.111; without 5 best -5.3R; better than random times before the news in 74%; 2 min later +0.200; won 58%, held 16 h, middle stop 12.2%, funding -0.23% a trade
+MARKS false true false false true FAILED
+
+shown only: buying after bad news
+version                                       first half: cases(news) R each  t | second half
+buy future delisted, 1 min, stop 10%           40(22) +0.097   0.5 |  59(23) -0.646  -6.0 |   -0.7   +0.0   +1.3  -13.7  -21.1
+buy future delisted, 15 min, stop 3 ATR        38(20) +0.110   0.5 |  58(22) -0.502  -4.9 |   +1.8   +0.0   +2.9  -12.9  -16.7
+buy spot delisting, 1 min, stop 10%            23(13) +0.148   0.4 |  42(14) -0.440  -2.4 |   +0.0   -1.1   -2.8   +0.9  -12.1
+buy future delisted, 5 min, stop 10%           40(22) +0.058   0.4 |  59(23) -0.562  -5.4 |   -0.4   +0.0   +2.1  -11.8  -20.7
+buy future delisted, 15 min, stop 10%          40(22) +0.057   0.3 |  59(23) -0.535  -5.2 |   +0.6   +0.0   +2.4  -15.1  -17.2
+buy spot delisting, 1 min, stop 3 ATR          23(13) +0.110   0.3 |  42(14) -0.633  -3.9 |   +0.0   -1.1   -3.8   +0.9  -20.0
+buy future delisted, 60 min, stop 10%          40(22) +0.031   0.2 |  59(23) -0.375  -3.3 |   +1.0   +0.0   -0.5  -11.4   -9.9
+buy future delisted, 60 min, stop 3 ATR        38(20) +0.038   0.2 |  58(22) -0.384  -2.7 |   +0.7   +0.0   +0.1   -9.3  -12.3
+buy future delisted, 1 min, stop 3 ATR         38(20) +0.039   0.2 |  58(22) -0.477  -3.6 |   +2.7   +0.0   -5.5   -8.6  -14.8
+buy future delisted, 5 min, stop 3 ATR         38(20) -0.013  -0.1 |  58(22) -0.636  -5.7 |   +3.3   +0.0   -1.6  -15.0  -24.1
+buy spot delisting, 5 min, stop 3 ATR          23(13) -0.066  -0.2 |  42(14) -0.170  -0.8 |   +0.0   -1.0   -3.9   +4.0   -7.7
+buy spot delisting, 5 min, stop 10%            23(13) -0.176  -0.6 |  42(14) -0.232  -1.2 |   +0.0   -1.0   -4.4   +0.7   -9.0
+buy monitoring tag, 1 min, stop 10%            37(13) -0.222  -0.7 |  55(13) -0.535  -4.3 |   +0.0   +0.2   -5.4   -2.9  -29.4
+buy monitoring tag, 5 min, stop 10%            37(13) -0.280  -1.1 |  55(13) -0.476  -4.0 |   +0.0   +0.1   -5.4   -5.1  -26.2
+buy monitoring tag, 5 min, stop 3 ATR          37(13) -0.359  -1.4 |  55(13) -0.571  -4.3 |   +0.0   +0.2   -5.5   -8.0  -31.4
+buy spot delisting, 60 min, stop 10%           23(13) -0.342  -1.5 |  42(14) -0.545  -3.6 |   +0.0   +0.1   -6.0   -4.8  -19.9
+buy monitoring tag, 1 min, stop 3 ATR          37(13) -0.445  -1.6 |  55(13) -0.626  -4.2 |   +0.0   +0.4   -5.6  -11.3  -34.4
+buy monitoring tag, 15 min, stop 10%           37(13) -0.344  -1.8 |  55(13) -0.443  -4.5 |   +0.0   +0.1   -5.6   -7.2  -24.4
+buy monitoring tag, 15 min, stop 3 ATR         37(13) -0.336  -1.8 |  55(13) -0.506  -4.4 |   +0.0   +0.2   -5.6   -7.0  -27.8
+buy spot delisting, 15 min, stop 10%           23(13) -0.462  -2.0 |  42(14) -0.495  -2.4 |   +0.0   -1.1   -5.3  -10.7  -14.4
+buy spot delisting, 60 min, stop 3 ATR         23(13) -0.419  -2.3 |  42(14) -0.438  -2.8 |   +0.0   +0.0   -6.3   -4.1  -17.7
+buy spot delisting, 15 min, stop 3 ATR         23(13) -0.475  -2.3 |  42(14) -0.370  -1.7 |   +0.0   -1.1   -4.1  -12.2   -9.0
+buy monitoring tag, 60 min, stop 10%           37(13) -0.476  -4.5 |  55(13) -0.321  -3.5 |   +0.0   -0.0   -5.9  -11.7  -17.7
+buy monitoring tag, 60 min, stop 3 ATR         37(13) -0.461  -4.6 |  55(13) -0.339  -3.0 |   +0.0   -0.1   -5.9  -11.1  -18.6
+
+counted twice 5954 of 5954 equal
