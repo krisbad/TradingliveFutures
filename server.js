@@ -77,6 +77,7 @@ async function tradeWork(q) {
     if (q.stopmover !== '0') await run('stopMover', () => require('./lib/stopmove.js').runStopMover(redis, loadKey));
     if (main && q.bwlock !== '0') await run('btcLock', () => require('./lib/btclock.js').runBtcLock(redis, loadKey, send));
     if (main && q.smalllock !== '0') await run('smallLock', () => require('./lib/smalllock.js').runSmallLock(redis, loadKey, send));
+    if (main) await run('wild', () => require('./lib/wildlive.js').run(redis, loadKey, require('./lib/autotrade.js').warnTg)); // Dec 24: Wild Coin Short with real orders, OFF unless WILD_LIVE is set in .env
     if (main) await run('weekly', () => require('./lib/swlive.js').run(redis, loadKey, require('./lib/autotrade.js').warnTg)); // Dec 23: weekly basket, OFF unless SW_LIVE is set in .env
   } finally {
     tradeBusy = false;
