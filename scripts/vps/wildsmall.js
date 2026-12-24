@@ -21,7 +21,7 @@ function run(steps, size, cut) {
       rest[q.s] = t + DAY; risk += pos * q.R / eq; n++; op.push({ e: t + q.d, usd: pos * q.R * (q.r - cut), m }); } }
   for (const x of op) { eq += x.usd; low = Math.min(low, eq); } return { eq, low, n, risk };
 }
-const N4 = 168, blocks = []; for (let i = 0; i + N4 <= S.length; i += N4 / 4) blocks.push(S.slice(i, i + N4)); let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648, NR = +process.env.RUNS || 4000;
+const N4 = 168, blocks = []; for (let i = 0; i + N4 <= S.length; i += N4 / 4) blocks.push(S.slice(i, i + N4)); let seed = 7; const rnd = () => (seed = (Math.imul(seed,1103515245)+12345&2147483647)) / 2147483648, NR = +process.env.RUNS || 4000;
 const drawn = Array.from({ length: NR }, () => Array.from({ length: 13 }, () => Math.floor(rnd() * blocks.length))), build = o => o.flatMap((b, k) => blocks[b].map((x, i) => [(k * N4 + i) * 144e5, x[1]]));
 const real = []; for (let m = 0; ; m++) { const a = Date.UTC(2022, m, 1), b = Date.UTC(2022, m + 12, 1); if (b > Z) break; real.push(S.filter(x => x[0] >= a && x[0] < b)); }
 const avg = sum(all) / all.length, res = {};

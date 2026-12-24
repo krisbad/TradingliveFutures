@@ -1,0 +1,13 @@
+A new dollar-coin pair   275 trades on 120 days: -17.5R, -0.063 each, t -0.9, won 48% | double costs -29.6 | without 5 best -27.1 | halves -5.2 -12.3 | random times -0.039, better in 37%
+   by year -4/26 -2/2 +7/57 -16/91 -5/81 +2/18 | shown only: buy 15 min -0.030, short 4 h -0.105, buy 4 h -0.011
+   MARKS true false false false false false FAILED
+B new normal-money pair  291 trades on 143 days: +14.3R, +0.049 each, t 0.8, won 52% | double costs +1.0 | without 5 best +4.6 | halves +8.2 +6.1 | random times +0.020, better in 66%
+   by year +2/85 +8/40 +3/34 +5/61 -3/64 -1/7 | shown only: buy 15 min -0.150, short 4 h +0.029, buy 4 h -0.137
+   MARKS true false true true true false FAILED
+C new BTC/ETH/BNB pair   51 trades on 32 days: +6.0R, +0.117 each, t 0.7, won 53% | double costs +4.5 | without 5 best -2.9 | halves -0.1 +6.1 | random times -0.005, better in 75%
+   by year -4/13 +7/33 +2/5 +0/0 +0/0 +0/0 | shown only: buy 15 min -0.083, short 4 h +0.119, buy 4 h -0.089
+   MARKS false false true false false false FAILED
+D new USDC future        40 trades on 24 days: -2.2R, -0.055 each, t -0.3, won 48% | double costs -3.7 | without 5 best -9.4 | halves -3.6 +1.4 | random times +0.018, better in 33%
+   by year +0/0 +0/0 +0/0 -4/27 +4/11 -2/2 | shown only: buy 15 min -0.133, short 4 h +0.209, buy 4 h -0.399
+   MARKS false false false false false false FAILED
+counted twice 12483 of 12483 equal

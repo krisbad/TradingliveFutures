@@ -1,7 +1,7 @@
 // PLAN32.md: the pick of round 30 with limit-order fees, plus fresh dates. node silver32.js part(0-3 new, 4-9 fresh) ; node silver32.js sum
 const M='/tmp/claude-0/s/494995305818/scratchpad/mid/',FR=M+'../fr/',fs=require('fs'),Q=9e5,H=36e5,DAY=864e5,A0=Date.UTC(2022,0,1),Y1=Date.UTC(2025,0,1),Z=Date.UTC(2026,11,1),W=7*DAY;
 const sun=(y,m,k)=>{const d=new Date(Date.UTC(y,m,1)).getUTCDay();return Date.UTC(y,m,1+(7-d)%7+7*(k-1),7);},off=t=>{const y=new Date(t).getUTCFullYear();return t>=sun(y,2,2)&&t<sun(y,10,1)-H?4:5;};
-let seed=+process.argv[2]+21;const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;const out=[];let chk=0,good=0;
+let seed=+process.argv[2]+21;const rnd=()=>(seed=(Math.imul(seed,1103515245)+12345&2147483647))/2147483648;const out=[];let chk=0,good=0;
 function go(r,s,si,fu,lo,hi,rank){const{o,h,l,c,n,t0}=r,A=new Float64Array(n).fill(NaN);{let a=0,k=0,pc=c[0];for(let i=(4-(t0/Q)%4)%4;i+4<=n;i+=4,k++){const X=Math.max(h[i],h[i+1],h[i+2],h[i+3]),V=Math.min(l[i],l[i+1],l[i+2],l[i+3]),tr=Math.max(X-V,Math.abs(X-pc),Math.abs(V-pc));a=k<24?(a*k+tr)/(k+1):a+(tr-a)/24;pc=c[i+3];if(k>=48)for(let j=i+3;j<Math.min(n,i+7);j++)A[j]=a;}}
  // lim: entered by limit (0.02%), else market
  const sim=(i,e,R,lim)=>{const S=e*(1+R),T=e*(1-2*R),end=i+95;let j=i,px=null,win=0;for(;j<=end;j++){if(h[j]>=S*(1-1e-12)){px=lim&&j===i?S:Math.max(S,o[j]);break;}if(!(lim&&j===i)&&l[j]<=T*.9995){px=T;win=1;break;}if(j===end){px=c[j];break;}}const a=t0+i*Q+6e4,b=t0+(j+1)*Q;let f=0;for(const x of fu)if(x[0]>=a&&x[0]<=b)f+=x[1];return{g:(1-px/e+f)/R,c:((lim?.0002:.0008)+(win?.0002:.0008))/R,n:j-i+1,win,px,f};};
