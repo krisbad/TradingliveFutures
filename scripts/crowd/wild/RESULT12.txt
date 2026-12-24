@@ -1,0 +1,35 @@
+steps 11073 months 61
+as tested                      +142R fall  19 1901 tr t 3.6 | +52 +16 +7 +38 +29 | held 20 h
+  second count: 7719 of 7719 equal to the live code
+
+A. BAD CONDITIONS
+entry 15 min late              +149R fall  16 1899 tr t 3.8 | +54 +11 +7 +39 +38 | held 20 h
+entry 30 min late              +156R fall  14 1901 tr t 4.1 | +57 +13 +11 +37 +38 | held 20 h
+entry 60 min late              +142R fall  20 1898 tr t 3.6 | +59 +9 +3 +37 +34 | held 20 h
+entry 0.1% worse               +117R fall  21 1901 tr t 2.9 | +45 +11 +2 +34 +26 | held 20 h
+stop filled 0.3% worse         +117R fall  24 1901 tr t 2.9 | +46 +11 -0 +34 +26 | held 20 h
+stop filled 1% worse            +59R fall  45 1901 tr t 1.4 | +32 -0 -17 +24 +20 | held 20 h
+target must be passed by 0.1%  +142R fall  19 1901 tr t 3.6 | +52 +16 +6 +38 +29 | held 20 h
+double costs                   +105R fall  27 1901 tr t 2.6 | +42 +8 -3 +32 +25 | held 20 h
+ALL BAD TOGETHER                +95R fall  30 1900 tr t 2.4 | +42 +1 -8 +29 +31 | held 20 h
+PASS A: YES
+
+B. ONE EXIT: 2022-24 R, t | 2025-26 R, t
+thirds (now)              +75R 2.3 | +67R 3.3 | all fall 19, +52 +16 +7 +38 +29; all bad together +95R
+all at TP1                +63R 2.0 | +54R 2.7 | all fall 16, +39 +9 +15 +27 +27; all bad together +64R
+all at TP2                +87R 2.6 | +65R 3.1 | all fall 19, +61 +22 +4 +31 +34; all bad together +117R
+all at TP3                +92R 2.5 | +67R 3.0 | all fall 22, +67 +20 +5 +37 +30; all bad together +119R
+no target, stop and 24 h  +74R 2.1 | +68R 3.0 | all fall 26, +58 +15 +1 +38 +30; all bad together +103R
+pick: all at TP2 | PASS B: YES
+
+C. SMALL ACCOUNT, Jan 2022 to Nov 2026: trades taken of 1901 , end, worst fall
+$15   0.5%: 0 tr, $15, 0%         1%: 7 tr, $15, 3%           2%: 1845 tr, $183, 34%      
+$30   0.5%: 6 tr, $30, 1%         1%: 1740 tr, $114, 19%      2%: 1899 tr, $366, 34%      
+$50   0.5%: 533 tr, $65, 7%       1%: 1886 tr, $180, 18%      2%: 1901 tr, $578, 34%      
+$100  0.5%: 1796 tr, $175, 12%    1%: 1901 tr, $375, 18%      2%: 1901 tr, $1156, 34%     
+$200  0.5%: 1901 tr, $397, 9%     1%: 1901 tr, $750, 18%      2%: 1901 tr, $2313, 34%     
+stop distance: 10% under 4.9%, middle 7.2%, 10% over 12.8%
+balance needed at 0.5% risk so that 9 of 10 trades reach $5: $128
+balance needed at 1% risk so that 9 of 10 trades reach $5: $64
+balance needed at 2% risk so that 9 of 10 trades reach $5: $32
+100 of 100 equal; by hand $12.48, test 12.48R
