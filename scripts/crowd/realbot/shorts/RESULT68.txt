@@ -1,0 +1,41 @@
+retest setups 2022-24 | 2025-26 | 2020-22: 33049 21094 10912  average +0.108 +0.053 +0.081
+
+version: kept share, R kept - dropped, t | 2022-24 | 2025-26 | 2020-22 | both checks
+more fall under the level      50% +0.129 (+0.041, t  1.5) | +0.064 (+0.021, t  0.7) | +0.049 (-0.065, t -1.3) | -0.007, t -0.3
+less fall under the level      50% +0.088 (-0.041, t -1.5) | +0.043 (-0.021, t -0.7) | +0.114 (+0.065, t  1.3) | +0.007, t 0.3
+more volume of the break       50% +0.136 (+0.055, t  1.5) | +0.037 (-0.031, t -0.6) | +0.048 (-0.058, t -1.1) | -0.042, t -1.0
+less volume of the break       50% +0.081 (-0.055, t -1.5) | +0.068 (+0.031, t  0.6) | +0.107 (+0.058, t  1.1) | +0.042, t 1.0
+more volume of the retest      50% +0.090 (-0.037, t -1.3) | +0.053 (+0.000, t  0.0) | +0.123 (+0.085, t  1.7) | +0.030, t 1.0
+less volume of the retest      50% +0.127 (+0.037, t  1.3) | +0.053 (-0.000, t -0.0) | +0.038 (-0.085, t -1.7) | -0.030, t -1.0
+more candles between           41% +0.129 (+0.035, t  1.6) | +0.074 (+0.036, t  1.1) | +0.068 (-0.022, t -0.5) | +0.016, t 0.6
+less candles between           59% +0.094 (-0.035, t -1.6) | +0.038 (-0.036, t -1.1) | +0.091 (+0.022, t  0.5) | -0.016, t -0.6
+more upper wick                50% +0.121 (+0.026, t  1.0) | +0.070 (+0.035, t  1.3) | +0.053 (-0.063, t -1.8) | +0.002, t 0.1
+less upper wick                50% +0.095 (-0.026, t -1.0) | +0.034 (-0.035, t -1.3) | +0.116 (+0.063, t  1.8) | -0.002, t -0.1
+more close under the level     50% +0.100 (-0.016, t -0.6) | +0.046 (-0.012, t -0.4) | +0.117 (+0.073, t  1.9) | +0.017, t 0.7
+less close under the level     50% +0.116 (+0.016, t  0.6) | +0.059 (+0.012, t  0.4) | +0.044 (-0.073, t -1.9) | -0.017, t -0.7
+more poke over the level       50% +0.113 (+0.010, t  0.6) | +0.053 (-0.000, t -0.0) | +0.067 (-0.029, t -1.1) | -0.010, t -0.6
+less poke over the level       50% +0.103 (-0.010, t -0.6) | +0.053 (+0.000, t  0.0) | +0.096 (+0.029, t  1.1) | +0.010, t 0.6
+more BTC over 50-day           56% +0.153 (+0.101, t  1.1) | -0.001 (-0.102, t -0.9) | +0.078 (-0.006, t -0.0) | -0.072, t -0.8
+less BTC over 50-day           44% +0.052 (-0.101, t -1.1) | +0.101 (+0.102, t  0.9) | +0.084 (+0.006, t  0.0) | +0.072, t 0.8
+more BTC over 200-day          69% +0.125 (+0.052, t  0.6) | +0.072 (+0.043, t  0.3) | +0.091 (+0.019, t  0.1) | +0.033, t 0.3
+less BTC over 200-day          31% +0.072 (-0.052, t -0.6) | +0.030 (-0.043, t -0.3) | +0.073 (-0.019, t -0.1) | -0.033, t -0.3
+more BTC over 30 days ago      56% +0.073 (-0.079, t -0.8) | +0.020 (-0.063, t -0.6) | +0.053 (-0.044, t -0.3) | -0.059, t -0.7
+less BTC over 30 days ago      44% +0.153 (+0.079, t  0.8) | +0.083 (+0.063, t  0.6) | +0.098 (+0.044, t  0.3) | +0.059, t 0.7
+entry: R per signal, change against now, t
+limit 0.25                     -0.029, t -3.0 | -0.009, t -0.8 | -0.018, t -1.5 | -0.012, t -1.4   filled 86%
+limit 0.5                      -0.041, t -2.5 | -0.016, t -0.8 | -0.033, t -1.4 | -0.022, t -1.4   filled 72%
+limit 0.5 else market          +0.006, t  0.9 | +0.011, t  1.7 | +0.009, t  0.8 | +0.010, t  1.8   filled 100%
+
+ACCOUNT 2022-24 | 2025-26 | 2020-22 (average of 11 runs)
+live now                 +23R fall  67 |  +10R fall  46 |  +29R fall  49
+no retests               +44R fall  63 |  -33R fall  66 |   +1R fall  46
+random skips: beats 86%
+PICK more candles between  +14R fall  70 |   -8R fall  52 |  +27R fall  50 | marks [False, False, False, False, False] FAILED
+PICK limit 0.5 else market   +6R fall  76 |   +9R fall  50 |  +55R fall  35 | marks [True, False, False, False] FAILED
+
+TAKEN BY THE ACCOUNT, retest shorts, 1 = the money at risk
+last 100 : 100 trades 2026-10-16 to 2026-11-30: 60 won (average +0.97), 40 lost (average -1.27), 0 about even, total +7.6, longest losing run 6
+last 300 : 300 trades 2026-05-24 to 2026-11-30: 171 won (average +0.98), 129 lost (average -1.20), 0 about even, total +13.4, longest losing run 9
+last 600 : 600 trades 2025-11-21 to 2026-11-30: 325 won (average +0.97), 275 lost (average -1.21), 0 about even, total -18.8, longest losing run 9
+blocks of 300, oldest first: +6 +17 -32 +13
+all shorts, last 300: 300 trades 2026-07-24 to 2026-11-30: 160 won (average +1.00), 140 lost (average -1.19), 0 about even, total -7.0, longest losing run 10
