@@ -1,0 +1,13 @@
+coins without daily file 0 | new record low in 0.030 of the moments
+
+1-40 (seen): every setup +0.043R (8119), first look +0.029, later +0.045, against other coins +0.063R
+   account +91R 1018 tr +0.089R won 54% t 2.6 fall 19 double costs +62R | by year  +27   -6  +15  +28  +27
+
+41-80: every setup +0.015R (14110), first look +0.007, later +0.016, against other coins +0.045R
+   account +95R 1499 tr +0.064R won 52% t 2.1 fall 18 double costs +50R | by year  +42  +10   +7  +16  +20
+
+81-120: every setup +0.054R (8083), first look +0.060, later +0.053, against other coins +0.032R
+   account +61R 814 tr +0.075R won 53% t 1.8 fall 21 double costs +40R | by year   +2   +3  +13  +34   +9
+
+41-120 together: +156R 2313 tr t 2.3; double costs +90R; against other coins of the moment +0.040R t 2.8; 2022-24 +76R, 2025-26 +80R; link with coins 1-40 +0.65
+MARKS [True, True, True, True, True] PASS | second count equal
