@@ -156,6 +156,12 @@ setInterval(() => {
   }
 }, 30000);
 
+// Dec 25 (owner): MY DAY, one Telegram message about the day just after midnight Nairobi (lib/dayreport.js). Only reads, own timer, apart from all trading. DAY_REPORT=0 = off
+setInterval(() => {
+  if (!JOB_TOKEN.on) return; // only on the server that runs the jobs (the VPS)
+  require('./lib/dayreport.js').run(handlers.auth.redis, handlers.auth.loadKey, (t) => handlers.scan.__test.deliver(t)).then((r) => { if (r) console.log('[day] ' + JSON.stringify(r)); }).catch((e) => console.error('[day]', e));
+}, 60000);
+
 // One-time password reset: set RESET_ACCT=<email> in Render, the server deletes that login on start
 // (only the password record acct:<email>; plans, journal and other data stay). Remove the variable afterwards.
 if (process.env.RESET_ACCT) {
