@@ -1,0 +1,22 @@
+
+125 WILD COIN SHORT: 1891 trades, 10 without candles; counted twice equal 15128 of 15128; stop middle 7.2%, price step middle 0.015%
+traded through wait  1 min: filled 79%, saves +0.007% (filled +0.060, not filled -0.187) | first +0.0007R (t 1.3) | 2025-26 +0.0011R (t 1.7) | both +0.0009R (t 2.0)
+traded through wait  3 min: filled 87%, saves +0.007% (filled +0.062, not filled -0.350) | first +0.0010R (t 1.4) | 2025-26 +0.0008R (t 1.0) | both +0.0010R (t 1.7)
+traded through wait  5 min: filled 89%, saves +0.009% (filled +0.063, not filled -0.444) | first +0.0015R (t 1.8) | 2025-26 +0.0007R (t 0.7) | both +0.0012R (t 1.9)
+traded through wait 15 min: filled 93%, saves +0.010% (filled +0.064, not filled -0.715) | first +0.0030R (t 3.4) | 2025-26 -0.0000R (t -0.0) | both +0.0019R (t 2.6)
+only touched   wait  1 min: filled 89%, saves +0.032% (filled +0.063, not filled -0.221) | first +0.0051R (t 10.3) | 2025-26 +0.0037R (t 7.3) | both +0.0046R (t 12.4)
+only touched   wait  3 min: filled 94%, saves +0.034% (filled +0.064, not filled -0.402) | first +0.0060R (t 9.7) | 2025-26 +0.0034R (t 4.4) | both +0.0051R (t 10.4)
+only touched   wait  5 min: filled 95%, saves +0.037% (filled +0.065, not filled -0.490) | first +0.0066R (t 10.0) | 2025-26 +0.0034R (t 4.1) | both +0.0055R (t 10.5)
+only touched   wait 15 min: filled 97%, saves +0.039% (filled +0.065, not filled -0.790) | first +0.0072R (t 9.5) | 2025-26 +0.0036R (t 4.0) | both +0.0060R (t 10.1)
+PICK wait 15 min FAILED | saves on a $6 position 0.06 cents, $50 0.5 cents a trade; all 1891 trades together +3.7R
+
+126 15m LONGS: 1469 trades, 0 without candles; counted twice equal 11752 of 11752; stop middle 1.5%, price step middle 0.011%
+traded through wait  1 min: filled 68%, saves +0.014% (filled +0.053, not filled -0.069) | first +0.0083R (t 4.3) | 2025-26 +0.0099R (t 4.4) | both +0.0090R (t 6.2)
+traded through wait  3 min: filled 80%, saves +0.015% (filled +0.058, not filled -0.152) | first +0.0108R (t 3.4) | 2025-26 +0.0092R (t 2.9) | both +0.0101R (t 4.5)
+traded through wait  5 min: filled 84%, saves +0.017% (filled +0.059, not filled -0.215) | first +0.0131R (t 3.5) | 2025-26 +0.0111R (t 3.4) | both +0.0122R (t 4.8)
+traded through wait 15 min: filled 91%, saves +0.019% (filled +0.062, not filled -0.414) | first +0.0163R (t 3.8) | 2025-26 +0.0117R (t 2.4) | both +0.0142R (t 4.4)
+only touched   wait  1 min: filled 82%, saves +0.035% (filled +0.064, not filled -0.102) | first +0.0232R (t 9.7) | 2025-26 +0.0233R (t 9.0) | both +0.0232R (t 13.2)
+only touched   wait  3 min: filled 90%, saves +0.039% (filled +0.066, not filled -0.198) | first +0.0274R (t 10.2) | 2025-26 +0.0244R (t 7.7) | both +0.0261R (t 12.6)
+only touched   wait  5 min: filled 92%, saves +0.039% (filled +0.066, not filled -0.269) | first +0.0285R (t 7.4) | 2025-26 +0.0240R (t 7.4) | both +0.0265R (t 10.2)
+only touched   wait 15 min: filled 95%, saves +0.040% (filled +0.067, not filled -0.466) | first +0.0308R (t 7.2) | 2025-26 +0.0214R (t 4.7) | both +0.0266R (t 8.4)
+PICK wait 15 min PASS | saves on a $6 position 0.12 cents, $50 1.0 cents a trade; all 1469 trades together +20.9R
