@@ -1,0 +1,6 @@
+# Round 100: 2 USDT at up to 25x, but one stop may cost only a part of the balance (Dec 25), written before the run
+Live: always 2 USDT x 25 = $50 (less where the coin allows less). On $15 one stop costs about a quarter of the balance: nearly all gone in 53% (as tested) or 74% (realistic edge) of redrawn years.
+Change tested: still 2 USDT margin and at most 25x, but the leverage of each trade is lowered until its full stop costs at most 3%, 5%, 8%, 10% or 15% of the balance. So the trades grow to $50 by themselves as the balance grows. Never under $5.50; if even that costs more than the larger of the cap and 5%, no trade. The 80% limit on all open stops stays.
+Same 1,901 trades, redraws and edges as LEV2-PLAN.md. $15 and, shown only, $30. Also shown: live x25, x5.
+PICK = the highest middle end with the realistic edge (+0.035R a trade) among the caps that keep: half gone in at most 20% of years as tested, and at most 35% with the realistic edge.
+PASS for the pick: (1) those two limits hold; (2) middle end over $15 with the realistic edge; (3) 48 real start months: middle over $15 and at most 25% end lower; (4) with no edge at all, nearly all gone (under $3) in at most 10% of years. Balances counted twice by separate code on the real start months.
