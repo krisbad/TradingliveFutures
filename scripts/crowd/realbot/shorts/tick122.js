@@ -1,0 +1,5 @@
+// PLAN122.md: price step in % of the price for each live setup. node tick122.js <K>:<set> ...
+const fs=require('fs'),S='/tmp/claude-0/s/494995305818/scratchpad/',dg=x=>{const q=String(+(+x).toPrecision(7));if(/e/.test(q))return Math.max(0,-Math.floor(Math.log10(+q))+6);const m=q.replace(/0+$/,'').split('.');return m[1]?m[1].length:0;},gcd=(a,b)=>{while(b){[a,b]=[b,a%b];}return a;};
+for(const a of process.argv.slice(2)){const[K,p]=a.split(':'),D=JSON.parse(fs.readFileSync(S+{S:`flt2/${p}`,N:`sm/out/${p}`,F:`fr/out/${p}`}[K]+'/bt-cache/15m-80d-top40.json')).k,o=JSON.parse(fs.readFileSync(S+`r116/${K}-${p}.json`)).every.filter(q=>q.at(-1)<3e7).map(q=>[0,0,q[0],q[3],q[2],q.at(-2),0,0,q[1]]),ix={},R=[];
+ for(const q of o){const k=D[q[2]+':15m'];ix[q[2]]??=new Map(k.map((r,i)=>[r[6],i]));const i=ix[q[2]].get(q[8]);if(i===undefined)continue;let d=0,g=0;const v=[];for(let j=Math.max(0,i-199);j<=i;j++)for(let z=1;z<5;z++){d=Math.max(d,dg(k[j][z]));v.push(+(+k[j][z]).toPrecision(7));}const e=10**d;for(const x of v)g=gcd(Math.round(x*e),g);R.push([q[2],q[8],100*g/e/+k[i][4],+k[i][4],q[3],q[4],q[5]]);}
+ fs.writeFileSync(S+`r122/${K}-${p}.json`,JSON.stringify(R));}

@@ -1,0 +1,37 @@
+setups 33544 step missing 0 step middle 0.011%, 9 of 10 under 0.047% costs middle 4.2% of 1R
+step %             0 to 0.01:  16167 setups, R each +0.113 | +0.033 | +0.076
+step %             0.01 to 0.03:  11369 setups, R each +0.099 | +0.042 | +0.046
+step %             0.03 to 0.05:   2936 setups, R each +0.059 | -0.030 | -0.015
+step %             0.05 to 0.08:   1524 setups, R each +0.102 | -0.050 | -0.206
+step %             0.08 to 9:   1548 setups, R each -0.033 | -0.065 |   -  
+costs, part of 1R  0 to 0.04:  15005 setups, R each +0.096 | +0.032 | +0.027
+costs, part of 1R  0.04 to 0.06:  10414 setups, R each +0.120 | +0.027 | +0.119
+costs, part of 1R  0.06 to 0.08:   4927 setups, R each +0.072 | +0.038 | +0.152
+costs, part of 1R  0.08 to 0.1:   1637 setups, R each +0.057 | -0.021 | +0.417
+costs, part of 1R  0.1 to 9:   1561 setups, R each +0.033 | -0.154 |   -  
+LIVE NOW                  +40R 1371 won 1104 lost, fall  83 |  -12R  818 won  680 lost, fall  62 |  +45R  623 won  527 lost, fall  46
+A step over 0.03%         +55R 1343 won 1064 lost, fall  71 |   +0R  790 won  639 lost, fall  55 |  +46R  617 won  521 lost, fall  51
+A step over 0.05%         +62R 1361 won 1083 lost, fall  73 |  +14R  806 won  650 lost, fall  47 |  +45R  623 won  529 lost, fall  48
+A step over 0.08%         +58R 1368 won 1088 lost, fall  79 |   +1R  810 won  660 lost, fall  48 |  +41R  622 won  531 lost, fall  50
+B costs over 6% of 1R     +96R 1166 won  888 lost, fall  45 |   -2R  667 won  552 lost, fall  60 |  +41R  588 won  503 lost, fall  43
+B costs over 8% of 1R     +87R 1292 won 1014 lost, fall  56 |  +27R  787 won  626 lost, fall  45 |  +34R  612 won  526 lost, fall  49
+B costs over 10% of 1R    +57R 1335 won 1060 lost, fall  63 |  +27R  799 won  631 lost, fall  43 |  +43R  621 won  531 lost, fall  49
+PICK B costs over 6% of 1R beats 92% of random skips (middle +92R) MARKS False True True FAILED
+
+C waiting limit order: 1500 setups, 0 without 1 minute candles; counted twice equal 6000 of 6000
+wait  1 min: filled 86%, saves +0.0163% of the position (filled +0.041%, not filled -0.141%) | R a trade 2022-24 +0.0055 (t 5.5) | 2025-26 +0.0104 (t 9.3) | both +0.0071 (t 9.0)
+wait  3 min: filled 93%, saves +0.0192% of the position (filled +0.042%, not filled -0.270%) | R a trade 2022-24 +0.0074 (t 6.1) | 2025-26 +0.0112 (t 6.3) | both +0.0086 (t 8.6)
+wait  5 min: filled 94%, saves +0.0217% of the position (filled +0.042%, not filled -0.303%) | R a trade 2022-24 +0.0079 (t 6.5) | 2025-26 +0.0125 (t 8.4) | both +0.0094 (t 9.7)
+wait 15 min: filled 96%, saves +0.0166% of the position (filled +0.042%, not filled -0.622%) | R a trade 2022-24 +0.0053 (t 2.1) | 2025-26 +0.0128 (t 7.1) | both +0.0077 (t 4.2)
+PICK wait 5 min PASS
+
+HARDER FILLS: order one price step above the last price, filled only if the price trades above it
+0 min late, wait 1 min: filled 77% | 2022-24 +0.0068R (t 5.4) | 2025-26 +0.0106R (t 7.6)
+0 min late, wait 3 min: filled 87% | 2022-24 +0.0089R (t 5.4) | 2025-26 +0.0116R (t 5.0)
+0 min late, wait 5 min: filled 89% | 2022-24 +0.0094R (t 5.2) | 2025-26 +0.0135R (t 6.3)
+1 min late, wait 1 min: filled 76% | 2022-24 +0.0062R (t 5.4) | 2025-26 +0.0076R (t 3.5)
+1 min late, wait 3 min: filled 85% | 2022-24 +0.0076R (t 5.0) | 2025-26 +0.0109R (t 5.7)
+1 min late, wait 5 min: filled 88% | 2022-24 +0.0066R (t 3.7) | 2025-26 +0.0106R (t 4.4)
+2 min late, wait 1 min: filled 77% | 2022-24 +0.0086R (t 8.3) | 2025-26 +0.0095R (t 4.8)
+2 min late, wait 3 min: filled 86% | 2022-24 +0.0076R (t 5.0) | 2025-26 +0.0124R (t 5.6)
+2 min late, wait 5 min: filled 89% | 2022-24 +0.0075R (t 4.3) | 2025-26 +0.0124R (t 4.2)

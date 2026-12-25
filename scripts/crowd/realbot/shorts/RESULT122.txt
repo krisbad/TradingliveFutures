@@ -1,0 +1,9 @@
+setups 71671 step over 0.05%: 13404
+after costs  2022-24  coarse -0.007R (6893) | others +0.096R (32692) | difference -0.104R (t -2.5)
+after costs  2025-26  coarse +0.002R (6300) | others +0.026R (23448) | difference -0.024R (t -0.7)
+after costs  both     coarse -0.003R (13193) | others +0.067R (56140) | difference -0.070R (t -2.5)
+before costs 2022-24  coarse +0.090R (6893) | others +0.163R (32692) | difference -0.074R (t -1.8)
+before costs 2025-26  coarse +0.078R (6300) | others +0.088R (23448) | difference -0.010R (t -0.3)
+before costs both     coarse +0.084R (13193) | others +0.132R (56140) | difference -0.048R (t -1.7)
+PASS
+price steps by second code 300 of 300 equal
