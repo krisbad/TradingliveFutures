@@ -1,0 +1,6 @@
+ROUNDS 123 AND 124: DOJI (Dec 26, owner's idea), written before any result. Doji = body at most 10% of the candle's range.
+123 AS A FILTER on the real bot's 15m shorts (over $30M, crypto, exits as live, real money and funding, exact live limits). Take only shorts with: a the bot's own tag, gravestone (upper wick 70% or more of the range) on the signal candle or the one before | b any doji there | c any doji within the last 4 candles | d none within the last 4 candles.
+ PICK on 2022-24 (highest weekly t of these trades against the others, 100 trades or more). PASS: better than the others in 2025-26 and 2020-22, together t 2; the account more R than live and plus in both; beats 90% of 40 random skips of the same size.
+124 AS ITS OWN ENTRY, 15m, short and buy (mirror), candle range at least half of ATR 14: e gravestone, with the trend (800-candle average) | f gravestone that makes a new 24 h high | g any doji after 3 candles up, then a close under its low | h as g, with the trend.
+ In at the next open; stop 4 ATR (1.44 to 4.8%), target 1.5R | 3R, out after 24 h, 0.14% costs, stops 0.1% worse, real funding; coins 1-120, crypto, Jan 2022 - Nov 2026. PICK and the 5 PASS marks of PLAN118.
+Everything counted twice, signals written again in separate code, future cut off. Pass = VPS test next.
