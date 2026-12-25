@@ -1,0 +1,20 @@
+counted twice 49620 of 49620 equal
+trades, R each (t): 1-40 2022-24 | 1-40 2025-26 | 41-80 | 81-120
+shorts pay, 4 h before, BUY, out before payment       639 +0.011 (0.6) |    98 -0.023 (-0.6) |   564 -0.009 (-0.4) |   289 -0.016 (-0.7)
+shorts pay, 4 h before, BUY, 24 h                     639 +0.009 (0.2) |    98 +0.197 (2.0) |   564 +0.013 (0.3) |   289 -0.031 (-0.6)
+shorts pay, 4 h before, SHORT, out before payment     639 -0.060 (-3.4) |    98 -0.031 (-0.8) |   564 -0.032 (-1.7) |   289 -0.030 (-1.2)
+shorts pay, 4 h before, SHORT, 24 h                   639 -0.077 (-1.8) |    98 -0.258 (-3.1) |   564 -0.077 (-1.9) |   289 -0.029 (-0.5)
+shorts pay, 2 h before, BUY, out before payment       711 -0.004 (-0.3) |   692 +0.001 (0.0) |  1421 -0.013 (-1.4) |   652 -0.005 (-0.4)
+shorts pay, 2 h before, BUY, 24 h                     711 +0.026 (0.6) |   692 +0.029 (0.8) |  1421 -0.037 (-1.5) |   652 -0.020 (-0.6)
+shorts pay, 2 h before, SHORT, out before payment     711 -0.041 (-3.6) |   692 -0.041 (-3.3) |  1421 -0.031 (-3.5) |   652 -0.038 (-2.8)
+shorts pay, 2 h before, SHORT, 24 h                   711 -0.072 (-1.7) |   692 -0.095 (-2.9) |  1421 -0.027 (-1.1) |   652 -0.008 (-0.2)
+longs pay, 4 h before, BUY, out before payment       1077 -0.041 (-1.5) |     7 -0.361 (-1.8) |  1014 -0.043 (-1.5) |   797 -0.104 (-3.4)
+longs pay, 4 h before, BUY, 24 h                     1077 -0.178 (-3.8) |     7 -0.504 (-1.9) |  1014 -0.170 (-2.7) |   797 -0.167 (-2.9)
+longs pay, 4 h before, SHORT, out before payment     1077 -0.020 (-0.8) |     7 +0.365 (1.7) |  1014 -0.020 (-0.7) |   797 +0.043 (1.4)
+longs pay, 4 h before, SHORT, 24 h                   1077 +0.088 (1.6) |     7 +0.866 (1.9) |  1014 +0.082 (1.1) |   797 +0.077 (1.0)
+longs pay, 2 h before, BUY, out before payment       1222 -0.016 (-1.2) |   412 -0.049 (-2.9) |  1669 -0.022 (-1.4) |  1141 -0.056 (-3.1)
+longs pay, 2 h before, BUY, 24 h                     1222 -0.182 (-4.8) |   412 -0.072 (-1.5) |  1669 -0.151 (-3.7) |  1141 -0.158 (-3.5)
+longs pay, 2 h before, SHORT, out before payment     1222 -0.034 (-2.2) |   412 +0.012 (0.7) |  1669 -0.029 (-1.9) |  1141 -0.002 (-0.1)
+longs pay, 2 h before, SHORT, 24 h                   1222 +0.091 (2.1) |   412 +0.049 (1.1) |  1669 +0.070 (1.6) |  1141 +0.071 (1.4)
+PICK longs pay, 2 h before, SHORT, 24 h: unseen together +0.068 t 1.8, double costs +0.044, without 10 best +198R
+MARKS true false true true FAILED
