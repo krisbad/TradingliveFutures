@@ -1,0 +1,109 @@
+Counting, a minute or two...
+======== WILD COIN SHORT, 2 USDT, UP TO x25 WITH A CAP, $15 BALANCE (send this) ========
+1901 trades 2022 to Nov 2026, +142R; one year each
+
+x25 = $50 (LIVE)
+ 48 real start months middle $2, half gone 71%, nearly all gone 60%, ends lower 58%, 171 trades, 10.7% at risk
+ edge as tested       middle $2, half gone 66%, nearly all gone 53%, ends lower 52%, 211 trades, 9.8% at risk
+ realistic edge       middle $2, half gone 81%, nearly all gone 74%, ends lower 73%, 146 trades, 13.4% at risk
+ no edge              middle $1, half gone 93%, nearly all gone 89%, ends lower 90%, 91 trades, 17.4% at risk
+x5 = $10
+ 48 real start months middle $31, half gone 25%, nearly all gone 0%, ends lower 17%, 381 trades, 4.3% at risk
+ edge as tested       middle $34, half gone 12%, nearly all gone 3%, ends lower 5%, 387 trades, 3.9% at risk
+ realistic edge       middle $22, half gone 35%, nearly all gone 16%, ends lower 30%, 365 trades, 5.1% at risk
+ no edge              middle $9, half gone 66%, nearly all gone 44%, ends lower 65%, 317 trades, 6.5% at risk
+small sizes, risk 2% (can be set today)
+ 48 real start months middle $22, half gone 0%, nearly all gone 0%, ends lower 27%, 366 trades, 2.6% at risk
+ edge as tested       middle $25, half gone 2%, nearly all gone 0%, ends lower 11%, 374 trades, 2.5% at risk
+ realistic edge       middle $16, half gone 10%, nearly all gone 0%, ends lower 43%, 357 trades, 2.8% at risk
+ no edge              middle $12, half gone 28%, nearly all gone 0%, ends lower 75%, 333 trades, 3.0% at risk
+up to x25, a stop costs at most 3%
+ 48 real start months middle $26, half gone 0%, nearly all gone 0%, ends lower 23%, 367 trades, 3.2% at risk
+ edge as tested       middle $28, half gone 2%, nearly all gone 0%, ends lower 12%, 375 trades, 3.2% at risk
+ realistic edge       middle $17, half gone 11%, nearly all gone 0%, ends lower 42%, 357 trades, 3.3% at risk
+ no edge              middle $12, half gone 30%, nearly all gone 0%, ends lower 73%, 331 trades, 3.4% at risk
+up to x25, a stop costs at most 5%
+ 48 real start months middle $36, half gone 6%, nearly all gone 0%, ends lower 27%, 358 trades, 5.0% at risk
+ edge as tested       middle $34, half gone 10%, nearly all gone 0%, ends lower 16%, 369 trades, 4.9% at risk
+ realistic edge       middle $16, half gone 30%, nearly all gone 0%, ends lower 46%, 340 trades, 5.0% at risk
+ no edge              middle $10, half gone 55%, nearly all gone 0%, ends lower 76%, 301 trades, 5.0% at risk
+up to x25, a stop costs at most 8%
+ 48 real start months middle $54, half gone 44%, nearly all gone 4%, ends lower 42%, 331 trades, 7.2% at risk
+ edge as tested       middle $47, half gone 35%, nearly all gone 2%, ends lower 23%, 370 trades, 7.2% at risk
+ realistic edge       middle $11, half gone 66%, nearly all gone 10%, ends lower 59%, 329 trades, 7.7% at risk
+ no edge              middle $4, half gone 87%, nearly all gone 23%, ends lower 85%, 276 trades, 7.9% at risk
+up to x25, a stop costs at most 10%
+ 48 real start months middle $49, half gone 48%, nearly all gone 33%, ends lower 44%, 313 trades, 8.4% at risk
+ edge as tested       middle $51, half gone 48%, nearly all gone 13%, ends lower 29%, 361 trades, 8.3% at risk
+ realistic edge       middle $7, half gone 77%, nearly all gone 38%, ends lower 65%, 309 trades, 9.3% at risk
+ no edge              middle $3, half gone 91%, nearly all gone 66%, ends lower 89%, 247 trades, 9.7% at risk
+up to x25, a stop costs at most 15%
+ 48 real start months middle $39, half gone 67%, nearly all gone 44%, ends lower 46%, 267 trades, 10.3% at risk
+ edge as tested       middle $50, half gone 64%, nearly all gone 40%, ends lower 41%, 312 trades, 10.2% at risk
+ realistic edge       middle $2, half gone 84%, nearly all gone 71%, ends lower 74%, 237 trades, 12.2% at risk
+ no edge              middle $2, half gone 94%, nearly all gone 88%, ends lower 91%, 171 trades, 13.5% at risk
+
+balances by second code: 240 of 240 equal
+ANSWER for: up to x25, a stop costs at most 3%
+yes  half gone: at most 20% as tested, 35% realistic
+yes  realistic edge: middle end over $15
+yes  real start months: middle over $15, at most 25% lower
+yes  no edge: nearly all gone in at most 10%
+PASS
+
+The 15m bot, which uses the same balance, is not in these numbers.
+======== END ========
+======== WILD COIN SHORT, 2 USDT, UP TO x25 WITH A CAP, $30 BALANCE (send this) ========
+1901 trades 2022 to Nov 2026, +142R; one year each
+
+x25 = $50 (LIVE)
+ 48 real start months middle $111, half gone 52%, nearly all gone 35%, ends lower 38%, 277 trades, 8.3% at risk
+ edge as tested       middle $119, half gone 44%, nearly all gone 22%, ends lower 22%, 324 trades, 7.3% at risk
+ realistic edge       middle $13, half gone 69%, nearly all gone 50%, ends lower 52%, 248 trades, 10.0% at risk
+ no edge              middle $2, half gone 87%, nearly all gone 75%, ends lower 79%, 176 trades, 12.9% at risk
+x5 = $10
+ 48 real start months middle $46, half gone 0%, nearly all gone 0%, ends lower 17%, 381 trades, 2.3% at risk
+ edge as tested       middle $49, half gone 1%, nearly all gone 0%, ends lower 4%, 392 trades, 2.2% at risk
+ realistic edge       middle $37, half gone 9%, nearly all gone 1%, ends lower 29%, 391 trades, 2.7% at risk
+ no edge              middle $26, half gone 32%, nearly all gone 6%, ends lower 63%, 386 trades, 3.3% at risk
+small sizes, risk 2% (can be set today)
+ 48 real start months middle $50, half gone 0%, nearly all gone 0%, ends lower 17%, 381 trades, 2.0% at risk
+ edge as tested       middle $50, half gone 0%, nearly all gone 0%, ends lower 5%, 391 trades, 2.1% at risk
+ realistic edge       middle $36, half gone 2%, nearly all gone 0%, ends lower 26%, 391 trades, 2.1% at risk
+ no edge              middle $28, half gone 10%, nearly all gone 0%, ends lower 60%, 389 trades, 2.2% at risk
+up to x25, a stop costs at most 3%
+ 48 real start months middle $60, half gone 0%, nearly all gone 0%, ends lower 19%, 381 trades, 3.0% at risk
+ edge as tested       middle $59, half gone 1%, nearly all gone 0%, ends lower 7%, 391 trades, 3.0% at risk
+ realistic edge       middle $37, half gone 7%, nearly all gone 0%, ends lower 32%, 390 trades, 3.0% at risk
+ no edge              middle $25, half gone 26%, nearly all gone 0%, ends lower 66%, 385 trades, 3.1% at risk
+up to x25, a stop costs at most 5%
+ 48 real start months middle $88, half gone 23%, nearly all gone 0%, ends lower 31%, 380 trades, 4.7% at risk
+ edge as tested       middle $77, half gone 10%, nearly all gone 0%, ends lower 12%, 390 trades, 4.6% at risk
+ realistic edge       middle $35, half gone 33%, nearly all gone 0%, ends lower 43%, 383 trades, 4.9% at risk
+ no edge              middle $17, half gone 63%, nearly all gone 0%, ends lower 76%, 366 trades, 5.0% at risk
+up to x25, a stop costs at most 8%
+ 48 real start months middle $96, half gone 42%, nearly all gone 0%, ends lower 40%, 379 trades, 6.5% at risk
+ edge as tested       middle $94, half gone 29%, nearly all gone 0%, ends lower 17%, 388 trades, 6.2% at risk
+ realistic edge       middle $29, half gone 60%, nearly all gone 3%, ends lower 51%, 371 trades, 7.1% at risk
+ no edge              middle $8, half gone 83%, nearly all gone 10%, ends lower 81%, 338 trades, 7.6% at risk
+up to x25, a stop costs at most 10%
+ 48 real start months middle $97, half gone 44%, nearly all gone 2%, ends lower 42%, 369 trades, 7.4% at risk
+ edge as tested       middle $101, half gone 38%, nearly all gone 4%, ends lower 18%, 384 trades, 6.8% at risk
+ realistic edge       middle $23, half gone 67%, nearly all gone 17%, ends lower 53%, 359 trades, 8.3% at risk
+ no edge              middle $5, half gone 87%, nearly all gone 44%, ends lower 83%, 311 trades, 9.1% at risk
+up to x25, a stop costs at most 15%
+ 48 real start months middle $101, half gone 54%, nearly all gone 38%, ends lower 40%, 312 trades, 8.2% at risk
+ edge as tested       middle $110, half gone 45%, nearly all gone 16%, ends lower 21%, 365 trades, 7.7% at risk
+ realistic edge       middle $14, half gone 72%, nearly all gone 44%, ends lower 55%, 313 trades, 10.0% at risk
+ no edge              middle $2, half gone 88%, nearly all gone 74%, ends lower 83%, 245 trades, 11.7% at risk
+
+balances by second code: 240 of 240 equal
+ANSWER for: up to x25, a stop costs at most 3%
+yes  half gone: at most 20% as tested, 35% realistic
+yes  realistic edge: middle end over $30
+yes  real start months: middle over $30, at most 25% lower
+yes  no edge: nearly all gone in at most 10%
+PASS
+
+The 15m bot, which uses the same balance, is not in these numbers.
+======== END ========

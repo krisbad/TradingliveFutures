@@ -7,7 +7,7 @@ const lev = R => Math.max(1, Math.min(5, Math.floor(1 / (1.4 * R + .05)))), MINP
 // position in $ for a balance and a stop; 0 = skip
 const now = (e, R) => one(e, R) >= MINP ? one(e, R) : MINP * R > .05 * e ? 0 : MINP;
 const cap = c => (e, R) => { const x = Math.min(50, c * e / R); return x >= MINP ? x : MINP * R <= Math.max(c, .05) * e ? MINP : 0; }, CAPS = [3, 5, 8, 10, 15];
-const V = { 'x25 = $50 (LIVE)': () => 50, 'x5 = $10': () => 10 }, X = { 'x25 = $50 (LIVE)': 25, 'x5 = $10': 5 }, G = () => true; for (const c of CAPS) { const n = `up to x25, a stop costs at most ${c}%`; V[n] = cap(c / 100); X[n] = 0; }
+const V = { 'x25 = $50 (LIVE)': () => 50, 'x5 = $10': () => 10, 'small sizes, risk 2% (can be set today)': (e, R) => { const x = Math.min(e * .02 / R, e); return x >= MINP ? x : MINP * R > .05 * e ? 0 : MINP; } }, X = { 'x25 = $50 (LIVE)': 25, 'x5 = $10': 5 }, G = () => true; for (const c of CAPS) { const n = `up to x25, a stop costs at most ${c}%`; V[n] = cap(c / 100); X[n] = 0; }
 const all = []; { let op = []; const rest = {}; for (const [t, c] of S) { op = op.filter(x => x > t); for (const q of c) { if (op.length >= 3) break; if ((rest[q.s] || 0) > t) continue; rest[q.s] = t + DAY; op.push(t + q.d); all.push(q.r); } } }
 function run(steps, size, cut, x, guard) { 
   let eq = B0, low = B0, op = [], n = 0, risk = 0; const rest = {};

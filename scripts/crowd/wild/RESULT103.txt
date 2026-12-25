@@ -1,0 +1,15 @@
+counted twice 744473 of 744473 equal
+FRESH Nov 2020 - Dec 2021   5918 setups -0.011R (t -0.2), double costs -0.034, against other coins of the moment +0.061 (t 2.2, 4210) || account -2R 378 won 366 lost fall 38
+1-40, 2022-24               1227 setups +0.092R (t 2.1), double costs +0.066, against other coins of the moment +0.065 (t 2.2, 1118) || account +17R 179 won 140 lost fall 16
+1-40, 2025-26                414 setups +0.061R (t 1.4), double costs +0.045, against other coins of the moment +0.094 (t 1.9, 414) || account +16R 223 won 176 lost fall 14
+41-80                       1678 setups +0.080R (t 1.9), double costs +0.056, against other coins of the moment +0.026 (t 0.9, 1526) || account +7R 404 won 356 lost fall 26
+81-120                      1146 setups +0.072R (t 1.5), double costs +0.046, against other coins of the moment -0.030 (t -0.8, 1061) || account +5R 202 won 194 lost fall 13
+  fresh from 2021-10-04 1082 +0.014
+  fresh from 2021-07-16 922 +0.084
+  fresh from 2021-04-27 768 +0.071
+  fresh from 2021-02-06 2498 -0.055
+  fresh from 2020-11-18 648 -0.112
+per year, account 1-40: -1 | -5 | +23 | -6 | +22   Wild: +52 | +16 | +7 | +38 | +29
+2022-24: link of weeks +0.05, weekly t: this 0.95, Wild 2.32, both 2.43, half of this 2.45
+2025-26: link of weeks +0.18, weekly t: this 0.87, Wild 3.33, both 2.81, half of this 3.18
+MARKS false true false false FAILED
