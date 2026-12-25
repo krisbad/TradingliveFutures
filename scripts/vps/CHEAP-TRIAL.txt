@@ -1,0 +1,29 @@
+======== CHEAPER FILLS, 15m SHORTS (send this) ========
+14 of 14 data sets, 7 periods of 80 days, live rules and limits, real funding
+check: 38123 of 38123 setups equal to the bot, 1500 of 1500 fills equal in dollars
+
+1 WAITING ENTRY (limit sell, 5 minutes, then market)
+1500 trades: 89% filled, saves 0.027% of the position
+first half +0.0091R, second half +0.0139R a trade, t 6.9
+PASS
+
+2 NO SHORTS IN COINS WITH A COARSE PRICE STEP
+coins 1-40: coarse 270 setups -0.060R, others 3582 setups +0.037R
+coins 41-80: coarse 546 setups -0.009R, others 3179 setups +0.011R
+account better or equal in 3 of 7 periods
+NOT PASSED
+
+ACCOUNT            R  won lost fall
+LIVE NOW           -25  735  622   32
+waiting entry       -4  737  622   31
+skip coarse step   -23  705  602   32
+both                -7  708  606   31
+
+by period, old to new
+LIVE NOW: +5 | -22 | +1 | -2 | +3 | -3 | -7
+waiting entry: +7 | -17 | +3 | +1 | +5 | +1 | -5
+skip coarse step: +4 | -30 | +11 | +12 | +7 | -17 | -10
+both: +6 | -25 | +13 | +13 | +7 | -14 | -7
+
+Cheaper fills help every trade a little. They do not prove that the shorts earn.
+======== END ========
