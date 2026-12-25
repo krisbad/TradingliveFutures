@@ -1,0 +1,4 @@
+ROUND 117: ONE TARGET, STOP LEFT ALONE (Dec 26), written before any account result, but AFTER seeing in round 116 that one target at 3R beats live on the same setups in all six groups (over $30M +0.083R, t 2.6; $5-30M +0.051R, t 1.4). So this is not a blind test: a pass only earns a VPS test, never a push.
+Versions on ALL 15m shorts (SMA20 3 ATR, retest 4 ATR stop): 3R | 2.5R | 3R but out after 24 h (owner wants trades within 1 to 24 h) | live split 60/40 with the stop left at its full distance until TP3 (shows which half of the change matters).
+Exact live limits, real money and funding, over $30M. PASS for a version: account more R than live and plus in 2022-24, 2025-26 and 2020-22; same setups all together t 2 or more; worst fall in no period more than 10R deeper; better in at least 15 of the 24 stretches. Shown: trades won and lost, longest losing run, hours held, double costs.
+Second count: 200 trades in plain dollars by separate code.
