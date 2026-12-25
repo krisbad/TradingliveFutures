@@ -547,3 +547,7 @@ Longs only (shorts are the same in every row: A +95.1R, B +26.4R). Owner's decis
   - 75, retest on the chart of the coin priced in Bitcoin: -0.008 | -0.016 | 0.000R; both charts together +0.006 | +0.001 | +0.016R.
   - 76, again after a stopped retest +0.037 | -0.017 | +0.010R; trap after the retest (back over the line, then under again) +0.034 (t 1.1) | +0.001 | +0.022R, account 4 open +95 | +58 | +26R but no better than random times (2%) and minus with double costs.
   - 502,905 of 502,905 trades counted twice equal, no future data.
+- **THREE NEW KINDS OF 15m SHORT, NOT RETESTS (Dec 25, `PLAN77.md` in git first, `three77.js`, `check77.js`, `RESULT77.txt` in `scripts/crowd/wild/`; 6 kinds x 2 exits x with/without downtrend, coins 1-120, 2022 - Nov 2026): ALL FAILED.** R a trade 2022-24 | 2025-26 | coins 41-120, with thirds:
+  - 77, new high without buying pressure -0.021 | -0.033 | +0.003; buyers absorbed -0.060 | -0.002 | -0.030 (60/40 on 2022-24 t -3.2). 79, slow grind -0.028 | +0.015 | +0.003; seller wall -0.040 | +0.004 | -0.002. None of these plus on 2022-24.
+  - 78, today's gain gone -0.015 | -0.016 | -0.022; **yesterday's gain gone +0.021 | +0.020 | +0.057**, the only one plus in all three, but the pick (60/40, downtrend) +0.098 (t 1.5), then -0.105, double costs minus.
+  - 176,819 of 176,819 counted twice equal; setups found by two separate programs 369 of 369; no future data.
