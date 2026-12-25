@@ -1,0 +1,32 @@
+version                               coins 1-40 2022-24: trades, R each, t | 2025-26 | coins 41-120 | coins 1-40 by year
+7 trap after the retest, H thirds       6529 +0.034  1.1 |  4963 +0.001  0.0 | 16936 +0.022  0.9 | +147  -27  +99  -70  +76
+6 again after the stop, H thirds        4241 +0.037  1.1 |  3390 -0.017 -0.5 | 11229 +0.010  0.4 | +112  -13  +60   +6  -64
+6 again after the stop, B 60/40         4241 +0.017  0.5 |  3392 -0.008 -0.2 | 11231 -0.019 -0.8 |  +43  -17  +47   +8  -34
+7 trap after the retest, B 60/40        6530 +0.011  0.4 |  4968 -0.003 -0.1 | 16946 -0.001 -0.0 |  +84  -71  +58  -67  +53
+5 both charts retest, B 60/40           6170 +0.006  0.2 |  4693 +0.001  0.0 | 17337 +0.016  0.6 | +141 -187  +81   -5  +12
+0 live-like retest, H thirds           12383 +0.004  0.2 |  8865 -0.002 -0.1 | 31122 +0.012  0.5 | +304 -280  +27  -51  +36
+5 both charts retest, H thirds          6167 +0.000  0.0 |  4684 +0.011  0.3 | 17318 +0.022  0.8 | +175 -174   +0  +32  +20
+0 live-like retest, B 60/40            12386 -0.002 -0.1 |  8876 -0.021 -0.7 | 31146 -0.001 -0.1 | +206 -347 +122 -140  -49
+4 retest on the BTC chart, H thirds    13033 -0.008 -0.3 |  8664 -0.016 -0.6 | 33631 +0.000  0.0 | +144 -334  +82 -130  -11
+4 retest on the BTC chart, B 60/40     13035 -0.018 -0.7 |  8675 -0.028 -1.0 | 33651 -0.006 -0.3 |  +88 -429 +104 -199  -41
+1 BTC retest, late coins, H thirds      3161 -0.072 -1.4 |  2680 -0.025 -0.5 |  8931 -0.027 -0.7 | -128 -167  +68  -68   +1
+3 BTC and coin retest, H thirds         3945 -0.078 -1.5 |  2798 -0.038 -0.6 |  9166 -0.027 -0.6 |   +2 -247  -62  -97   -8
+2 BTC retest, weak coins, H thirds      8834 -0.075 -1.7 |  6454 +0.019  0.4 | 22276 -0.012 -0.3 | -254 -481  +72  +76  +45
+1 BTC retest, late coins, B 60/40       3161 -0.111 -1.9 |  2681 -0.043 -0.8 |  8922 -0.054 -1.3 | -131 -215   -3 -129  +15
+2 BTC retest, weak coins, B 60/40       8835 -0.110 -2.4 |  6457 +0.012  0.2 | 22261 -0.042 -1.0 | -491 -503  +19   -8  +87
+3 BTC and coin retest, B 60/40          3946 -0.133 -2.5 |  2799 -0.049 -0.8 |  9166 -0.076 -1.5 | -127 -287 -111 -134   -3
+
+ROUND 74
+NONE plus on 2022-24: FAILED
+
+ROUND 75
+PICK 5 both charts retest, B 60/40
+double costs -0.050 | -0.034R each; better than random times in 24%, by -0.005R; account 4 open, 2022-24 +1R (3001 tr, fall 99) | 2025-26 -11R (2532 tr, fall 71) | coins 41-120 -75R (6115 tr, fall 137)
+MARKS false false false false false FAILED
+
+ROUND 76
+PICK 7 trap after the retest, H thirds
+double costs -0.035 | -0.012R each; better than random times in 2%, by -0.015R; account 4 open, 2022-24 +95R (2597 tr, fall 51) | 2025-26 +58R (1994 tr, fall 32) | coins 41-120 +26R (5030 tr, fall 77)
+MARKS false false false false true FAILED
+Bitcoin runs 2021-12-01 175296 retests 1047
+Bitcoin candle at the right time: 20 of 20 | no future data: 80 of 80 lists equal after cutting | conditions hold: 8376 of 8376
