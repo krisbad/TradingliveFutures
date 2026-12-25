@@ -1,0 +1,25 @@
+version: trades, won, R each after costs (before costs), t: coins 1-40 2022-24 | 2025-26 | coins 41-120
+124 h as g, with the trend, short, 3R                      4390 41% +0.026 (+0.085)   0.6 |   3190 41% -0.007 (+0.050)  -0.2 |  10682 39% -0.018 (+0.035)  -0.6
+124 e long-wick doji, with the trend, short, 3R           16117 40% +0.008 (+0.068)   0.2 |  11602 39% -0.044 (+0.013)  -1.3 |  41114 39% -0.004 (+0.050)  -0.2
+124 g doji after 3 candles, then broken, short, 3R         8114 41% +0.006 (+0.063)   0.2 |   5387 41% -0.012 (+0.044)  -0.3 |  19016 40% -0.017 (+0.036)  -0.7
+124 h as g, with the trend, short, 1.5R                    4390 46% +0.001 (+0.060)   0.0 |   3190 46% +0.005 (+0.062)   0.2 |  10682 44% -0.029 (+0.024)  -1.2
+124 g doji after 3 candles, then broken, short, 1.5R       8114 46% -0.003 (+0.053)  -0.1 |   5387 45% -0.024 (+0.033)  -0.8 |  19016 44% -0.021 (+0.031)  -1.2
+124 e long-wick doji, with the trend, short, 1.5R         16117 45% -0.014 (+0.046)  -0.6 |  11602 44% -0.025 (+0.032)  -1.0 |  41114 44% -0.022 (+0.033)  -1.1
+124 f long-wick doji at the 24 h extreme, short, 3R        4123 42% -0.074 (-0.021)  -2.1 |   2647 43% -0.021 (+0.032)  -0.5 |   9957 42% -0.023 (+0.027)  -0.9
+124 f long-wick doji at the 24 h extreme, short, 1.5R      4123 44% -0.071 (-0.018)  -2.5 |   2647 46% -0.029 (+0.024)  -0.9 |   9957 45% -0.033 (+0.017)  -1.6
+124 f long-wick doji at the 24 h extreme, BUY, 3R          4437 39% -0.107 (-0.056)  -2.6 |   3314 35% -0.159 (-0.108)  -4.2 |  11596 38% -0.096 (-0.048)  -3.3
+124 h as g, with the trend, BUY, 3R                        3764 35% -0.139 (-0.085)  -3.6 |   2138 34% -0.124 (-0.068)  -3.0 |   7950 33% -0.153 (-0.102)  -5.4
+124 f long-wick doji at the 24 h extreme, BUY, 1.5R        4437 42% -0.125 (-0.074)  -3.7 |   3314 39% -0.158 (-0.107)  -5.1 |  11596 42% -0.102 (-0.053)  -4.1
+124 h as g, with the trend, BUY, 1.5R                      3764 40% -0.123 (-0.069)  -4.1 |   2138 40% -0.125 (-0.068)  -4.0 |   7950 39% -0.144 (-0.093)  -6.4
+124 e long-wick doji, with the trend, BUY, 3R             13818 35% -0.119 (-0.063)  -4.4 |   7708 34% -0.104 (-0.047)  -2.7 |  31279 34% -0.132 (-0.079)  -6.0
+124 g doji after 3 candles, then broken, BUY, 3R           8481 36% -0.121 (-0.065)  -4.6 |   5641 36% -0.132 (-0.076)  -4.3 |  19667 35% -0.128 (-0.077)  -6.1
+124 g doji after 3 candles, then broken, BUY, 1.5R         8481 41% -0.120 (-0.064)  -5.7 |   5641 40% -0.133 (-0.077)  -5.4 |  19667 40% -0.128 (-0.076)  -7.5
+124 e long-wick doji, with the trend, BUY, 1.5R           13818 40% -0.122 (-0.065)  -5.7 |   7708 40% -0.113 (-0.057)  -3.8 |  31279 40% -0.120 (-0.067)  -6.8
+
+ROUND 124
+
+PICK 124 h as g, with the trend, short, 3R
+double costs -0.064 | -0.072R each; better than random times in 0%, by -0.046R
+account 4 open, 2022-24 +46R (1227 won, 1742 lost, fall 110) | 2025-26 +7R (901 won, 1301 lost, fall 79) | coins 41-120 +22R (2284 won, 3471 lost, fall 98)
+MARKS false false false false true FAILED
+signals found by both programs: 1000 of 1000 | no future data: 40 of 40
