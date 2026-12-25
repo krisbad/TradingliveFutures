@@ -1,0 +1,13 @@
+all longs 13482 | 2023-24 -0.069 | 2025-26 -0.019 | account -171R 1507 won 1434 lost fall 171 | -155R 1265 won 1271 lost fall 185
+version: taken setups R each (t), skipped | 2023-24 || 2025-26 || account 2023-24 | 2025-26
+A live pause off      4314 -0.080 (-2.0), skipped  2768 -0.013 ||  4280 +0.019 (0.4), skipped  1805 -0.109 || -134R 884 won 890 lost fall 141 | -45R 928 won 877 lost fall 82
+B last 300 plus       1896 -0.127 (-1.6), skipped  5186 -0.027 ||  2953 -0.006 (-0.1), skipped  3132 -0.031 || -89R 369 won 422 lost fall 99 | -75R 636 won 644 lost fall 84
+C last 100 plus       2700 -0.100 (-1.9), skipped  4584 -0.036 ||  2477 -0.021 (-0.3), skipped  3608 -0.018 || -101R 568 won 595 lost fall 139 | +30R 564 won 501 lost fall 41
+D last 50 plus        2546 -0.064 (-1.1), skipped  4787 -0.063 ||  2244 -0.049 (-0.7), skipped  3841 -0.002 || -75R 513 won 526 lost fall 90 | -34R 489 won 478 lost fall 82
+E last 3 days plus    2875 -0.139 (-2.9), skipped  3709 -0.040 ||  2270 +0.008 (0.1), skipped  2678 +0.045 || -149R 554 won 603 lost fall 153 | +8R 520 won 475 lost fall 45
+F last 24 h plus      3109 -0.093 (-1.8), skipped  2709 -0.044 ||  2461 +0.108 (1.6), skipped  1693 -0.030 || -102R 600 won 601 lost fall 118 | +49R 514 won 440 lost fall 38
+PICK D last 50 plus better than skipped -0.047 t -0.6, groups -0.036 -0.060 
+MARKS False False False False FAILED
+second count 2025-26 C 2477 -0.021
+second count 2025-26 E 2270 0.008
+second count 2025-26 F 2461 0.108

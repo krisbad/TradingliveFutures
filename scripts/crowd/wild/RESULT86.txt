@@ -1,0 +1,12 @@
+short 24 h before, every Friday    2022-24 78 won 78 lost +0.059 t 1.1 | 2025-26 44 won 56 lost +0.073 t 1.1 | other weekdays -0.032
+short 24 h before, last Friday     2022-24 18 won 18 lost -0.017 t -0.2 | 2025-26 12 won 11 lost +0.222 t 1.6 | other weekdays -0.032
+buy 24 h before, every Friday      2022-24 69 won 87 lost -0.134 t -2.7 | 2025-26 47 won 53 lost -0.105 t -1.7 | other weekdays -0.059
+buy 24 h before, last Friday       2022-24 18 won 18 lost -0.062 t -0.6 | 2025-26 9 won 14 lost -0.295 t -2.5 | other weekdays -0.059
+short after, every Friday          2022-24 66 won 90 lost -0.088 t -1.7 | 2025-26 39 won 61 lost -0.034 t -0.6 | other weekdays +0.002
+short after, last Friday           2022-24 15 won 21 lost -0.151 t -1.5 | 2025-26 8 won 15 lost -0.025 t -0.2 | other weekdays +0.002
+buy after, every Friday            2022-24 75 won 81 lost +0.009 t 0.2 | 2025-26 48 won 52 lost -0.062 t -1.1 | other weekdays -0.086
+buy after, last Friday             2022-24 18 won 18 lost +0.044 t 0.4 | 2025-26 13 won 10 lost -0.047 t -0.4 | other weekdays -0.086
+
+86 PICK short 24 h before, every Friday: double costs +0.037; without 5 best -0.4R; better than other weekdays in 92%
+MARKS false true false false FAILED
+counted twice 286772 of 286772 equal

@@ -1,0 +1,24 @@
+counted twice 1038653 of 1038653 equal, clues by second code on cut-off data 518 of 518 equal
+version: R each (t) in 1-40 2022-24 | 1-40 2025-26 | 41-80 | 81-120 || account 1-40, 3 open, 2022-24 | 2025-26
+fall share highest                 52278 +0.009 (0.4) |  33309 +0.004 (0.2) |  81856 -0.002 (-0.1) |  37452 +0.010 (0.5) || -32R 2040 won 1974 lost fall 91 | +69R 1346 won 1167 lost fall 31
+fall share highest, crowd long     34475 +0.008 (0.4) |  14883 +0.014 (0.5) |  46445 -0.004 (-0.2) |  20234 +0.013 (0.5) || -63R 1969 won 1973 lost fall 106 | -6R 1145 won 1087 lost fall 67
+fall share lowest                  52278 -0.026 (-1.4) |  33309 -0.014 (-0.8) |  81856 -0.020 (-1.6) |  37452 +0.005 (0.3) || -217R 2051 won 2001 lost fall 244 | -49R 1318 won 1220 lost fall 91
+fall share lowest, crowd long      10494 +0.040 (1.5) |  11659 +0.002 (0.1) |  25714 -0.004 (-0.2) |  12740 +0.014 (0.5) || +86R 1218 won 1052 lost fall 32 | -16R 1070 won 967 lost fall 94
+own way highest                    52278 -0.013 (-0.6) |  33309 -0.010 (-0.6) |  81856 -0.026 (-1.5) |  37452 +0.003 (0.2) || -96R 2064 won 1936 lost fall 131 | -44R 1315 won 1209 lost fall 135
+own way highest, crowd long        15948 +0.014 (0.6) |   9773 +0.041 (2.0) |  25434 +0.003 (0.2) |  10445 +0.044 (1.7) || +53R 1512 won 1374 lost fall 47 | +50R 959 won 788 lost fall 40
+own way lowest                     52278 -0.036 (-1.7) |  33309 -0.027 (-1.0) |  81856 -0.005 (-0.3) |  37452 +0.017 (0.7) || -287R 1965 won 2149 lost fall 330 | -126R 1224 won 1359 lost fall 179
+own way lowest, crowd long         27650 -0.012 (-0.5) |  26791 -0.021 (-0.7) |  52134 -0.001 (-0.1) |  24014 +0.014 (0.6) || -98R 1863 won 1882 lost fall 136 | -74R 1226 won 1311 lost fall 142
+trendy highest                     52278 -0.019 (-1.0) |  33309 -0.011 (-0.6) |  81856 -0.009 (-0.7) |  37452 +0.005 (0.3) || -86R 2053 won 1949 lost fall 150 | -12R 1325 won 1221 lost fall 70
+trendy highest, crowd long         20295 +0.001 (0.0) |  15222 +0.010 (0.5) |  35154 +0.012 (0.8) |  15195 +0.015 (0.6) || +41R 1936 won 1791 lost fall 81 | -13R 1283 won 1173 lost fall 58
+trendy lowest                      52278 -0.005 (-0.3) |  33309 -0.006 (-0.3) |  81856 -0.012 (-0.8) |  37452 +0.002 (0.1) || -78R 2012 won 2010 lost fall 132 | -58R 1302 won 1240 lost fall 102
+trendy lowest, crowd long          28956 -0.008 (-0.4) |  14714 +0.014 (0.5) |  40375 -0.000 (-0.0) |  18567 +0.009 (0.4) || -90R 1961 won 1998 lost fall 137 | -15R 1259 won 1203 lost fall 72
+funding jump highest               52278 +0.000 (0.0) |  33309 +0.013 (0.7) |  81856 -0.011 (-0.8) |  37452 +0.006 (0.3) || -27R 2061 won 1923 lost fall 94 | -21R 1343 won 1200 lost fall 70
+funding jump highest, crowd long   23004 +0.032 (1.4) |  11736 +0.045 (1.9) |  35864 +0.017 (1.1) |  17096 +0.018 (0.8) || +78R 1936 won 1748 lost fall 66 | +72R 1150 won 1008 lost fall 37
+funding jump lowest                52278 -0.014 (-0.7) |  33309 -0.003 (-0.2) |  81856 -0.013 (-1.0) |  37452 -0.001 (-0.1) || -70R 2043 won 1922 lost fall 106 | +13R 1323 won 1181 lost fall 51
+funding jump lowest, crowd long    25135 +0.013 (0.6) |  14688 +0.025 (1.1) |  39025 -0.010 (-0.6) |  18388 +0.013 (0.5) || -23R 1916 won 1881 lost fall 101 | +31R 1233 won 1125 lost fall 61
+
+87 PICK fall share lowest, crowd long: unseen together +0.002 t 0.1, double costs -0.029, against all coins +0.004 t 0.6, account without 5 best -26R
+MARKS false false false false false FAILED
+
+88 PICK funding jump highest, crowd long: unseen together +0.022 t 1.4, double costs -0.011, against all coins +0.021 t 4.3, account without 5 best +62R
+MARKS true false false true true FAILED
