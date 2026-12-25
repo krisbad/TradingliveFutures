@@ -1,0 +1,6 @@
+// PLAN83.md round 84: events written again the slow way, and the future cut off
+const M='/tmp/claude-0/s/494995305818/scratchpad/mid/',L=require(M+'lib15.js'),{events}=require('./crowd84.js');let eq=0,all=0,same=0,cuts=0;
+for(const s of['SOLUSDT','LINKUSDT','1000PEPEUSDT','GALAUSDT','SUIUSDT'])for(const r of L.series(s,L.all)){if(r.n<12000)continue;const cut=m=>({n:m,h:r.h.slice(0,m),l:r.l.slice(0,m),c:r.c.slice(0,m),crowd:r.crowd.slice(0,m)}),N=12000,E=events(cut(N)).E;for(const m of[5000,9001]){const e=events(cut(m)).E;for(let k=1;k<5;k++){cuts++;same+=JSON.stringify(e[k])===JSON.stringify(E[k].filter(i=>i<m));}}
+ const g=i=>r.crowd[i]-r.crowd[i-4],B=[0,1,2,3,4].map(()=>new Set());for(let i=676;i<N;i++){const w=Array.from({length:672},(_,j)=>g(i-672+j)).filter(x=>!isNaN(x));if(w.length<404||isNaN(g(i)))continue;const m=w.reduce((a,x)=>a+x,0)/w.length,q=Math.sqrt(w.reduce((a,x)=>a+(x-m)**2,0)/w.length),z=(g(i)-m)/q;if(Math.abs(g(i))<.005||Math.abs(z)<4)continue;const up=r.c[i]>r.c[i-4],dn=r.c[i]<r.c[i-4];if(z>0&&dn)B[1].add(i);if(z>0&&up)B[2].add(i);if(z<0&&dn)B[3].add(i);if(z<0&&up)B[4].add(i);}
+ for(let k=1;k<5;k++){const e=E[k].filter(i=>i>=676);eq+=e.filter(i=>B[k].has(i)).length;all+=new Set([...e,...B[k]]).size;}}
+console.log('events found by both programs:',eq,'of',all,'| no future data:',same,'of',cuts);
