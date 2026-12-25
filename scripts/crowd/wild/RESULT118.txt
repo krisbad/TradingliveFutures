@@ -1,0 +1,56 @@
+version: trades, won, R each after costs (before costs), t: coins 1-40 2022-24 | 2025-26 | coins 41-120
+118 c both, short, 3R                                     18854 40% +0.027 (+0.087)   0.7 |  12862 39% -0.040 (+0.017)  -1.3 |  46486 39% -0.010 (+0.044)  -0.4
+118 a Stochastic turns, with the trend, short, 3R         20578 39% +0.012 (+0.072)   0.3 |  13868 39% -0.028 (+0.030)  -0.9 |  50154 39% -0.008 (+0.046)  -0.3
+118 b CCI turns, with the trend, short, 3R                20869 40% +0.011 (+0.072)   0.3 |  14404 39% -0.038 (+0.020)  -1.2 |  51380 39% -0.012 (+0.043)  -0.5
+120 g VWAP rejects, with the trend, short, 3R             14927 39% +0.008 (+0.069)   0.2 |  10295 39% -0.033 (+0.025)  -1.0 |  36058 40% +0.020 (+0.075)   0.7
+119 e as d, with the trend, short, 3R                     19283 40% +0.006 (+0.067)   0.2 |  13439 38% -0.057 (+0.001)  -1.8 |  47106 39% -0.014 (+0.042)  -0.5
+118 c both, short, 1.5R                                   18854 45% -0.000 (+0.060)  -0.0 |  12862 44% -0.026 (+0.031)  -1.0 |  46486 44% -0.025 (+0.030)  -1.3
+118 a Stochastic turns, with the trend, short, 1.5R       20578 45% -0.005 (+0.055)  -0.2 |  13868 45% -0.012 (+0.045)  -0.5 |  50154 44% -0.012 (+0.043)  -0.6
+118 b CCI turns, with the trend, short, 1.5R              20869 45% -0.007 (+0.054)  -0.3 |  14404 44% -0.020 (+0.038)  -0.8 |  51380 44% -0.025 (+0.030)  -1.3
+120 g VWAP rejects, with the trend, short, 1.5R           14927 44% -0.010 (+0.051)  -0.3 |  10295 44% -0.022 (+0.036)  -0.8 |  36058 45% +0.013 (+0.068)   0.6
+119 e as d, with the trend, short, 1.5R                   19283 45% -0.018 (+0.043)  -0.7 |  13439 44% -0.040 (+0.018)  -1.6 |  47106 44% -0.029 (+0.027)  -1.5
+120 h stretched from VWAP, back, short, 3R                 7640 42% -0.025 (+0.028)  -0.7 |   5232 41% -0.038 (+0.015)  -1.1 |  20545 41% -0.009 (+0.042)  -0.4
+119 d back inside the Bollinger band, short, 3R           34212 40% -0.021 (+0.038)  -0.8 |  21593 39% -0.049 (+0.009)  -1.8 |  79904 39% -0.022 (+0.032)  -1.1
+119 f squeeze, then break, short, 3R                      24733 37% -0.040 (+0.023)  -1.2 |  15553 38% -0.042 (+0.020)  -1.3 |  57932 38% -0.027 (+0.031)  -1.0
+119 d back inside the Bollinger band, short, 1.5R         34212 45% -0.028 (+0.031)  -1.4 |  21593 44% -0.042 (+0.016)  -1.8 |  79904 44% -0.031 (+0.023)  -2.1
+120 h stretched from VWAP, back, short, 1.5R               7640 45% -0.044 (+0.010)  -1.6 |   5232 45% -0.036 (+0.017)  -1.1 |  20545 45% -0.026 (+0.026)  -1.3
+119 f squeeze, then break, short, 1.5R                    24733 43% -0.043 (+0.020)  -1.8 |  15553 43% -0.042 (+0.020)  -1.6 |  57932 44% -0.032 (+0.026)  -1.6
+120 h stretched from VWAP, back, BUY, 3R                   8276 40% -0.080 (-0.028)  -2.1 |   5195 39% -0.053 (-0.001)  -1.3 |  22113 37% -0.120 (-0.071)  -4.7
+120 h stretched from VWAP, back, BUY, 1.5R                 8276 43% -0.099 (-0.047)  -3.3 |   5195 43% -0.056 (-0.004)  -1.6 |  22113 41% -0.129 (-0.079)  -5.9
+118 c both, BUY, 3R                                       14840 35% -0.129 (-0.075)  -4.4 |   8643 34% -0.127 (-0.071)  -3.2 |  33707 35% -0.130 (-0.079)  -5.6
+118 a Stochastic turns, with the trend, BUY, 3R           16190 35% -0.129 (-0.074)  -4.7 |   9360 34% -0.130 (-0.074)  -3.4 |  36642 35% -0.127 (-0.077)  -5.7
+119 e as d, with the trend, BUY, 3R                       16107 35% -0.136 (-0.081)  -4.7 |   8830 33% -0.133 (-0.076)  -3.5 |  35338 35% -0.136 (-0.084)  -6.2
+120 g VWAP rejects, with the trend, BUY, 3R               12760 33% -0.152 (-0.095)  -5.0 |   6884 34% -0.104 (-0.047)  -2.6 |  27655 33% -0.148 (-0.096)  -6.7
+118 b CCI turns, with the trend, BUY, 3R                  17272 35% -0.139 (-0.084)  -5.1 |   9726 34% -0.128 (-0.071)  -3.4 |  38452 35% -0.132 (-0.080)  -6.0
+118 c both, BUY, 1.5R                                     14840 40% -0.127 (-0.072)  -5.6 |   8643 39% -0.126 (-0.070)  -3.9 |  33707 40% -0.118 (-0.067)  -6.4
+119 e as d, with the trend, BUY, 1.5R                     16107 40% -0.129 (-0.073)  -5.8 |   8830 39% -0.130 (-0.073)  -4.2 |  35338 40% -0.124 (-0.072)  -6.9
+118 b CCI turns, with the trend, BUY, 1.5R                17272 40% -0.128 (-0.073)  -5.9 |   9726 39% -0.130 (-0.074)  -4.3 |  38452 40% -0.115 (-0.064)  -6.5
+119 d back inside the Bollinger band, BUY, 3R             34745 35% -0.152 (-0.095)  -6.1 |  21855 35% -0.137 (-0.080)  -5.1 |  81195 35% -0.149 (-0.096)  -8.0
+118 a Stochastic turns, with the trend, BUY, 1.5R         16190 40% -0.133 (-0.078)  -6.4 |   9360 40% -0.125 (-0.069)  -4.1 |  36642 40% -0.111 (-0.061)  -6.3
+119 f squeeze, then break, BUY, 3R                        24199 32% -0.175 (-0.111)  -6.5 |  15140 33% -0.144 (-0.082)  -4.2 |  56467 32% -0.160 (-0.101)  -7.5
+120 g VWAP rejects, with the trend, BUY, 1.5R             12760 38% -0.164 (-0.107)  -6.6 |   6884 40% -0.103 (-0.046)  -3.1 |  27655 39% -0.131 (-0.079)  -7.1
+119 d back inside the Bollinger band, BUY, 1.5R           34745 40% -0.142 (-0.085)  -7.1 |  21855 40% -0.134 (-0.076)  -6.0 |  81195 40% -0.141 (-0.088)  -9.1
+119 f squeeze, then break, BUY, 1.5R                      24199 38% -0.169 (-0.105)  -8.2 |  15140 39% -0.144 (-0.082)  -5.4 |  56467 39% -0.149 (-0.090)  -8.8
+
+ROUND 118
+
+PICK 118 c both, short, 3R
+double costs -0.097 | -0.065R each; better than random times in 0%, by -0.050R
+account 4 open, 2022-24 +76R (1885 won, 2773 lost, fall 163) | 2025-26 -71R (1332 won, 2011 lost, fall 130) | coins 41-120 -243R (3341 won, 5157 lost, fall 414)
+MARKS false false false false false FAILED
+
+ROUND 119
+
+PICK 119 e as d, with the trend, short, 3R
+double costs -0.115 | -0.070R each; better than random times in 0%, by -0.052R
+account 4 open, 2022-24 +75R (1910 won, 2837 lost, fall 144) | 2025-26 -188R (1341 won, 2167 lost, fall 227) | coins 41-120 -370R (3383 won, 5265 lost, fall 494)
+MARKS false false false false false FAILED
+
+ROUND 120
+
+PICK 120 g VWAP rejects, with the trend, short, 3R
+double costs -0.091 | -0.035R each; better than random times in 1%, by -0.018R
+account 4 open, 2022-24 +100R (1806 won, 2717 lost, fall 128) | 2025-26 -26R (1291 won, 1912 lost, fall 117) | coins 41-120 -54R (3226 won, 4902 lost, fall 171)
+MARKS false false false false false FAILED
+signals found by both programs: 10711 of 10711 | no future data: 80 of 80
+Not equal: 646 trades of IMXUSDT whose funding file has a gap (result empty, counted as 0R); all others equal.

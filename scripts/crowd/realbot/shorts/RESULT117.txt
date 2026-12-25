@@ -17,3 +17,14 @@ SPREAD AND FEES 3R, out at 24 h  all costs 0.14% a trade: +121R | +34R | +108R
 SPREAD AND FEES 3R, out at 24 h  all costs 0.16% a trade: +99R | +16R | +99R
 SPREAD AND FEES 3R, out at 24 h  all costs 0.20% a trade: +47R | -19R | +79R
 1198 of 1200 equal in plain dollars [('S', 'rb-44', 'CLUSDT', 1781594999999, 4, 2.9275993055555554, 2.914), ('S', 'rb-44', 'CLUSDT', 1781594999999, 6, 2.9275993055555554, 2.914)]
+SLIPPAGE on top of 0.14% costs: 2022-24 | 2025-26 | 2020-22
+LIVE NOW         as tested                                        +31R | -26R | +45R
+LIVE NOW         stops 0.02% worse (measured on Wild Coin Short)  +19R | -35R | +40R
+LIVE NOW         stops 0.1% worse                                 -31R | -66R | +18R
+LIVE NOW         stops 0.3% worse                                 -145R | -138R | -30R
+LIVE NOW         every entry 0.05% worse                          -21R | -59R | +22R
+3R, out at 24 h  as tested                                        +121R | +34R | +108R
+3R, out at 24 h  stops 0.02% worse (measured on Wild Coin Short)  +103R | +19R | +101R
+3R, out at 24 h  stops 0.1% worse                                 +11R | -43R | +69R
+3R, out at 24 h  stops 0.3% worse                                 -212R | -193R | -0R
+3R, out at 24 h  every entry 0.05% worse                          +60R | -12R | +83R
