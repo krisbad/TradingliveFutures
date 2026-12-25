@@ -1,0 +1,41 @@
+
+SHORTS 33544 trades, every setup: 2022-24 18461 +0.088R | 2025-26 9543 +0.012R | 2020-22 5540 +0.055R
+version: kept share | R kept, R skipped (t) per period || the later periods together
+A RSI agrees               100% | +0.087, +0.779 (-3.0) | +0.012, +0.025 (-0.0) | +0.055, +0.006 ( 0.2) || +0.011 (t 0.0)
+B MACD agrees               65% | +0.090, +0.084 ( 0.2) | +0.044, -0.063 ( 2.7) | +0.086, -0.003 ( 1.2) || +0.097 (t 2.6)
+C both                      65% | +0.090, +0.084 ( 0.2) | +0.044, -0.063 ( 2.7) | +0.086, -0.002 ( 1.2) || +0.097 (t 2.6)
+D both, RSI not stretched   37% | +0.086, +0.089 (-0.1) | +0.042, -0.005 ( 1.4) | +0.061, +0.051 ( 0.2) || +0.033 (t 1.1)
+E both, MACD past zero      65% | +0.090, +0.083 ( 0.2) | +0.045, -0.062 ( 2.7) | +0.086, -0.000 ( 1.2) || +0.096 (t 2.6)
+F both on the 1 hour        83% | +0.083, +0.111 (-0.6) | +0.027, -0.057 ( 1.4) | +0.054, +0.060 (-0.1) || +0.049 (t 1.0)
+ACCOUNT 2022-24 | 2025-26 | 2020-22
+now, no confirmation         +27R 1368 won 1101 lost, fall  84 |  -20R  816 won  677 lost, fall  68 |  +40R  624 won  523 lost, fall  46
+A RSI agrees                 +26R 1367 won 1101 lost, fall  85 |  -19R  816 won  676 lost, fall  67 |  +40R  624 won  522 lost, fall  46
+B MACD agrees                +25R 1127 won  906 lost, fall  79 |   +4R  701 won  556 lost, fall  47 |  +25R  481 won  403 lost, fall  46
+C both                       +25R 1127 won  907 lost, fall  79 |   +4R  701 won  556 lost, fall  47 |  +25R  481 won  403 lost, fall  46
+D both, RSI not stretched    +20R  997 won  802 lost, fall  55 |   -5R  580 won  473 lost, fall  44 |  +38R  411 won  334 lost, fall  52
+E both, MACD past zero       +27R 1120 won  896 lost, fall  80 |   +4R  691 won  551 lost, fall  46 |  +27R  477 won  400 lost, fall  46
+F both on the 1 hour         +40R 1294 won 1020 lost, fall  75 |   -1R  767 won  619 lost, fall  53 |  +38R  582 won  483 lost, fall  42
+PICK E both, MACD past zero | beats 68% of random skips | marks True True False False FAILED
+
+LONGS 13482 trades, every setup: 2023-24 8079 -0.059R | 2025-26 5403 -0.027R
+version: kept share | R kept, R skipped (t) per period || the later periods together
+A RSI agrees               100% | -0.059, +nan ( nan) | -0.027, +nan ( nan) || +nan (t nan)
+B MACD agrees                6% | +0.019, -0.064 ( 1.4) | -0.032, -0.027 (-0.1) || -0.006 (t -0.1)
+C both                       6% | +0.019, -0.064 ( 1.4) | -0.032, -0.027 (-0.1) || -0.006 (t -0.1)
+D both, RSI not stretched    6% | +0.004, -0.063 ( 1.1) | -0.063, -0.025 (-0.5) || -0.038 (t -0.5)
+E both, MACD past zero       5% | +0.018, -0.063 ( 1.2) | -0.041, -0.026 (-0.2) || -0.015 (t -0.2)
+F both on the 1 hour        92% | -0.059, -0.062 ( 0.1) | -0.029, -0.011 (-0.2) || -0.017 (t -0.2)
+ACCOUNT 2023-24 | 2025-26
+now, no confirmation        -123R 1524 won 1420 lost, fall 149 | -126R 1061 won 1060 lost, fall 162
+A RSI agrees                -123R 1524 won 1420 lost, fall 149 | -126R 1061 won 1060 lost, fall 162
+B MACD agrees                 +3R  231 won  195 lost, fall  19 |  -11R  162 won  141 lost, fall  44
+C both                        +3R  231 won  195 lost, fall  19 |  -11R  162 won  141 lost, fall  44
+D both, RSI not stretched     -7R  220 won  193 lost, fall  23 |  -18R  151 won  140 lost, fall  46
+E both, MACD past zero        +0R  203 won  175 lost, fall  19 |  -12R  150 won  135 lost, fall  42
+F both on the 1 hour         -84R 1452 won 1327 lost, fall 118 | -136R  985 won 1009 lost, fall 164
+PICK F both on the 1 hour | beats 22% of random skips | marks False False False False FAILED
+
+SHOWN ONLY, by kind of short: share MACD agrees | R agrees, R does not, 2022-24 | 2025-26 | 2020-22
+SMA20 6% +0.034 (415), +0.077 (6158) | +0.162 (160), -0.073 (2641) | +0.155 (122), -0.006 (1924)
+RETEST 97% +0.092 (11649), +0.265 (239) | +0.041 (6558), +0.074 (184) | +0.084 (3468), +0.223 (26)
+RSI and MACD equal in 1000 of 1000 []
