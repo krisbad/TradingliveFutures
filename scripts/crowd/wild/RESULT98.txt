@@ -1,0 +1,15 @@
+ROUND 98, 50 coins, counted twice 592032 of 592032 equal
+version: trades, R each (t) in pick period | check 1st half | 2nd half || account 3 open, pick | check
+open interest there 24 h highest, SHORT           38456 -0.017 (-0.7) | 12528 -0.026 (-0.7) |  8304 +0.003 (0.1) || -149R 1797 won 1771 lost fall 189 | -55R 1286 won 1252 lost fall 120
+open interest there 24 h highest, BUY             38456 -0.092 (-4.5) | 12528 -0.065 (-2.0) |  8304 -0.123 (-3.4) || -319R 1705 won 1950 lost fall 340 | -230R 1198 won 1366 lost fall 238
+open interest there 24 h lowest, SHORT            38456 -0.029 (-1.4) | 12528 -0.019 (-0.6) |  8304 +0.010 (0.3) || -152R 1794 won 1787 lost fall 189 | -41R 1305 won 1225 lost fall 107
+open interest there 24 h lowest, BUY              38456 -0.078 (-3.9) | 12528 -0.072 (-2.4) |  8304 -0.134 (-3.6) || -257R 1705 won 1882 lost fall 260 | -236R 1200 won 1365 lost fall 246
+the same against here highest, SHORT              38456 -0.014 (-0.7) | 12528 -0.035 (-1.0) |  8304 -0.009 (-0.2) || -70R 1770 won 1746 lost fall 113 | -86R 1275 won 1232 lost fall 140
+the same against here highest, BUY                38456 -0.091 (-4.6) | 12528 -0.059 (-1.9) |  8304 -0.118 (-3.2) || -340R 1679 won 1919 lost fall 364 | -194R 1190 won 1344 lost fall 200
+the same against here lowest, SHORT               38456 -0.019 (-0.9) | 12528 -0.016 (-0.5) |  8304 +0.006 (0.2) || -132R 1830 won 1782 lost fall 177 | -13R 1308 won 1237 lost fall 100
+the same against here lowest, BUY                 38456 -0.080 (-4.1) | 12528 -0.067 (-2.2) |  8304 -0.127 (-3.7) || -236R 1725 won 1924 lost fall 249 | -279R 1235 won 1379 lost fall 288
+its share, 14 days highest, SHORT                 38456 -0.021 (-1.0) | 12528 -0.020 (-0.6) |  8304 -0.006 (-0.2) || -165R 1758 won 1801 lost fall 195 | -32R 1250 won 1233 lost fall 104
+its share, 14 days highest, BUY                   38456 -0.087 (-4.2) | 12528 -0.080 (-2.5) |  8304 -0.121 (-3.2) || -290R 1728 won 1926 lost fall 292 | -268R 1193 won 1351 lost fall 281
+its share, 14 days lowest, SHORT                  38456 -0.019 (-0.9) | 12528 -0.027 (-0.9) |  8304 -0.008 (-0.2) || -110R 1839 won 1753 lost fall 153 | -61R 1295 won 1209 lost fall 144
+its share, 14 days lowest, BUY                    38456 -0.079 (-4.1) | 12528 -0.058 (-1.9) |  8304 -0.107 (-3.0) || -237R 1709 won 1886 lost fall 248 | -203R 1157 won 1345 lost fall 208
+none plus: FAILED
