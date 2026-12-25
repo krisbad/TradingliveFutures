@@ -3862,8 +3862,8 @@ async function handleScan(req, res) {
         try { got = (await redis([['SET', key, '1', 'NX', 'EX', TTL]]))[0]; } catch (er) { redisErr = String(er.message || er); continue; }
         if (got !== 'OK') continue;
         nOut++;
-        const { tree, caption } = outcomeCard(t, e, r.ohlc, r.n, interval, lev, useTrend);
-        const d = await deliver(caption, await renderPng(tree), replyTo);
+        const { tree, caption } = outcomeCard(t, e, r.ohlc, r.n, interval, lev, useTrend), SO = require('../lib/stillopen.js'); // Dec 25: says so when the real trade is still open
+        const d = await deliver(SO.put(caption, await SO.line(redis, loadKey, t, e, interval)), await renderPng(tree), replyTo);
         if (d.ok) { try { await journalResult(t, e, interval); } catch (er) {} } // auto journal
         if (!d.ok) { try { await redis([['DEL', key]]); } catch (er) {} }
         else if (/^TP[12]$/.test(e.type)) { try { await redis([['HSET', 'tpf:' + interval, `${t.sym}:${t.closeTime}:${e.type.slice(2)}`, String(Date.now())]]); } catch (er) {} } // this TP came first (TP_SEEN)
