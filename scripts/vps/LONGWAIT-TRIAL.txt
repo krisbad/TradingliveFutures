@@ -1,0 +1,14 @@
+======== WAITING ENTRY, 15m LONGS (send this) ========
+14 of 14 data sets, last 560 days, coins over $30M a day
+check: 1500 of 1500 fills equal in dollars
+
+1500 longs: 88% filled, saves 0.024% of the position
+first half +0.0150R, second half +0.0185R a trade, t 7.1
+PASS
+
+with the live limits, full stake       R  won lost
+now                                 -156  806  785
+waiting entry                       -132  806  788
+
+Cheaper fills help a little. They do not make the longs a winner.
+======== END ========
