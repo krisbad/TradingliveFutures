@@ -1,0 +1,10 @@
+setups 34671 without the clue 0 half decided differently by second code 0
+1-40 2022-24  jump  2682 +0.028R | rest  3308 +0.079R | better by -0.051 t -1.4
+1-40 2025-26  jump  2023 +0.103R | rest  2521 +0.057R | better by +0.045 t 1.1
+41-80         jump  6812 +0.043R | rest  8753 -0.011R | better by +0.054 t 2.2
+81-120        jump  3418 +0.054R | rest  5154 +0.022R | better by +0.031 t 1.0
+all           jump 14935 +0.051R | rest 19736 +0.022R | better by +0.029 t 1.9
+1-40 2022-24 account live +74R 859 won 761 lost fall 27 | only jump +11R 470 won 437 lost fall 34
+1-40 2025-26 account live +69R 558 won 453 lost fall 30 | only jump +42R 310 won 262 lost fall 17
+MARKS False False False FAILED
+second count {'(0, False, False)': (3308, 0.079), '(0, False, True)': (2682, 0.028), '(0, True, False)': (2521, 0.057), '(0, True, True)': (2023, 0.103), '(1, 0, False)': (8753, -0.011), '(1, 0, True)': (6812, 0.043), '(2, 0, False)': (5154, 0.022), '(2, 0, True)': (3418, 0.054)}
