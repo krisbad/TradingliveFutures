@@ -1,0 +1,23 @@
+setups 109606 live 2022-24 +0.100R | 2025-26 +0.030R | 2020-22 +0.058R
+version: how many change | R a trade against live (t) || 2025-26 and 2020-22 together | SMA20, RETEST alone, all periods
+a              45% | -0.015 (-2.1) | -0.006 (-0.8) | -0.007 (-0.6) || -0.006 (t -1.0) | -0.005, -0.013
+b              49% | -0.018 (-2.1) | -0.010 (-1.0) | -0.008 (-0.6) || -0.010 (t -1.2) | -0.010, -0.016
+c              24% | -0.008 (-2.1) | -0.005 (-1.0) | -0.000 (-0.1) || -0.003 (t -0.8) | -0.004, -0.007
+d              38% | -0.022 (-2.6) | -0.005 (-0.5) | -0.002 (-0.2) || -0.004 (t -0.5) | -0.009, -0.016
+e              14% | -0.007 (-2.2) | -0.006 (-1.3) | -0.001 (-0.1) || -0.004 (t -1.1) | -0.004, -0.007
+f              43% | -0.028 (-2.6) | -0.009 (-0.7) | +0.001 ( 0.1) || -0.006 (t -0.6) | -0.012, -0.021
+g              44% | -0.027 (-2.7) | -0.010 (-0.8) | +0.003 ( 0.2) || -0.006 (t -0.6) | -0.012, -0.020
+h              58% | -0.015 (-1.9) | -0.007 (-0.7) | -0.008 (-0.7) || -0.007 (t -1.0) | -0.006, -0.014
+i              58% | -0.029 (-1.9) | -0.013 (-0.7) | -0.015 (-0.7) || -0.014 (t -1.0) | -0.011, -0.027
+ACCOUNT, exact live limits, average of 21 runs: 2022-24 | 2025-26 | 2020-22
+LIVE NOW        +26R 1371 won 1102 lost, fall  87 |  -25R  817 won  679 lost, fall  68 |  +34R  623 won  526 lost, fall  49
+a                -0R 1722 won 1386 lost, fall 111 |  -33R 1016 won  834 lost, fall  87 |  +26R  751 won  630 lost, fall  61
+b                -5R 1725 won 1399 lost, fall 126 |   -5R 1045 won  831 lost, fall  72 |  +44R  773 won  641 lost, fall  42
+c               +28R 1497 won 1198 lost, fall  75 |  +13R  916 won  725 lost, fall  60 |  +21R  667 won  581 lost, fall  53
+d               +26R 1791 won 1418 lost, fall 100 |   -5R 1109 won  879 lost, fall  72 |  +36R  766 won  641 lost, fall  46
+e               +14R 1474 won 1193 lost, fall 103 |  +27R  916 won  719 lost, fall  58 |  +18R  660 won  579 lost, fall  50
+f                +9R 1960 won 1547 lost, fall 126 |  -18R 1188 won  943 lost, fall  81 |  +31R  823 won  693 lost, fall  47
+g               +22R 1962 won 1529 lost, fall 125 |  -12R 1174 won  927 lost, fall  76 |  +14R  812 won  691 lost, fall  48
+h                +5R 1376 won 1105 lost, fall  87 |  -31R  818 won  678 lost, fall  67 |  +17R  625 won  532 lost, fall  48
+i               +46R 2109 won 1646 lost, fall  86 |   -0R 1314 won 1024 lost, fall  73 |   +9R  905 won  764 lost, fall  64
+PICK h MARKS False False False FAILED

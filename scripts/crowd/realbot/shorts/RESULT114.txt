@@ -1,0 +1,19 @@
+setups 109075 live 2022-24 +0.098R | 2025-26 +0.021R | 2020-22 +0.056R
+version: how many change | R a trade against live (t) || 2025-26 and 2020-22 together | SMA20, RETEST alone, all periods
+m20            15% | -0.007 (-1.5) | -0.002 (-0.4) | -0.007 (-1.1) || -0.003 (t -0.9) | -0.003, -0.006
+m48            23% | -0.008 (-1.8) | -0.006 (-1.3) | -0.001 (-0.1) || -0.004 (t -1.1) | -0.000, -0.009
+m96            22% | +0.001 ( 0.5) | -0.000 (-0.0) | +0.007 ( 1.0) || +0.002 (t 0.7) | +0.005, +0.000
+h20            17% | +0.001 ( 0.2) | +0.000 ( 0.1) | -0.005 (-1.0) || -0.001 (t -0.5) | +0.007, -0.003
+h48            39% | +0.010 ( 1.1) | +0.018 ( 1.6) | -0.007 (-0.4) || +0.010 (t 1.1) | +0.030, +0.001
+h96            51% | +0.029 ( 1.6) | +0.027 ( 1.5) | +0.027 ( 1.1) || +0.027 (t 1.9) | +0.054, +0.017
+ACCOUNT, exact live limits, average of 21 runs: 2022-24 | 2025-26 | 2020-22
+LIVE NOW        +26R 1371 won 1102 lost, fall  87 |  -25R  817 won  679 lost, fall  68 |  +34R  623 won  526 lost, fall  49
+m20             +34R 1491 won 1179 lost, fall  79 |   +9R  901 won  714 lost, fall  58 |  +32R  672 won  574 lost, fall  57
+m48             -11R 1451 won 1204 lost, fall 106 |  +15R  905 won  721 lost, fall  54 |  +37R  665 won  567 lost, fall  54
+m96             +11R 1330 won 1088 lost, fall  99 |   -1R  843 won  682 lost, fall  62 |  +29R  612 won  531 lost, fall  62
+h20             +29R 1384 won 1222 lost, fall  91 |  +22R  858 won  723 lost, fall  52 |  +41R  648 won  580 lost, fall  43
+h48             +81R 1271 won 1361 lost, fall  87 |  +26R  793 won  804 lost, fall  49 |  +56R  575 won  640 lost, fall  55
+h96            +150R  992 won 1357 lost, fall  71 |  +38R  656 won  871 lost, fall  73 |  +92R  487 won  659 lost, fall  64
+PICK h96 MARKS True False False FAILED
+6000 of 6000 equal in plain dollars []
+retest shorts today, 600 at random: {'stopped before TP1': 245, 'TP1, then back to entry': 222, 'TP1 and TP3': 133, 'still open at the end': 0}

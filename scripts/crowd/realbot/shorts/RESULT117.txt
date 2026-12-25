@@ -1,0 +1,19 @@
+ACCOUNT, exact live limits, 21 runs: 2022-24 | 2025-26 | 2020-22 | better stretches | same setups all periods (t) | double costs
+LIVE NOW            +26R 1371 won 1102 lost, fall  87, losing run 15 |  -25R  817 won  679 lost, fall  68, losing run 10 |  +34R  623 won  526 lost, fall  49, losing run 14 | 0/24 | +0.000 (0.0) | -111 -114 -17 R | held middle 13 h, over 24 h 26%
+3R                 +154R  530 won 1200 lost, fall  88, losing run 33 |   +3R  325 won  790 lost, fall  76, losing run 22 |  +27R  247 won  634 lost, fall  79, losing run 27 | 16/24 | +0.084 (2.6) | +66 -66 -33 R | held middle 18 h, over 24 h 39%
+   MARKS False True False True FAILED
+2.5R               +131R  676 won 1297 lost, fall  80, losing run 28 |  +10R  423 won  845 lost, fall  67, losing run 24 |  +76R  327 won  655 lost, fall  61, losing run 21 | 15/24 | +0.055 (2.4) | +3 -65 +25 R | held middle 16 h, over 24 h 35%
+   MARKS True True False True FAILED
+3R, out at 24 h    +124R 1207 won 1744 lost, fall  88, losing run 21 |  +44R  805 won 1089 lost, fall  63, losing run 20 | +115R  513 won  745 lost, fall  47, losing run 18 | 16/24 | -0.012 (-0.7) | -67 -82 +41 R | held middle 18 h, over 24 h 0%
+   MARKS True False True True FAILED
+60/40, stop stays   +20R  899 won  884 lost, fall  80, losing run 15 |  -18R  564 won  584 lost, fall  65, losing run 10 |   +8R  469 won  460 lost, fall  49, losing run 12 | 8/24 | +0.018 (2.3) | -83 -89 -45 R | held middle 18 h, over 24 h 39%
+   MARKS False True True False FAILED
+SPREAD AND FEES LIVE NOW         all costs 0.10% a trade: +70R | -2R | +61R
+SPREAD AND FEES LIVE NOW         all costs 0.14% a trade: +31R | -26R | +45R
+SPREAD AND FEES LIVE NOW         all costs 0.16% a trade: +10R | -41R | +36R
+SPREAD AND FEES LIVE NOW         all costs 0.20% a trade: -31R | -65R | +18R
+SPREAD AND FEES 3R, out at 24 h  all costs 0.10% a trade: +165R | +80R | +124R
+SPREAD AND FEES 3R, out at 24 h  all costs 0.14% a trade: +121R | +34R | +108R
+SPREAD AND FEES 3R, out at 24 h  all costs 0.16% a trade: +99R | +16R | +99R
+SPREAD AND FEES 3R, out at 24 h  all costs 0.20% a trade: +47R | -19R | +79R
+1198 of 1200 equal in plain dollars [('S', 'rb-44', 'CLUSDT', 1781594999999, 4, 2.9275993055555554, 2.914), ('S', 'rb-44', 'CLUSDT', 1781594999999, 6, 2.9275993055555554, 2.914)]
