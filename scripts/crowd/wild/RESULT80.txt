@@ -1,0 +1,22 @@
+trades counted twice equal 34671 of 34671 
+all setups: 1-40, 2022-24 5990 +0.056R | 1-40, 2025-26 4544 +0.078R | 41-80 15565 +0.013R | 81-120 8572 +0.035R
+
+half: setups, R each, better than the other half by (t)
+fresh              2612 +0.068 +0.021 (0.6) |  1090 +0.032 -0.060 (-1.4) |  5214 +0.021 +0.013 (0.5) |  2417 -0.011 -0.064 (-2.0)
+old                3378 +0.047 -0.021 (-0.6) |  3454 +0.092 +0.060 (1.4) | 10351 +0.008 -0.013 (-0.5) |  6155 +0.053 +0.064 (2.0)
+price down 24 h    3419 +0.045 -0.026 (-0.7) |  2700 +0.071 -0.017 (-0.4) |  8633 +0.017 +0.011 (0.4) |  4841 +0.039 +0.010 (0.3)
+price up 24 h      2571 +0.071 +0.026 (0.7) |  1844 +0.088 +0.017 (0.4) |  6932 +0.007 -0.011 (-0.4) |  3731 +0.030 -0.010 (-0.3)
+last one won       2398 +0.024 -0.047 (-1.1) |  2031 +0.042 -0.079 (-1.7) |  6185 +0.018 +0.007 (0.3) |  3645 +0.034 -0.016 (-0.4)
+last one lost      2690 +0.071 +0.047 (1.1) |  2180 +0.121 +0.079 (1.7) |  7713 +0.011 -0.007 (-0.3) |  4194 +0.050 +0.016 (0.4)
+
+account, 3 open: 1-40, 2022-24 | 1-40, 2025-26 | 41-80 | 81-120
+all (live rule)   +74R 859 won 761 lost, fall 27 | +69R 558 won 453 lost, fall 30 | +109R 1945 won 1707 lost, fall 34 | +56R 1031 won 901 lost, fall 44
+fresh             +44R 470 won 407 lost, fall 16 | +5R 191 won 160 lost, fall 20 | +80R 885 won 784 lost, fall 33 | +1R 415 won 386 lost, fall 21
+old               +57R 483 won 421 lost, fall 27 | +64R 418 won 330 lost, fall 13 | +32R 1296 won 1164 lost, fall 33 | +101R 759 won 619 lost, fall 23
+price down 24 h   +52R 595 won 539 lost, fall 13 | +32R 406 won 344 lost, fall 20 | +49R 1332 won 1265 lost, fall 36 | +35R 682 won 649 lost, fall 33
+price up 24 h     +66R 536 won 405 lost, fall 17 | +55R 346 won 250 lost, fall 17 | +14R 1204 won 1019 lost, fall 51 | +37R 644 won 540 lost, fall 26
+last one won      +26R 397 won 377 lost, fall 43 | +24R 292 won 274 lost, fall 19 | +55R 988 won 893 lost, fall 23 | +41R 544 won 495 lost, fall 37
+last one lost     +31R 438 won 378 lost, fall 17 | +64R 333 won 251 lost, fall 19 | +23R 1112 won 973 lost, fall 48 | +69R 635 won 484 lost, fall 22
+
+PICK last one lost: unseen groups together +0.012R, t 0.6
+MARKS false false true FAILED
