@@ -1,0 +1,9 @@
+THREE ROUNDS (86, 87, 88; Dec 25), written before any result. Only crypto, 0.14% costs, stops 0.1% worse, real funding, trade as Wild Coin Short (stop 3 hourly ATR, thirds at 1/2/3R, out after 24 h), Jan 2022 - Nov 2026.
+86 OPTIONS EXPIRY. Bitcoin options end every Friday 08:00 UTC, the big ones on the last Friday of the month. The 40 biggest coins as one trade, short or buy, in 24 h before (Thursday 08:00) or 15 minutes after the expiry, every week or only the last Friday: 8 versions.
+ PICK: highest t on 2022-24 (one result a date), must be plus. PASS: (1) 2025-26 plus with t 2 or more; (2) plus with double costs; (3) plus without its 5 best dates; (4) better than the same hour on the other weekdays in 95% of redraws.
+87 HOW A COIN MOVES WITH BITCOIN, last 14 days of hourly moves. Every 4 h, within coins 1-40 / 41-80 / 81-120, SHORT the highest or the lowest fifth by
+ a) fall share: its beta in hours Bitcoin falls minus its beta in hours Bitcoin rises | b) own way: share of its movement Bitcoin does not explain | c) trendy or jerky: size of 8 hour moves against 1 hour moves.
+88 FUNDING JUMP: same, by the average funding of the last 24 h minus that of the last 7 days (rate per day).
+ 87 and 88 each: every version for all coins, and only for coins in the upper half by accounts long. 87 = 12 versions, 88 = 4. No buys (closed, PLAN24).
+ PICK per round: highest weekly t on coins 1-40, 2022-24, must be plus. PASS: (1) plus in all three groups never used for the pick (1-40 in 2025-26, 41-80, 81-120); (2) those together weekly t 2 or more; (3) plus with double costs there; (4) better than all coins of the same group and moment, t 2 or more, there; (5) account of 1-40 in 2025-26 (3 open, highest rank first, a coin once in 24 h) plus also without its 5 best trades.
+Every trade counted twice (R and plain dollars), clues checked by separate code on cut-off data (no future). A pass gets a VPS test first.
