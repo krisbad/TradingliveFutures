@@ -24,7 +24,8 @@ const redis=async cs=>cs.map(([c,k,...a])=>{if(c==='ZREVRANGE')return db.jr.map(
 const deps={client:()=>({req,sync:async()=>{}}),nap:async()=>{}},msgs=[];let ok=true;const send=async t=>{msgs.push(t);return{ok};},key=async()=>({}),go=t=>D.run(redis,key,send,t,deps);
 (async()=>{
  T('nothing before five past midnight',await go(D.dayOf(now)+4*M)===null&&!log.length);
- const r=await go(now),t=msgs[0]||'';console.log(t);
+ await go(now);const r0=await D.build(redis,key,from,now,deps),t=r0.full,vis=x=>x.replace(/<[^>]+>/g,'').length,pic=process.env.PIC,shot=async(n,c)=>{const b=await require('../api/scan.js').__test.renderPng(c);T('picture '+n,b&&b.length>5000,b);if(pic&&b)require('fs').writeFileSync(pic+'/day-'+n+'.png',b);};console.log(t+'\n----- SENT -----\n'+msgs[0]);await shot('normal',r0.card);
+ T('short text: money, trades, warnings, alerts',vis(msgs[0])<1000&&/1 won, 3 lost/.test(msgs[0])&&/NO STOP: XRP/.test(msgs[0])&&/only part: ZEC/.test(msgs[0])&&/3 sent, 1 won, 2 lost/.test(msgs[0]));
  // the day's money worked out by hand from prices: SOL +1.5-.03075, POWER -.5-(exit fee .00725), RIVER -2-.026+.02, BTC -1-.0495, SUI entry fee .0029
  const day=(.5+1-.015-.0155/2*1-.016/2*1)-(.5+.00725)-(2+.026-.02)-(1+.025+.0245)-.0029;T('money of the day',t.includes(`<b>-$${Math.abs(day).toFixed(2)}</b> for the day`),day);
  T('4 closed, 1 won',/4 closed trades: 1 won, 3 lost/.test(t));T('15m bot, longs and shorts',/15m bot: 1 won, 1 lost/.test(t)&&/longs: 1 won, 0 lost/.test(t));T('Wild Coin Short with hand coins',/Wild Coin Short: 0 won, 1 lost/.test(t)&&/RIVER short .*coins added by hand/.test(t));T('by hand',/By hand: 0 won, 1 lost/.test(t));
@@ -36,10 +37,11 @@ const deps={client:()=>({req,sync:async()=>{}}),nap:async()=>{}},msgs=[];let ok=
  await go(now+M);D._reset();await go(now+2*M);T('sent once, also after a restart',msgs.length===1);
  D._reset();delete db['dr:sent:2026-12-25'];ok=false;await go(now);ok=true;await go(now+M);const n=msgs.length;await go(now+11*M);await go(now+30*M);T('Telegram refused: again after 10 minutes, then once',n===2&&msgs.length===3,[n,msgs.length]);
  D._reset();delete db['dr:sent:2026-12-25'];await D.run(redis,key,async()=>{throw Error('timeout');},now,deps);await go(now+11*M);T('no clear answer: not sent twice',msgs.length===3);
- D._reset();delete db['dr:sent:2026-12-25'];down=true;for(let i=0;i<6;i++)await go(now+i*11*M);T('Binance down: three tries, then without the money part',msgs.length===4&&/Could not be read: binance &lt;down&gt;/.test(msgs[3])&&/Finished: 1 won/.test(msgs[3]),msgs.length);down=false;
+ D._reset();delete db['dr:sent:2026-12-25'];down=true;for(let i=0;i<6;i++)await go(now+i*11*M);T('Binance down: three tries, then without the money part',msgs.length===4&&/could not be read: binance &lt;down&gt;/.test(msgs[3])&&/3 sent, 1 won/.test(msgs[3]),msgs.length);down=false;
  D._reset();delete db['dr:sent:2026-12-25'];process.env.DAY_REPORT='0';await go(now);T('switched off',msgs.length===4);delete process.env.DAY_REPORT;
  for(let i=0;i<90;i++){db.jr.push(A('LONGNAME'+i+'USDT','SHORT',from+i*9*M,{r:i%2?1:-1,closed:from+20*H}));trade('MANY'+i+'USDT',1,1,10,from+i*M,[[from+H*3,i%2?1.01:.99,1]]);}
- D._reset();await go(now);const b=msgs[4];T('a very busy day still fits',b.length<4000&&/94 closed trades: 46 won, 48 lost/.test(b)&&/…/.test(b),b.length);
- for(let i=0;i<2300;i++)inc.push({symbol:'SOLUSDT',incomeType:'FUNDING_FEE',income:'0.001',asset:'USDT',time:from+5*H+Math.floor(i/3),tranId:id++});const x=await D.build(redis,key,from,now,deps),f=/, funding ([+-]\S+)/.exec(x.text)[1];T('more than 1,000 rows: none lost, none twice',f==='+$2.32',f);
+ D._reset();await go(now);const r1=await D.build(redis,key,from,now,deps),b=r1.full;T('busy day: short text fits under a picture',vis(msgs[4])<1000,vis(msgs[4]));await shot('busy',r1.card);T('a very busy day still fits',b.length<4000&&/94 closed trades: 46 won, 48 lost/.test(b)&&/…/.test(b),b.length);
+ for(let i=0;i<2300;i++)inc.push({symbol:'SOLUSDT',incomeType:'FUNDING_FEE',income:'0.001',asset:'USDT',time:from+5*H+Math.floor(i/3),tranId:id++});const x=await D.build(redis,key,from,now,deps),f=/, funding ([+-]\S+)/.exec(x.full)[1];T('more than 1,000 rows: none lost, none twice',f==='+$2.32',f);
+ inc=[];trades=[];pos=[];db.jr=[];db['ws:log']=db['wn:log']=[];const q=await D.build(redis,key,from,now,deps);T('quiet day',/no trade closed/.test(q.text)&&/none finished/.test(q.text));await shot('quiet',q.card);
  console.log(bad?bad+' FAILED':'all passed');process.exit(bad?1:0);
 })();
