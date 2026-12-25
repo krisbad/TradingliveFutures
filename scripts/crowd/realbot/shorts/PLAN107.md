@@ -1,4 +1,4 @@
-ROUND 107: RETEST SHORTS ON SMALLER COINS (Dec 26, owner: "test the retest shorts on smaller coins"), written before any result. Live now: 15m auto-trade takes only coins over $30M in the last 24 hours.
+ROUND 107: RETEST SHORTS ON SMALLER COINS (Dec 26, owner: "test the retest shorts on smaller coins"), written before any result. Live now: 15m auto-trade takes only coins over $30M a day (average of the last 5 days).
 Setups of the real bot code, live exits (retest 4 ATR, SMA 3 ATR, 60/40), real money, real funding, only crypto, 15 stretches of 80 days (Dec 2022 - Nov 2026, the ends as in PLAN8).
 Coins: the 120 already used plus the next 80 of each stretch by turnover of the 30 days before it (over $5M a day), removed coins included, so small coins are really in it.
 Costs: 0.14% over $30M, 0.20% under $30M (spread seen on Dec 25: middle 0.025% at $10-20M, 0.040% at $5-10M). Check at 0.30%.

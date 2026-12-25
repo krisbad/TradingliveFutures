@@ -16,6 +16,6 @@ for e in range(5,48,3):
             if not half and float(r[3])<=t1:cash+=.6*coins*dist;have=.4*coins;half=r[6];stop=min(stop,en)
             if float(r[3])<=t3:cash+=have*3*dist;have=0;break
         f=sum(v*(.4 if half and half<t else 1) for t,v in json.load(open(f'{S}bt/bt-cache/slow/{q[2]}-fund.json')) if q[0]+2000<t<=r[6]+2000)*coins*en
-        turn=sum(float(r[4])*float(r[5]) for r in k[i-95:i+1]);usd=cash-.0014*coins*en+f;n+=1;good=abs(usd-q[3])<.01 and abs(turn/q[6]-1)<.02;ok+=good;tot+=usd;tm+=q[3]
+        turn=sum(float(r[4])*float(r[5]) for r in k[max(0,i-480):i])/min(i,480)*96;usd=cash-.0014*coins*en+f;n+=1;good=abs(usd-q[3])<.01 and abs(turn/q[6]-1)<.02;ok+=good;tot+=usd;tm+=q[3]
         if not good:bad.append((p,q[2],q[0],round(usd,3),q[3],round(turn/1e6,1),round(q[6]/1e6,1)))
 print(f'{ok} of {n} equal; by hand ${tot:.2f}, test {tm:.2f}R',bad[:6])

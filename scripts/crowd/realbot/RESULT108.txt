@@ -1,0 +1,25 @@
+longs with a place 13390 | fee per trade 0.091R on average
+group: trades, won | before fees | after 0.14% (t) | after 0.28% || coins 1-40 | 41-80 after fees
+piled in                2023-24  1655, 51% | +0.008 | -0.089 (-1.7) | -0.187 || -0.109 | -0.073
+piled in                2025-26  1251, 55% | +0.127 | +0.026 ( 0.4) | -0.075 || -0.011 | +0.120
+middle                  2023-24  3629, 51% | +0.009 | -0.083 (-2.2) | -0.174 || -0.106 | -0.063
+middle                  2025-26  3375, 53% | +0.084 | -0.008 (-0.2) | -0.100 || -0.013 | -0.004
+avoided                 2023-24  2093, 52% | +0.060 | -0.023 (-0.9) | -0.107 || -0.007 | -0.038
+avoided                 2025-26  1387, 49% | -0.015 | -0.094 (-2.2) | -0.174 || -0.078 | -0.104
+piled in, BTC up 24h    2023-24  1455, 49% | -0.020 | -0.118 (-2.2) | -0.215 || -0.142 | -0.098
+piled in, BTC up 24h    2025-26  1106, 55% | +0.128 | +0.026 ( 0.4) | -0.075 || -0.017 | +0.137
+piled in, BTC down 24h  2023-24   200, 60% | +0.213 | +0.117 ( 1.2) | +0.021 || +0.141 | +0.099
+piled in, BTC down 24h  2025-26   145, 54% | +0.120 | +0.020 ( 0.2) | -0.079 || +0.032 | -0.011
+all others, BTC up 24h  2023-24  4611, 50% | +0.004 | -0.086 (-2.5) | -0.175 || -0.089 | -0.082
+all others, BTC up 24h  2025-26  3929, 52% | +0.055 | -0.034 (-0.8) | -0.122 || -0.035 | -0.032
+
+ACCOUNT 4 open, one trade per coin a day, 2023-24 | 2025-26
+every long         -170R, 1503 won 1432 lost, fall 170 | -147R, 1248 won 1249 lost, fall 179   double fees -422R | -369R
+only piled in      -96R, 582 won 557 lost, fall 136 | -36R, 502 won 458 lost, fall 101   double fees -207R | -134R
+skip piled in      -134R, 1430 won 1335 lost, fall 135 | -124R, 1146 won 1149 lost, fall 169   double fees -369R | -324R
+piled in, BTC up   -110R, 492 won 496 lost, fall 143 | -34R, 445 won 404 lost, fall 99   double fees -207R | -121R
+
+A only piled in [False, False, False, False] t -1.0 FAILED
+B skip piled in [False, False, True] t 0.3 FAILED
+C piled in, BTC up [False, False, False, False] t -1.3 FAILED
+500 of 500 equal []

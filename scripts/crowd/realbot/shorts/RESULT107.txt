@@ -26,3 +26,4 @@ over $10M at 0.30%       -21R fall 103 1867tr (small  333,  -28R) |  -60R fall  
 over $5M at 0.30%        -38R fall 112 1890tr (small  387,  -32R) |  -87R fall 127 1806tr (small  739, -113R)   3/15
 
 PICK on 2022-24: retests over $20M | marks [True, False, True, False] FAILED
+210 of 210 equal; by hand $47.47, test 47.47R []
