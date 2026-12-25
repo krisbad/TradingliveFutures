@@ -1,0 +1,15 @@
+ROUND 97, 50 coins, counted twice 694296 of 694296 equal, clue by second code 348 of 348
+version: trades, R each (t) in pick period | check 1st half | 2nd half || account 3 open, pick | check
+price gap highest, SHORT                          47546 -0.022 (-1.0) | 13662 -0.039 (-1.2) |  8532 +0.010 (0.3) || -178R 1975 won 1997 lost fall 213 | -65R 1268 won 1267 lost fall 137
+price gap highest, BUY                            47546 -0.092 (-4.6) | 13662 -0.056 (-1.8) |  8532 -0.142 (-3.6) || -368R 1926 won 2147 lost fall 394 | -246R 1216 won 1362 lost fall 255
+price gap lowest, SHORT                           47546 -0.021 (-1.0) | 13662 -0.017 (-0.5) |  8532 -0.008 (-0.2) || -132R 1968 won 1998 lost fall 178 | -63R 1258 won 1249 lost fall 118
+price gap lowest, BUY                             47546 -0.090 (-4.8) | 13662 -0.075 (-2.3) |  8532 -0.138 (-4.1) || -368R 1880 won 2141 lost fall 379 | -301R 1185 won 1370 lost fall 310
+buying there highest, SHORT                       47546 -0.014 (-0.7) | 13662 -0.033 (-0.9) |  8532 -0.019 (-0.5) || -163R 1983 won 2021 lost fall 201 | -92R 1259 won 1305 lost fall 170
+buying there highest, BUY                         47546 -0.095 (-4.9) | 13662 -0.059 (-1.8) |  8532 -0.126 (-3.4) || -425R 1928 won 2189 lost fall 446 | -224R 1248 won 1370 lost fall 236
+buying there lowest, SHORT                        47546 -0.015 (-0.7) | 13662 -0.024 (-0.7) |  8532 -0.018 (-0.5) || -122R 1979 won 2003 lost fall 187 | -108R 1280 won 1289 lost fall 156
+buying there lowest, BUY                          47546 -0.090 (-4.7) | 13662 -0.076 (-2.3) |  8532 -0.135 (-3.8) || -362R 1919 won 2154 lost fall 366 | -273R 1221 won 1373 lost fall 286
+turnover there highest, SHORT                     47546 -0.028 (-1.2) | 13662 -0.017 (-0.5) |  8532 -0.009 (-0.2) || -151R 1990 won 2034 lost fall 176 | -71R 1277 won 1258 lost fall 132
+turnover there highest, BUY                       47546 -0.083 (-4.4) | 13662 -0.068 (-2.1) |  8532 -0.118 (-3.3) || -276R 1958 won 2138 lost fall 288 | -220R 1245 won 1352 lost fall 231
+turnover there lowest, SHORT                      47546 -0.013 (-0.7) | 13662 -0.023 (-0.7) |  8532 -0.003 (-0.1) || -139R 2012 won 1964 lost fall 184 | -21R 1284 won 1246 lost fall 90
+turnover there lowest, BUY                        47546 -0.091 (-5.0) | 13662 -0.069 (-2.2) |  8532 -0.134 (-3.6) || -315R 1864 won 2128 lost fall 337 | -249R 1182 won 1382 lost fall 259
+none plus: FAILED
