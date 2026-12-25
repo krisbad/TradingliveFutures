@@ -1,0 +1,20 @@
+ROUND 96, 50 coins, counted twice 250408 of 250408 equal
+version: trades, R each (t) in pick period | check 1st half | 2nd half || account 3 open, pick | check
+longs forced out, over 10% of a day, at once, SHORT 2905 -0.160 (-3.7) |  1306 +0.007 (0.1) |  1044 +0.116 (1.2) || -59R 311 won 347 lost fall 72 | +16R 281 won 268 lost fall 23
+longs forced out, over 10% of a day, at once, BUY  2905 +0.034 (0.7) |  1306 -0.126 (-1.9) |  1044 -0.205 (-2.5) || -15R 362 won 363 lost fall 48 | -56R 331 won 331 lost fall 77
+longs forced out, over 10% of a day, 1 h later, SHORT 2905 -0.137 (-2.9) |  1306 +0.023 (0.3) |  1044 +0.139 (1.4) || -55R 311 won 345 lost fall 81 | +13R 293 won 258 lost fall 27
+longs forced out, over 10% of a day, 1 h later, BUY 2905 +0.008 (0.2) |  1306 -0.119 (-2.1) |  1044 -0.230 (-3.0) || -38R 362 won 357 lost fall 61 | -62R 296 won 344 lost fall 73
+longs forced out, over 30% of a day, at once, SHORT 2046 -0.220 (-4.9) |   916 -0.009 (-0.1) |   746 +0.180 (1.6) || -36R 263 won 288 lost fall 51 | +23R 229 won 212 lost fall 16
+longs forced out, over 30% of a day, at once, BUY  2046 +0.098 (1.9) |   916 -0.089 (-1.1) |   746 -0.246 (-2.9) || -22R 317 won 309 lost fall 59 | -64R 259 won 294 lost fall 82
+longs forced out, over 30% of a day, 1 h later, SHORT 2046 -0.169 (-3.3) |   916 +0.040 (0.5) |   746 +0.179 (1.7) || -54R 251 won 297 lost fall 61 | +22R 236 won 209 lost fall 19
+longs forced out, over 30% of a day, 1 h later, BUY 2046 +0.044 (0.8) |   916 -0.110 (-1.9) |   746 -0.279 (-3.3) || -19R 309 won 291 lost fall 48 | -91R 232 won 307 lost fall 103
+shorts forced out, over 10% of a day, at once, SHORT 1458 -0.114 (-3.0) |   398 +0.022 (0.3) |   427 -0.111 (-2.3) || -92R 334 won 365 lost fall 105 | -48R 244 won 261 lost fall 53
+shorts forced out, over 10% of a day, at once, BUY 1458 -0.028 (-0.7) |   398 -0.085 (-1.2) |   427 -0.032 (-0.6) || +2R 315 won 310 lost fall 42 | -1R 232 won 214 lost fall 22
+shorts forced out, over 10% of a day, 1 h later, SHORT 1458 -0.110 (-3.0) |   398 +0.069 (0.9) |   427 -0.079 (-1.5) || -81R 320 won 349 lost fall 110 | -36R 233 won 244 lost fall 51
+shorts forced out, over 10% of a day, 1 h later, BUY 1458 -0.045 (-1.2) |   398 -0.128 (-1.5) |   427 -0.039 (-0.7) || -14R 293 won 299 lost fall 51 | -24R 204 won 226 lost fall 33
+shorts forced out, over 30% of a day, at once, SHORT  866 -0.125 (-2.6) |   189 +0.082 (0.9) |   231 -0.132 (-2.1) || -59R 246 won 274 lost fall 83 | -23R 152 won 163 lost fall 40
+shorts forced out, over 30% of a day, at once, BUY  866 -0.033 (-0.7) |   189 -0.114 (-1.2) |   231 -0.018 (-0.2) || -3R 249 won 224 lost fall 44 | -29R 134 won 149 lost fall 33
+shorts forced out, over 30% of a day, 1 h later, SHORT  866 -0.107 (-2.3) |   189 +0.086 (0.8) |   231 -0.130 (-2.2) || -26R 247 won 245 lost fall 55 | -23R 147 won 156 lost fall 36
+shorts forced out, over 30% of a day, 1 h later, BUY  866 -0.045 (-0.9) |   189 -0.114 (-1.3) |   231 -0.012 (-0.2) || -16R 227 won 228 lost fall 49 | -16R 133 won 141 lost fall 21
+PICK longs forced out, over 30% of a day, at once, BUY: check -0.160 t -2.6, double costs -0.199, against the others -0.048 t -0.8, account without 5 best -74R
+MARKS false false false false false FAILED

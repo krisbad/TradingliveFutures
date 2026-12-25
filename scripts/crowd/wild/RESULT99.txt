@@ -1,0 +1,14 @@
+trades counted twice 34671 of 34671
+accounts by second code 36 of 36
+1-40, 2022-24 | 1-40, 2025-26 | 41-80 | 81-120
+live 24 h         +72R 836 won 739 lost fall 28 | +67R 544 won 439 lost fall 28 | +99R 1887 won 1665 lost fall 35 | +60R 1003 won 878 lost fall 42
+0 h               +66R 904 won 801 lost fall 25 | +62R 604 won 504 lost fall 31 | +95R 2055 won 1827 lost fall 37 | +67R 1110 won 953 lost fall 43
+8 h               +65R 898 won 792 lost fall 25 | +63R 596 won 497 lost fall 31 | +87R 2032 won 1822 lost fall 36 | +68R 1097 won 951 lost fall 39
+12 h              +63R 889 won 785 lost fall 26 | +61R 583 won 489 lost fall 31 | +88R 2000 won 1797 lost fall 37 | +63R 1080 won 944 lost fall 42
+36 h              +65R 711 won 614 lost fall 21 | +61R 444 won 345 lost fall 18 | +78R 1558 won 1387 lost fall 43 | +17R 815 won 732 lost fall 37
+48 h              +67R 632 won 541 lost fall 20 | +54R 374 won 296 lost fall 23 | +100R 1372 won 1203 lost fall 26 | +23R 705 won 633 lost fall 33
+72 h              +45R 535 won 462 lost fall 15 | +26R 291 won 231 lost fall 24 | +70R 1119 won 988 lost fall 27 | +21R 565 won 516 lost fall 24
+0 h after a win   +66R 852 won 750 lost fall 29 | +57R 551 won 447 lost fall 28 | +97R 1919 won 1687 lost fall 36 | +59R 1013 won 896 lost fall 41
+0 h after a loss  +69R 885 won 788 lost fall 26 | +70R 596 won 492 lost fall 32 | +98R 2016 won 1798 lost fall 34 | +68R 1091 won 937 lost fall 41
+PICK 0 h after a loss: better in 26 of 49 stretches
+MARKS false true false false FAILED
