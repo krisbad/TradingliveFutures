@@ -5011,9 +5011,11 @@ function formatPrice(p) {
           try {
             state.livePos = (await trReq('GET', '/fapi/v2/positionRisk')).filter(p => +p.positionAmt !== 0);
             if (!panel.hidden || state.livePos.length) {
-              try { algos = await trReq('GET', '/fapi/v1/openAlgoOrders'); if (!Array.isArray(algos)) algos = algos.orders || []; } catch (e) { algos = []; }
+              let nw = []; try { nw = await trReq('GET', '/fapi/v1/openAlgoOrders'); if (!Array.isArray(nw)) nw = nw.orders || []; } catch (e) { nw = []; }
               // Dec 24: Wild Coin Short and the spot listing bot place their targets as limit orders (ids wlt.., slt.., blt..). Shown as TP like the others
-              try { ords = await trReq('GET', '/fapi/v1/openOrders'); algos = algos.concat(ords.filter(isBotTp).map(o => ({ algoId: 'L:' + o.symbol + ':' + o.orderId, symbol: o.symbol, side: o.side, orderType: 'TAKE_PROFIT_MARKET', triggerPrice: o.price, quantity: o.origQty, reduceOnly: true, botTp: 1 }))); } catch (e) {}
+              // Dec 25: shown in one go, and the last known ones stay if this read fails (RIVER jumped between 1 and 4 targets)
+              try { ords = await trReq('GET', '/fapi/v1/openOrders'); } catch (e) {}
+              algos = nw.concat(ords.filter(isBotTp).map(o => ({ algoId: 'L:' + o.symbol + ':' + o.orderId, symbol: o.symbol, side: o.side, orderType: 'TAKE_PROFIT_MARKET', triggerPrice: o.price, quantity: o.origQty, reduceOnly: true, botTp: 1 })));
               state.liveOrd = algos;
             }
             if (!panel.hidden) {
@@ -5045,7 +5047,7 @@ function formatPrice(p) {
           P.forEach(p => {
             const c = calc(p), my = algos.filter(o => o.symbol === p.symbol), long = c.amt > 0;
             const slN = my.filter(o => /STOP/.test(o.orderType || o.type || '') && !/TAKE/.test(o.orderType || o.type || '')).map(o => +(o.triggerPrice || o.stopPrice)).filter(v => v > 0);
-            const tpN = my.filter(o => /TAKE_PROFIT/.test(o.orderType || o.type || '')).map(o => +(o.triggerPrice || o.stopPrice)).filter(v => v > 0).sort((x, y) => Math.abs(x - c.ent) - Math.abs(y - c.ent)); // TP1 first
+            const tpN = my.filter(o => /TAKE_PROFIT/.test(o.orderType || o.type || '')).map(o => +(o.triggerPrice || o.stopPrice)).filter((v, i, l) => v > 0 && l.indexOf(v) === i).sort((x, y) => Math.abs(x - c.ent) - Math.abs(y - c.ent)); // TP1 first, two orders at one price = one target
             const sl = slN.length ? slN.sort((x, y) => Math.abs(x - c.mk) - Math.abs(y - c.mk))[0] : null;
             const pc = c.pnl >= 0 ? 'pos' : 'neg';
             // progress track: stop (left) → entry → furthest TP (right); the dot is the live price
