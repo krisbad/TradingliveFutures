@@ -1,0 +1,20 @@
+$15, one year. Trades alone, 3 places: Wild 1219 (0.059R), warning 61 (0.191R), spot listing 69 (0.267R), Big Candle half 713 (0.047R)
+middle end: 26 real start months | as tested | half edges | added ones have none
+Wild                                             379 trades | $ 20.6 half gone  0% lower 27% | $ 21.3 half gone  2% lower 19% | $ 16.5 half gone  8% lower 41% | $ 16.5 half gone  8% lower 41% 
+Wild + warning                                   401 trades | $ 25.5 half gone  0% lower  8% | $ 23.8 half gone  1% lower 11% | $ 17.4 half gone  8% lower 36% | $ 16.3 half gone  9% lower 43% NOT PASSED (false true)
+Wild + spot listing                              399 trades | $ 23.0 half gone  0% lower 15% | $ 23.1 half gone  3% lower 15% | $ 16.9 half gone  9% lower 39% | $ 16.2 half gone 10% lower 42% NOT PASSED (false true)
+Wild + Big Candle half                           572 trades | $ 22.8 half gone  0% lower 23% | $ 24.2 half gone  4% lower 17% | $ 15.7 half gone 15% lower 46% | $ 14.1 half gone 21% lower 56% NOT PASSED (false false)
+Wild + warning + spot listing                    418 trades | $ 34.5 half gone  4% lower 15% | $ 26.3 half gone  2% lower 10% | $ 17.9 half gone  8% lower 34% | $ 16.2 half gone 11% lower 44% NOT PASSED (false true)
+Wild + warning + Big Candle half                 595 trades | $ 28.6 half gone  0% lower 19% | $ 27.7 half gone  3% lower 11% | $ 17.3 half gone 13% lower 38% | $ 14.3 half gone 21% lower 54% NOT PASSED (false false)
+Wild + warning + spot listing + Big Candle half  615 trades | $ 35.5 half gone  0% lower 19% | $ 30.9 half gone  3% lower 10% | $ 17.9 half gone 13% lower 36% | $ 13.8 half gone 23% lower 56% NOT PASSED (false false)
+balances by second code 182 of 182 equal
+$50, one year. Trades alone, 3 places: Wild 1219 (0.059R), warning 61 (0.191R), spot listing 69 (0.267R), Big Candle half 713 (0.047R)
+middle end: 26 real start months | as tested | half edges | added ones have none
+Wild                                             399 trades | $ 71.1 half gone  0% lower  8% | $ 71.5 half gone  0% lower  9% | $ 59.6 half gone  0% lower 26% | $ 59.6 half gone  0% lower 26% 
+Wild + warning                                   416 trades | $ 76.2 half gone  0% lower  4% | $ 76.4 half gone  0% lower  7% | $ 61.5 half gone  0% lower 24% | $ 59.2 half gone  0% lower 28% PASS
+Wild + spot listing                              425 trades | $ 91.0 half gone  0% lower 12% | $ 80.8 half gone  0% lower  4% | $ 63.6 half gone  0% lower 20% | $ 59.6 half gone  0% lower 27% PASS
+Wild + Big Candle half                           619 trades | $ 85.2 half gone  0% lower  0% | $ 82.9 half gone  0% lower  1% | $ 65.9 half gone  0% lower 11% | $ 62.4 half gone  0% lower 16% PASS
+Wild + warning + spot listing                    442 trades | $ 97.3 half gone  0% lower  4% | $ 86.4 half gone  0% lower  3% | $ 65.6 half gone  0% lower 19% | $ 59.5 half gone  0% lower 28% PASS
+Wild + warning + Big Candle half                 636 trades | $ 89.3 half gone  0% lower  0% | $ 88.3 half gone  0% lower  0% | $ 67.6 half gone  0% lower  9% | $ 61.8 half gone  0% lower 18% PASS
+Wild + warning + spot listing + Big Candle half  662 trades | $106.3 half gone  0% lower  0% | $ 98.9 half gone  0% lower  0% | $ 72.0 half gone  0% lower  6% | $ 62.0 half gone  0% lower 19% PASS
+balances by second code 182 of 182 equal
