@@ -1,0 +1,23 @@
+version: trades, won, R each after costs (before costs), t: coins 1-40 2022-24 | 2025-26 | coins 41-120
+short at the top, crowd piled in, 24 h, to other edge      2670 36% -0.143 (-0.039)  -3.5 |   1830 38% -0.104 (+0.005)  -2.0 |   4067 36% -0.117 (-0.025)  -3.0
+short at the top, crowd piled in, 24 h, to middle          2152 49% -0.130 (-0.021)  -4.0 |   1487 48% -0.164 (-0.049)  -3.8 |   3327 47% -0.148 (-0.051)  -4.9
+short at the top, 24 h, to other edge                     10762 36% -0.145 (-0.051)  -4.7 |   7295 36% -0.135 (-0.041)  -3.9 |  26972 37% -0.103 (-0.016)  -4.3
+short at the top, crowd piled in, 12 h, to other edge      3085 35% -0.232 (-0.098)  -6.6 |   2032 39% -0.132 (+0.006)  -3.0 |   4651 38% -0.136 (-0.014)  -4.2
+short at the top, 24 h, to middle                          8699 47% -0.151 (-0.053)  -6.6 |   5847 48% -0.152 (-0.051)  -5.6 |  21856 48% -0.132 (-0.041)  -7.6
+buy at the bottom, crowd avoids it, 12 h, to middle        2062 48% -0.170 (-0.056)  -6.8 |   1353 45% -0.215 (-0.105)  -6.5 |   6339 47% -0.186 (-0.072) -12.1
+short at the top, crowd piled in, 12 h, to middle          1919 48% -0.217 (-0.072)  -7.0 |   1279 51% -0.164 (-0.015)  -4.1 |   2881 50% -0.148 (-0.015)  -5.2
+buy at the bottom, crowd avoids it, 12 h, to other edge    3253 35% -0.209 (-0.101)  -7.5 |   2135 34% -0.205 (-0.103)  -6.3 |  10314 35% -0.188 (-0.082) -10.7
+buy at the bottom, crowd avoids it, 24 h, to middle        2323 43% -0.217 (-0.133)  -8.3 |   1572 44% -0.185 (-0.105)  -5.7 |   7330 45% -0.172 (-0.092) -10.2
+short at the top, 12 h, to other edge                     12169 36% -0.202 (-0.079)  -8.3 |   8152 38% -0.138 (-0.017)  -4.7 |  30870 38% -0.129 (-0.014)  -6.2
+buy at the bottom, crowd avoids it, 24 h, to other edge    2837 32% -0.228 (-0.148)  -8.4 |   1891 32% -0.233 (-0.156)  -5.9 |   8975 33% -0.208 (-0.130)  -8.9
+buy at the bottom, 24 h, to other edge                    10720 32% -0.264 (-0.174)  -9.5 |   7587 33% -0.224 (-0.133)  -7.3 |  27155 33% -0.221 (-0.137)  -9.6
+short at the top, 12 h, to middle                          7390 49% -0.186 (-0.053)  -9.6 |   4962 50% -0.165 (-0.033)  -6.3 |  18856 50% -0.140 (-0.014)  -8.9
+buy at the bottom, 12 h, to other edge                    12003 36% -0.214 (-0.093)  -9.9 |   8240 34% -0.255 (-0.134)  -9.6 |  30511 35% -0.215 (-0.101) -12.8
+buy at the bottom, 12 h, to middle                         6959 48% -0.205 (-0.077) -10.4 |   5171 46% -0.235 (-0.106)  -9.7 |  18033 47% -0.207 (-0.085) -15.3
+buy at the bottom, 24 h, to middle                         8435 42% -0.253 (-0.160) -11.1 |   6289 45% -0.188 (-0.096)  -8.4 |  21862 44% -0.198 (-0.111) -12.1
+
+NONE plus on 2022-24: FAILED. Shown for the least bad one: short at the top, crowd piled in, 24 h, to other edge
+double costs -0.213 | -0.208R each; better than random times in 0%, by -0.055R
+account 4 open, 2022-24 -363R (861 won, 1549 lost, fall 406) | 2025-26 -221R (588 won, 1020 lost, fall 241) | coins 41-120 -499R (1186 won, 2173 lost, fall 529)
+MARKS false false false false false FAILED
+signals found by both programs: 1254 of 1254 | no future data: 20 of 20
