@@ -35,7 +35,7 @@ def acct(L,lim=4,m='m'):
 def fall(L):
     c=np.r_[0,np.cumsum([x['m'] for x in sorted(L,key=lambda x:x['e'])])];return (np.maximum.accumulate(c)-c).max()
 def tw(L,k='m'):
-    if len(L)<3:return 0
+    if len(L)<3:return 0.0
     r=np.array([x[k] for x in L]);w=((np.array([x['t'] for x in L])/36e5+72)//168).astype(int);v=np.bincount(w-w.min(),r-r.mean());return r.mean()/(np.sqrt((v**2).sum())/len(r)+1e-9)
 B='volume 0.5x' # what runs live on 30m
 P={'1-40 23-24':lambda x:x['g']==0 and x['E']<=23,'1-40 25-26':lambda x:x['g']==0 and x['E']>23,'41-80':lambda x:x['g']==1}
@@ -45,7 +45,7 @@ if __name__=='__main__':
     for n in names:
         s=n.ljust(29)
         for p,q in P.items():
-            L=[x for x in D[n] if q(x)];a=A[n][p];s+=f"| {len(L):4d} {np.mean([x['m'] for x in L]):+.3f} ({tw(L):+.1f}) acc {sum(x['m'] for x in a):+4.0f}R {sum(x['m']>0 for x in a)}/{sum(x['m']<=0 for x in a)} f{fall(a):.0f} "
+            L=[x for x in D[n] if q(x)];a=A[n][p];s+=f"| {len(L):4d} {np.mean([x['m'] for x in L] or [0]):+.3f} ({tw(L):+.1f}) acc {sum(x['m'] for x in a):+4.0f}R {sum(x['m']>0 for x in a)}/{sum(x['m']<=0 for x in a)} f{fall(a):.0f} "
         h=np.mean([(x['e']-x['t'])/36e5 for x in D[n]]);print(s,f'{h:.0f}h')
     b=max((n for n in names if n!=B),key=lambda n:sum(x['m'] for x in A[n]['1-40 23-24']));print('\nPICK',b)
     R=lambda n,g,e:sum(x['m'] for x in A[n][['1-40 23-24','1-40 25-26'][e>23] if g==0 else '41-80'] if x['E']==e)
