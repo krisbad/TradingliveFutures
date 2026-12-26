@@ -1,0 +1,19 @@
+shorts 19828 longs 13806 | paused: coin by both 10.6%, coin by shorts 9.5%, side 30.2%
+EVERY SETUP over $30M: paused R each (number, t) against the rest, 2023-24 | 2025-26
+coin by both     +0.017 (1016, 0.3) rest +0.089 | +0.022 (834, 0.3) rest +0.010
+coin by shorts   +0.103 (888, 1.8) rest +0.080 | +0.041 (828, 0.6) rest +0.008
+side             +0.145 (3137, 2.1) rest +0.054 | +0.063 (2157, 0.8) rest -0.011
+ACCOUNT live limits, 21 runs: R, won/lost, fall
+no pause              +32R  946/ 719 f 61 |  -18R  695/ 576 f 55
+LIVE                   +3R  624/ 497 f 61 |  -33R  480/ 404 f 61
+coin shorts + side    -20R  622/ 511 f 72 |  -24R  472/ 391 f 56
+side only             -27R  632/ 524 f 76 |  -13R  496/ 406 f 50
+coin shorts           +39R  928/ 699 f 57 |   -6R  664/ 542 f 44
+coin both             +56R  927/ 689 f 52 |  -23R  678/ 562 f 54
+PICK coin both | differs on 1822 setups, gain +0.097R each, t 1.2 | better in 2 of 7 | MARKS False False False True FAILED
+
+OTHER DATA, no longs in the history
+2022, coins 1-80         no pause -11R f41 | coin shorts + side -2R f37 | side only -3R f36 | coin shorts -18R f45
+coins 81-120, 2023-26    no pause +87R f28 | coin shorts + side +69R f33 | side only +65R f41 | coin shorts +85R f24
+Nov 2020 - Mar 2022      no pause +33R f46 | coin shorts + side +5R f39 | side only -5R f53 | coin shorts +39R f41
+pause decisions counted twice: 500 of 500 equal
