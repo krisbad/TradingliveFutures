@@ -169,6 +169,14 @@ setInterval(() => {
   catch (e) { reportBusy = false; }
 }, 60000);
 
+// Dec 26 (owner): BACKTESTS START BY THEMSELVES from scripts/vps/queue.json (lib/testrun.js): fenced in, no keys, lowest priority, one at a time. TEST_RUN=0 = off
+let testBusy = false;
+setInterval(() => {
+  if (!JOB_TOKEN.on || process.env.TEST_RUN === '0' || testBusy || new Date().getUTCMinutes() % 5 !== 2) return;
+  testBusy = true;
+  Promise.resolve().then(() => require('./lib/testrun.js').tick()).then((r) => { if (r) console.log('[test] ' + r); }).catch((e) => console.log('[test] ' + String(e.message || e).slice(0, 200))).finally(() => { testBusy = false; });
+}, 60000);
+
 // One-time password reset: set RESET_ACCT=<email> in Render, the server deletes that login on start
 // (only the password record acct:<email>; plans, journal and other data stay). Remove the variable afterwards.
 if (process.env.RESET_ACCT) {

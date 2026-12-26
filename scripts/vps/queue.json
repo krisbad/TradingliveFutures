@@ -1,0 +1,3 @@
+[
+  { "name": "scalp-1", "file": "scripts/vps/scalp.js", "maxMin": 240, "mem": 160 }
+]
