@@ -14,7 +14,7 @@
 // Stop rule: &stopmove=1 (default) stop -> entry after TP1, -> TP1 after TP2 | 2 = stop -> entry after TP1 only | 0 = stop never moves (old behaviour).
 //   Trades logged BEFORE this rule keep their old scores; new trades are scored with the rule in force.
 // Query params: interval=15m|30m|1h|2h|4h (default 1h), top=<n> (default 100, 0 = every pair), minvol=<24h USDT vol>,
-//               pairs=A,B,C, maxalerts=<n, default 20>, maxout=<n, default 10>, lev=<x>, risk=<%>, window=<min>,
+//               pairs=A,B,C, maxalerts=<n, only with openlimit=1>, maxout=<n, default 10>, lev=<x>, risk=<%>, window=<min>,
 //               trend=0, live=0, drift=<%>, dry=1, all=1, test=1,
 //               htf=0 (higher-timeframe filter off), htfint=1h|4h|1d (default 1h for 15m, 4h for 30m and 1h), htfstrict=0 (HTF = close vs SMA50 only, no SMA50 slope check), vol=0 (volume filter off), volx=<x avg, default 0.8>
 //               adxmin=<n> (SMA20-cross ADX floor, default 20, 0 = off), adxdir=0 (turn off the +DI/-DI direction check)
@@ -168,9 +168,10 @@ const exitText = (side) => [SM_SIDE[side] === 0 ? 'stop stays put after TP1/TP2'
 // average coins); one trade is always allowed. 80-day test: +71.0R, worst fall 12.1R, max 9 open vs +31.4R / 17.9R / 4 for 2 per side (not beyond luck).
 // WEIGHT_MAX_N = safety limit on the count (not in the test). No BTC candles = back to MAX_SAME_SIDE. &weightcap=0 / env WEIGHT_CAP=0 = 2 per side again.
 // Dec 26 (owner, live, asked twice and told the risk): NO LIMIT on open trades on 15m. Neither the weight nor the count applies, whatever the link or WEIGHT_CAP say.
-// Env OPEN_LIMIT=1 / &openlimit=1 = the limit above again. 30m and 1h keep 2 per side.
+// Then, same day (owner: filters may stop an alert, a limit may not): the same on EVERY timeframe (30m and 1h had 2 per side), and no maximum of 20 alerts a scan.
+// Env OPEN_LIMIT=1 / &openlimit=1 = all of these limits again.
 const WEIGHT_AVG = 1.2, WEIGHT_MAX_N = 6; let WEIGHT_CAP = 0, NO_LIMIT = false;
-const noLimitFor = (iv, q, env) => iv === '15m' && String(q.openlimit !== undefined ? q.openlimit : env.OPEN_LIMIT || '0').trim() !== '1';
+const noLimitFor = (q, env) => String(q.openlimit !== undefined ? q.openlimit : env.OPEN_LIMIT || '0').trim() !== '1';
 function capAlerts(alerts, openT, weightOf, cap, maxN) { // cap > 0: weight limit, otherwise maxN per side; alerts come most liquid first
   const n = { LONG: 0, SHORT: 0 }, w = { LONG: 0, SHORT: 0 }, keep = [], skipped = []; const wt = s => { const b = cap > 0 ? weightOf(s) : null; return b === null || !Number.isFinite(b) ? WEIGHT_AVG : Math.max(0.2, b); };
   for (const t of openT) { n[t.side]++; w[t.side] += wt(t.sym); }
@@ -3231,7 +3232,7 @@ async function handleScan(req, res) {
   const maxDrift = +(q.drift || 0.5);
   let top = q.top !== undefined ? +q.top : +(process.env.TOP_PAIRS || 100);
   if (publicDry && !(top > 0 && top <= 100)) top = 100; // also caps a TOP_PAIRS env value of 0 (= every pair) for anonymous scans
-  const maxAlerts = +(q.maxalerts || 20);
+  const maxAlerts = noLimitFor(q, process.env) ? Infinity : +(q.maxalerts || 20);
   const maxOut = +(q.maxout || 10);
   const volX = q.vol === '0' ? 0 : +(q.volx || 0.8); // Dec 18: default 0.8 (was 1.1; trades below 1.0x avg earned +0.16R, 2x+ only +0.03R). volume gate: signal candle must beat the 20-candle average by this factor, same default on every interval (&volx=0.8 to loosen)
   const useHtf = q.htf !== '0';
@@ -3316,7 +3317,7 @@ async function handleScan(req, res) {
   LONG_STAKE = interval === '15m' ? +(q.lstake !== undefined ? q.lstake : process.env.LONG_STAKE !== undefined ? process.env.LONG_STAKE : 0.5) : 1; if (!(LONG_STAKE >= 0.1 && LONG_STAKE <= 1)) LONG_STAKE = 1;
   VOL30_LIVE = interval === '15m' && q.vol30 !== '0' && process.env.VOL30_LIVE !== '0';
   WEIGHT_CAP = q.weightcap !== undefined && +q.weightcap >= 0 ? +q.weightcap : process.env.WEIGHT_CAP !== undefined && +process.env.WEIGHT_CAP >= 0 ? (interval === '15m' ? +process.env.WEIGHT_CAP : 0) : interval === '15m' ? 4.8 : 0; // 30m and 1h keep 2 per side
-  NO_LIMIT = noLimitFor(interval, q, process.env);
+  NO_LIMIT = noLimitFor(q, process.env);
   FEE_PCT = q.fee !== undefined ? +q.fee : DEF_FEE;
   MIN_EV = q.minev !== undefined ? +q.minev : DEF_MIN_EV;
   MODEL_MIN = q.modelmin !== undefined ? +q.modelmin : DEF_MODEL_MIN;
