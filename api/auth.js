@@ -296,6 +296,7 @@ module.exports = async function handler(req, res) {
       const plans = {}; for (let i = 0; i < (raw || []).length; i += 2) { try { const p = JSON.parse(raw[i + 1]); plans[raw[i]] = { stage: p.stage || 0, note: p.note || '' }; } catch (e) {} }
       return res.status(200).json({ ok: true, on: !!on, plans });
     }
+    if (action === 'kes') return res.status(200).json({ ok: true, ...(await require('../lib/kes.js').kes()) }); // Dec 26: shillings for 1 dollar
     if (action === 'botstats') { // summaries written by the real scans (api/scan.js), for the Bot performance card
       const ivs = ['15m', '30m', '1h'];
       const r = await redis(ivs.map(iv => ['GET', 'bs:' + iv])); let real = null; try { real = await require('../lib/realstats.js').load(redis); } catch (e) {} // Dec 23: real = posted alerts and their results
