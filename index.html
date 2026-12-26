@@ -938,6 +938,11 @@
     .ac-list button+button:not(:first-child){border-top:1px solid var(--border-line)}.ac-key summary::-webkit-details-marker{display:none}
     .ac-list i,.ac-key i{font-style:normal;font-size:19px;width:24px;text-align:center}.ac-list button>span,.ac-key summary>span{flex:1;min-width:0}
     .ac-list span b,.ac-key span b{display:block;font:600 14.5px var(--font-sans)}.ac-list small,.ac-key small{display:block;margin-top:2px;font-size:12.5px;line-height:1.35;color:var(--text-muted)}
+    .ac-funds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.ac-funds a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:1px solid #33415f;background:#182238;color:#e8ecf4;font:700 14px var(--font-sans);text-decoration:none}.ac-funds a.in{background:#f0b90b;border-color:#f0b90b;color:#14171c}.ac-hero .ac-funds+small{margin-top:8px;font-size:11.5px;line-height:1.4}
+    #acCashBox{padding:2px 14px 12px;border-top:1px solid var(--border-line)}#acCash[aria-expanded=true] em{transform:rotate(90deg)}
+    .cf-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.cf-sum div{padding:9px 11px;border-radius:12px;background:#0d1119;border:1px solid #1c2230}.cf-sum div:last-child{grid-column:1/-1}.cf-sum span{display:block;font:600 11.5px var(--font-sans);color:#8b94a7}.cf-sum b{display:block;margin-top:2px;font:700 17px/1.3 var(--font-sans);color:#e8ecf4}.cf-sum .cu,.cf-sum .ks{font-size:11.5px}
+    .cf-r{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #1c2230;font:600 13.5px/1.35 var(--font-sans);color:#e8ecf4}.cf-r small{display:block;margin:0!important;font-size:11.5px;color:#8b94a7}.cf-r>div:last-child{text-align:right;white-space:nowrap}.cf-r .cu{font-size:11px}
+    .cf-n{padding:8px 0 0;font:500 11.5px/1.45 var(--font-sans);color:#8b94a7}#acCashBox .btn{width:100%;min-height:44px;margin-top:8px;justify-content:center;border:1px solid #33415f;border-radius:12px}
     .ac-list em{font-style:normal;color:var(--text-muted);font-size:20px}.ac-list em.ac-pill{font-size:11px}
     .ac-key summary::after{content:"⌄";color:var(--text-muted);font-size:18px}.ac-key[open] summary::after{content:"⌃"}
     .ac-key label{display:block;margin:0 14px 10px;font-size:12.5px;color:var(--text-muted)}.ac-key input{display:block;width:100%;height:46px;margin-top:5px;padding:0 12px;border-radius:10px;border:1px solid var(--border-line);background:var(--bg-input);color:var(--text-main,#fff);font-size:16px}
@@ -1734,11 +1739,15 @@
             <b id="acEq">--</b><span id="acKes" hidden></span>
             <small id="acPnl">Connect Binance to see your balance</small>
             <div class="ac-stats" id="acStats" hidden><div><span>Free for trades</span><b id="acFree">--</b></div><div><span>In open trades</span><b id="acUsed">--</b></div><div><span>BNB for fees</span><b id="acBnb">--</b></div></div>
+            <div class="ac-funds"><a class="in" href="https://p2p.binance.com/en/trade/buy/USDT/?fiat=KES" target="_blank" rel="noopener">＋ Add funds</a><a href="https://p2p.binance.com/en/trade/sell/USDT?fiat=KES" target="_blank" rel="noopener">Cash out</a></div>
+            <small>Opens Binance P2P in shillings; pick M-Pesa there. USDT you buy lands in your Funding wallet, so move it to Futures in Binance.</small>
           </div>
           <div class="ac-list" id="acRows" hidden>
             <button type="button" id="acBot"><i>🤖</i><span><b>Auto-trade</b><small id="acBotTxt">Checking…</small></span><em id="acBotPill" class="ac-pill">--</em></button>
             <button type="button" id="acPos" hidden style="display:none"><i>📊</i><span><b>Open positions</b><small id="acPosTxt">See, close or cancel your trades</small></span><em>›</em></button>
             <button type="button" id="acHist"><i>📅</i><span><b>Your real results</b><small>Profit, fees and trades from Binance</small></span><em>›</em></button>
+            <button type="button" id="acCash" aria-expanded="false" aria-controls="acCashBox"><i>💵</i><span><b>Deposits and withdrawals</b><small id="acCashTxt">What you put in and took out</small></span><em>›</em></button>
+            <div id="acCashBox" hidden></div>
           </div>
           <details class="ac-key" id="acKey" open><summary><i>🔑</i><span><b id="acKeyT">Connect Binance</b><small id="trSaved">Paste your API key and secret once</small></span></summary>
             <div hidden><select id="trNet"><option value="live">LIVE</option></select></div>
@@ -4972,6 +4981,21 @@ function formatPrice(p) {
         if (!on) { trEl('acStats').hidden = trEl('acRows').hidden = true; trEl('acEq').textContent = '--'; trEl('acKes').hidden = true; trEl('acPnl').textContent = 'Connect Binance to see your balance'; trEl('trStatus').textContent = 'not connected'; trEl('trStatus').className = 'ac-pill'; } }
       { const go = tab => { const c = trEl('appMenuClose'); if (c) c.click(); if (window.tlfOpenPositions) window.tlfOpenPositions(); const b = document.querySelector('[data-pt="' + tab + '"]'); if (b) b.click(); };
         trEl('acBot').onclick = () => go('bot'); trEl('acPos').onclick = () => go('pos'); trEl('acHist').onclick = () => go('hist');
+        // Dec 26 (owner): deposits and withdrawals from Binance's own records, read only; loaded when opened
+        let cfD = null, cfAll = false, cfBusy = false; const cfBox = trEl('acCashBox'), esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, x => '&#' + x.charCodeAt(0) + ';');
+        const cfAmt = (v, plus) => cu((plus || '') + v.toFixed(2) + ' USDT') + ks(v), cfDraw = () => {
+          const d = cfD, rows = cfAll ? d.rows : d.rows.slice(0, 10), num = v => (+v).toLocaleString('en-US', { maximumFractionDigits: 8 });
+          trEl('acCashTxt').textContent = `In ${d.in.toFixed(2)} · out ${d.out.toFixed(2)} USDT`;
+          cfBox.innerHTML = `<div class="cf-sum"><div><span>Deposited</span><b>${cfAmt(d.in)}</b></div><div><span>Withdrawn</span><b>${cfAmt(d.out)}</b></div><div><span>${d.net >= 0 ? 'Still in: deposited minus withdrawn' : 'Taken out more than put in'}</span><b>${cfAmt(Math.abs(d.net))}</b></div></div>` +
+            (rows.length ? rows.map(r => { const io = r.dir === 'in', st = r.coin === 'USDT'; return `<div class="cf-r"><div>${io ? 'Deposit' : 'Withdrawal'}<small>${esc(r.kind === 'crypto' ? r.net || 'crypto' : r.kind)} · ${new Date(r.t).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}${r.ok ? '' : ' · waiting'}</small></div><div><span class="${io ? 'pos' : 'neg'}">${r.usdt == null ? (io ? '+' : '−') + num(r.amt) + ' ' + esc(r.coin) : cu((io ? '+' : '−') + r.usdt.toFixed(2) + ' USDT')}</span><small>${r.fiat && r.fiat[1] === 'KES' ? '(KSh ' + Math.round(r.fiat[0]).toLocaleString('en-US') + ')' : (st || r.usdt == null ? '' : num(r.amt) + ' ' + esc(r.coin) + ' ') + (r.usdt == null ? 'no price found' : kesTxt(r.usdt).trim())}</small></div></div>`; }).join('') : '<div class="cf-n">No deposits or withdrawals found.</div>') +
+            (d.rows.length > rows.length ? `<button type="button" class="btn" data-cfall="1">Show all ${d.rows.length}</button>` : '') +
+            (d.missing.length ? `<div class="cf-n" style="color:#fbbf24">Not loaded this time: ${esc(d.missing.join(', '))}. The totals are without them. Open this again in 2 minutes.</div>` : '') + (d.unpriced ? `<div class="cf-n">${d.unpriced} without a price, not in the totals.</div>` : '') +
+            '<div class="cf-n">The last 12 months; P2P the last 6, because Binance keeps no more. Binance Pay and moves between your own wallets are not counted. Shillings are at today\'s rate, P2P at what was really paid.</div>'; };
+        const cfLoad = async () => { if (cfBusy) return; cfBusy = true; if (!cfD) cfBox.innerHTML = '<div class="cf-n">Loading from Binance…</div>';
+          try { const [j] = await Promise.all([window.tlfApi({ action: 'cash' }), curLoad()]); if (!j.ok) throw new Error(j.error || 'server ' + j.status); cfD = j; cfDraw(); } catch (e) { if (!cfD) cfBox.innerHTML = `<div class="cf-n" style="color:#fda4af">Could not load it: ${esc(e.message)}</div>`; } cfBusy = false; };
+        trEl('acCash').onclick = () => { const o = cfBox.hidden; cfBox.hidden = !o; trEl('acCash').setAttribute('aria-expanded', o); if (o) cfLoad(); };
+        cfBox.addEventListener('click', e => { if (e.target.closest('[data-cfall]')) { cfAll = true; cfDraw(); } });
+        document.querySelectorAll('.ac-funds a').forEach(a => a.addEventListener('click', e => { const W = window.Telegram && window.Telegram.WebApp; if (W && W.initData && W.openLink) { e.preventDefault(); W.openLink(a.href); } })); // inside Telegram: open in the real browser
         setInterval(() => { if (TR.key && document.visibilityState === 'visible' && trEl('acCard').offsetParent) trRefresh().catch(() => {}); }, 20000); }
       async function trConnectWith(key, sec, viaServer) {
         TR.key = key; TR.sec = sec; TR.proxy = !!viaServer;

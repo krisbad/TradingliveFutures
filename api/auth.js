@@ -296,6 +296,13 @@ module.exports = async function handler(req, res) {
       const plans = {}; for (let i = 0; i < (raw || []).length; i += 2) { try { const p = JSON.parse(raw[i + 1]); plans[raw[i]] = { stage: p.stage || 0, note: p.note || '' }; } catch (e) {} }
       return res.status(200).json({ ok: true, on: !!on, plans });
     }
+    if (action === 'cash') { // Dec 26: deposits and withdrawals, read only (lib/cashflow.js)
+      if (await limited('rl:cash:' + email, 30, 300)) return res.status(429).json({ error: 'Too many refreshes. Wait a minute.' });
+      let k; try { k = await getKey(email); } catch (e) { k = null; }
+      if (!k) return res.status(400).json({ error: 'No Binance key saved. Connect it in Account.' });
+      try { return res.status(200).json({ ok: true, ...(await require('../lib/cashflow.js').cashflow(redis, email, k, { kes: (await require('../lib/kes.js').kes()).rate })) }); }
+      catch (e) { return res.status(502).json({ error: String(e.message || e).slice(0, 160) }); }
+    }
     if (action === 'kes') return res.status(200).json({ ok: true, ...(await require('../lib/kes.js').kes()) }); // Dec 26: shillings for 1 dollar
     if (action === 'botstats') { // summaries written by the real scans (api/scan.js), for the Bot performance card
       const ivs = ['15m', '30m', '1h'];
