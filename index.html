@@ -934,7 +934,7 @@
     .ac-wrap{display:flex;flex-direction:column;gap:12px;font-family:var(--font-sans)}
     .ac-hero{padding:16px;border-radius:16px;background:linear-gradient(135deg,#1b2540,#141a28 65%);border:1px solid #26314a;color:#e8ecf4}
     .ac-top{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#9ba7bd}
-    #acEq{display:block;margin-top:8px;font:700 32px/1.1 var(--font-mono);color:#fff}.ac-hero small{display:block;margin-top:4px;font-size:12.5px;color:#9ba7bd}.ac-hero small span{font-weight:700}
+    #acKes{display:block;margin-top:4px;font:600 17px/1.2 var(--font-mono);color:#c9d2e3}#acKes[hidden]{display:none}#acEq{display:block;margin-top:8px;font:700 32px/1.1 var(--font-mono);color:#fff}.ac-hero small{display:block;margin-top:4px;font-size:12.5px;color:#9ba7bd}.ac-hero small span{font-weight:700}
     .ac-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #26314a}.ac-stats[hidden],.ac-list[hidden],#trForget[hidden]{display:none!important}
     .ac-stats span{display:block;font-size:11px;color:#9ba7bd}.ac-stats b{display:block;margin-top:3px;font:600 14px var(--font-mono);color:#fff}.ac-stats b.warn{color:#fbbf24}
     .ac-pill{font:700 11px var(--font-sans);font-style:normal;padding:3px 10px;border-radius:999px;background:rgba(148,163,184,.16);color:#9ba7bd}.ac-pill.ok{background:rgba(34,197,94,.16);color:#22c55e}.ac-pill.bad{background:rgba(242,54,69,.16);color:#f23645}
@@ -1670,7 +1670,7 @@
         <div class="ac-wrap" id="acCard">
           <div class="ac-hero">
             <div class="ac-top"><span>Futures account</span><span id="trStatus" class="ac-pill">not connected</span></div>
-            <b id="acEq">--</b>
+            <b id="acEq">--</b><span id="acKes" hidden></span>
             <small id="acPnl">Connect Binance to see your balance</small>
             <div class="ac-stats" id="acStats" hidden><div><span>Free for trades</span><b id="acFree">--</b></div><div><span>In open trades</span><b id="acUsed">--</b></div><div><span>BNB for fees</span><b id="acBnb">--</b></div></div>
           </div>
@@ -4884,13 +4884,16 @@ function formatPrice(p) {
         try { return (await trReq('GET', '/fapi/v1/openOrders', { symbol: sym })).filter(o => o.reduceOnly !== true && o.closePosition !== true && (o.type === 'LIMIT' || o.type === 'MARKET')); } catch (e) { return []; }
       }
       // Account page (Dec 23). Totals come from Binance's own account summary, so they also hold in Multi-Assets mode, where BNB counts as balance too.
+      // Dec 26 (owner): the balance in Kenya shillings too. Rate from the server (lib/kes.js), kept for the visit; no rate = dollars only.
+      let kesP = null; const kesRate = () => kesP || (kesP = (async () => { try { const j = await window.tlfApi({ action: 'kes' }); if (j && j.rate > 0) return +j.rate; } catch (e) {} kesP = null; return 0; })());
+      const kesTxt = (usd, r) => 'KSh ' + (usd * r).toLocaleString('en-US', { maximumFractionDigits: 0 });
       async function trRefresh() {
         const a = await trReq('GET', '/fapi/v2/account'), n = v => parseFloat(v) || 0, $ = trEl, usd = v => '$' + v.toFixed(2), as = (a.assets || []), one = k => as.find(x => x.asset === k);
         const eq = n(a.totalMarginBalance), up = n(a.totalUnrealizedProfit), usdt = one('USDT') ? n(one('USDT').walletBalance) : 0, bnb = one('BNB') ? n(one('BNB').walletBalance) : 0, open = (a.positions || []).filter(p => +p.positionAmt !== 0).length;
         TR.usdt = usdt; $('acEq').textContent = usd(eq); $('acPnl').innerHTML = open ? `<span class="${up >= 0 ? 'pos' : 'neg'}">${up >= 0 ? '+' : '−'}${usd(Math.abs(up))}</span> open profit, already counted in` : 'No open trades right now';
         $('acFree').textContent = usd(Math.max(0, n(a.availableBalance))); $('acUsed').textContent = usd(n(a.totalInitialMargin)); $('acBnb').textContent = bnb > 0 ? bnb.toFixed(5) : 'none'; $('acBnb').className = bnb > 0 ? '' : 'warn';
         $('acPosTxt').textContent = open ? open + ' open · see, close or cancel' : 'None open · see waiting orders'; $('acStats').hidden = $('acRows').hidden = false;
-        $('trStatus').textContent = 'live'; $('trStatus').className = 'ac-pill ok'; acBot();
+        $('trStatus').textContent = 'live'; $('trStatus').className = 'ac-pill ok'; acBot(); kesRate().then(r => { $('acKes').hidden = !r || $('acEq').textContent === '--'; $('acKes').textContent = r ? '≈ ' + kesTxt(eq, r) : ''; });
       }
       async function acBot() { // the bot's switch and risk, as the server has them
         if (!window.tlfApi || !window.tlfAuth) return; let j = null; try { j = await window.tlfApi({ action: 'autget' }); } catch (e) {} if (!j || !j.ok) { trEl('acBotTxt').textContent = 'Could not read it, tap to open'; return; }
@@ -4898,7 +4901,7 @@ function formatPrice(p) {
         trEl('acBotPill').textContent = j.on ? 'on' : 'off'; trEl('acBotPill').className = 'ac-pill ' + (j.on ? 'ok' : 'bad');
       }
       function acKeyState(on) { trEl('acKey').open = !on; trEl('acKeyT').textContent = on ? 'Binance key' : 'Connect Binance'; trEl('trConnect').textContent = on ? 'Replace key' : 'Connect';
-        if (!on) { trEl('acStats').hidden = trEl('acRows').hidden = true; trEl('acEq').textContent = '--'; trEl('acPnl').textContent = 'Connect Binance to see your balance'; trEl('trStatus').textContent = 'not connected'; trEl('trStatus').className = 'ac-pill'; } }
+        if (!on) { trEl('acStats').hidden = trEl('acRows').hidden = true; trEl('acEq').textContent = '--'; trEl('acKes').hidden = true; trEl('acPnl').textContent = 'Connect Binance to see your balance'; trEl('trStatus').textContent = 'not connected'; trEl('trStatus').className = 'ac-pill'; } }
       { const go = tab => { const c = trEl('appMenuClose'); if (c) c.click(); if (window.tlfOpenPositions) window.tlfOpenPositions(); const b = document.querySelector('[data-pt="' + tab + '"]'); if (b) b.click(); };
         trEl('acBot').onclick = () => go('bot'); trEl('acPos').onclick = () => go('pos'); trEl('acHist').onclick = () => go('hist');
         setInterval(() => { if (TR.key && document.visibilityState === 'visible' && trEl('acCard').offsetParent) trRefresh().catch(() => {}); }, 20000); }
@@ -5037,6 +5040,7 @@ function formatPrice(p) {
           $('ppNet').textContent = TR.key ? (live ? 'LIVE' : 'TESTNET') : ''; $('ppNet').className = 'pp-net ' + (TR.key ? (live ? 'live' : 'test') : '');
           $('ppTotal').textContent = P.length ? usd(tot) + ' USDT' : '0.00 USDT'; $('ppTotal').className = P.length ? (tot >= 0 ? 'pos' : 'neg') : '';
           $('ppBal').textContent = bal ? 'Balance ' + bal.wallet.toFixed(2) + '  ·  Available ' + bal.avail.toFixed(2) + ' USDT' : '';
+          if (bal) kesRate().then(r => { if (r) $('ppBal').textContent = `Balance $${bal.wallet.toFixed(2)} (${kesTxt(bal.wallet, r)}) · Free $${bal.avail.toFixed(2)} (${kesTxt(bal.avail, r)})`; });
           const waiting = ords.filter(o => !o.reduceOnly && !o.closePosition);
           $('ppCount').textContent = P.length ? P.length + ' open' + (waiting.length ? ' · ' + waiting.length + ' waiting' : '') : (waiting.length ? waiting.length + ' waiting' : '');
           $('ppPills').innerHTML = `<span class="pp-pill${amv.on ? ' on' : ''}" data-goto="bot">🛡️ Auto-move ${amv.on ? 'on' : 'off'}</span><span class="pp-pill${autOn ? ' on' : ''}" data-goto="bot">🤖 Auto-trade ${autOn ? (autPct ? autVal() + '%' : '$' + autVal()) : 'off'}</span>`;
