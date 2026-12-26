@@ -6,3 +6,4 @@ ACCOUNT: at most 4 open, one trade per coin a day, over $30M a day.
 PICK on coins 1-40, 2023-24 (most R in the account). PASS = (1) better than live in the account on coins 1-40 2025-26 and on coins 41-80; (2) better in at least 60% of those unseen stretches; (3) average trade over all unseen setups above zero with t of 2 or more; (4) still above zero with double costs.
 ALSO SHOWN, no choice from it: live itself; the best version next to the 15m shorts in one account.
 Checks: 200 trades of the pick in plain dollars from the 15m candles by separate code; no future data (cut-off run).
+CORRECTION before any result was seen: the owner's 30m scan (Dec 26, 09:22) shows volume 0.5x is LIVE on 30m, so the version "volume 0.5x" is the baseline (LIVE). The other versions still carry 0.8x; a pick is run again with 0.5x before anything is offered.
