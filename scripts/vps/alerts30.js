@@ -11,9 +11,11 @@ async function main(redis, say = console.log) {
   const js = J.filter(r => r.side === 'SHORT'), S = T.filter(r => r.t >= first), n = S.filter(r => sent.has(`${r.sym}:30m:${r.t}`));
   say('30m SHORTS, times in Nairobi'); say(`Last finished 30m scan: ${done ? at(done) : 'none seen'}   settings: ${lq || '?'}`);
   say(`Switches in .env: SIDES_30M=${process.env.SIDES_30M || '(not set)'}  PAPER_IVS=${process.env.PAPER_IVS === undefined ? '(default 30m:LONG)' : process.env.PAPER_IVS || '(empty)'}`);
+  const sw = Object.keys(process.env).filter(k => /^(SIDES|PAPER|SCAN|NO_CRT|STRUCT|BADPAT|EV_GATE|MAX_|RALLY|BTC_|CRT|FOL|HTF|SHORT_|WEIGHT|TG_WEBAPP|PULL|SWEEP|COOL|DEFAULT_RULES|RULES)/.test(k) && !/KEY|SECRET|TOKEN|PASS|URL/.test(k)); say('Rule switches in .env: ' + (sw.map(k => k + '=' + process.env[k]).join(' ') || 'none'));
   say(`Finished in the trade log: ${T.length}. The journal of sent alerts starts ${isFinite(first) ? at(first) : '-'}; since then ${S.length} finished, ${n.length} of them were sent.`);
   say(`30m short alerts sent in total: ${js.length}${js.length ? ', last one ' + js[js.length - 1].key.split(':')[0] + ' ' + at(js[js.length - 1].key.split(':').pop()) : ''}`); say('\nfound              coin            sent?');
-  S.slice(-30).forEach(r => say(at(r.t).padEnd(19) + r.sym.padEnd(16) + (sent.has(`${r.sym}:30m:${r.t}`) ? 'SENT' : 'not sent')));
+  const W = S.slice(-30), ek = W.length ? await R(W.map(r => ['GET', `e:${r.sym}:30m:${r.t}`])) : [];
+  W.forEach((r, i) => say(at(r.t).padEnd(19) + r.sym.padEnd(16) + (sent.has(`${r.sym}:30m:${r.t}`) ? 'SENT' : ek[i] ? 'not sent, but CLAIMED (' + ek[i] + ')' : 'not sent')));
   return { found: S.length, sent: n.length };
 }
 module.exports = { main };

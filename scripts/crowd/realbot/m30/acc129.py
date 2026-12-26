@@ -37,7 +37,7 @@ def fall(L):
 def tw(L,k='m'):
     if len(L)<3:return 0.0
     r=np.array([x[k] for x in L]);w=((np.array([x['t'] for x in L])/36e5+72)//168).astype(int);v=np.bincount(w-w.min(),r-r.mean());return r.mean()/(np.sqrt((v**2).sum())/len(r)+1e-9)
-B='volume 0.5x' # what runs live on 30m
+B='live' # volume 0.8x, as on the VPS
 P={'1-40 23-24':lambda x:x['g']==0 and x['E']<=23,'1-40 25-26':lambda x:x['g']==0 and x['E']>23,'41-80':lambda x:x['g']==1}
 if __name__=='__main__':
     names=[n for n in D];A={n:{p:acct([x for x in D[n] if q(x)]) for p,q in P.items()} for n in names}
