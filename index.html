@@ -4966,13 +4966,14 @@ function formatPrice(p) {
       const ks = v => CUR.rate > 0 ? ' <abbr class="ks">' + kesTxt(v).trim() + '</abbr>' : '';
       window.tlfMoney = v => money(v) + unit(); // the label of an open trade on the chart
       const curLoad = async () => { if (!(CUR.rate > 0)) CUR.rate = await kesRate(); return CUR.rate; };
+      let acBotAt = 0; // the bot's switch and risk: on opening, then once a minute
       async function trRefresh() {
         const a = await trReq('GET', '/fapi/v2/account'), n = v => parseFloat(v) || 0, $ = trEl, usd = v => v.toFixed(2) + ' USDT', as = (a.assets || []), one = k => as.find(x => x.asset === k);
         const eq = n(a.totalMarginBalance), up = n(a.totalUnrealizedProfit), usdt = one('USDT') ? n(one('USDT').walletBalance) : 0, bnb = one('BNB') ? n(one('BNB').walletBalance) : 0, open = (a.positions || []).filter(p => +p.positionAmt !== 0).length;
         TR.usdt = usdt; $('acEq').innerHTML = cu(usd(eq)); $('acPnl').innerHTML = open ? `<span class="${up >= 0 ? 'pos' : 'neg'}">${up >= 0 ? '+' : '−'}${usd(Math.abs(up))}</span> open profit, already counted in` : 'No open trades right now';
         $('acFree').innerHTML = cu(usd(Math.max(0, n(a.availableBalance)))); $('acUsed').innerHTML = cu(usd(n(a.totalInitialMargin))); $('acBnb').textContent = bnb > 0 ? bnb.toFixed(5) : 'none'; $('acBnb').className = bnb > 0 ? '' : 'warn';
         $('acPosTxt').textContent = open ? open + ' open · see, close or cancel' : 'None open · see waiting orders'; $('acStats').hidden = $('acRows').hidden = false;
-        $('trStatus').textContent = 'live'; $('trStatus').className = 'ac-pill ok'; acBot(); curLoad().then(r => { $('acKes').hidden = !r || $('acEq').textContent === '--'; $('acKes').textContent = kesTxt(eq).trim(); });
+        $('trStatus').textContent = 'live'; $('trStatus').className = 'ac-pill ok'; if (Date.now() - acBotAt > 60000) { acBotAt = Date.now(); acBot(); } curLoad().then(r => { $('acKes').hidden = !r || $('acEq').textContent === '--'; $('acKes').textContent = kesTxt(eq).trim(); });
       }
       async function acBot() { // the bot's switch and risk, as the server has them
         if (!window.tlfApi || !window.tlfAuth) return; let j = null; try { j = await window.tlfApi({ action: 'autget' }); } catch (e) {} if (!j || !j.ok) { trEl('acBotTxt').textContent = 'Could not read it, tap to open'; return; }
@@ -4998,7 +4999,10 @@ function formatPrice(p) {
         trEl('acCash').onclick = () => { const o = cfBox.hidden; cfBox.hidden = !o; trEl('acCash').setAttribute('aria-expanded', o); if (o) cfLoad(); };
         cfBox.addEventListener('click', e => { if (e.target.closest('[data-cfall]')) { cfAll = true; cfDraw(); } });
         document.querySelectorAll('.ac-funds a').forEach(a => a.addEventListener('click', e => { const W = window.Telegram && window.Telegram.WebApp; if (W && W.initData && W.openLink) { e.preventDefault(); W.openLink(a.href); } })); // inside Telegram: open in the real browser
-        setInterval(() => { if (TR.key && document.visibilityState === 'visible' && trEl('acCard').offsetParent) trRefresh().catch(() => {}); }, 20000); }
+        // Dec 26 (owner: slower than Positions): read again the moment the page is opened, then every 4 seconds like Positions (was 20, and nothing on opening)
+        let was = false, last = 0, busy = false; setInterval(async () => {
+          const on = !!TR.key && document.visibilityState === 'visible' && !!trEl('acCard').offsetParent, first = on && !was; was = on; if (!on || busy || (!first && Date.now() - last < 4000)) return;
+          busy = true; last = Date.now(); if (first) acBotAt = 0; try { await trRefresh(); } catch (e) {} busy = false; }, 250); }
       async function trConnectWith(key, sec, viaServer) {
         TR.key = key; TR.sec = sec; TR.proxy = !!viaServer;
         const t = await trReq('GET', '/fapi/v1/time', {}, false); TR.off = t.serverTime - Date.now();
