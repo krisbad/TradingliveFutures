@@ -162,6 +162,15 @@ setInterval(() => {
   require('./lib/dayreport.js').run(handlers.auth.redis, handlers.auth.loadKey, (t, png) => handlers.scan.__test.deliver(t, png), Date.now(), { renderPng: handlers.scan.__test.renderPng }).then((r) => { if (r) console.log('[day] ' + JSON.stringify(r)); }).catch((e) => console.error('[day]', e));
 }, 60000);
 
+// Dec 26 (owner): VPS REPORT for Claude, every 10 minutes, as its own low-priority program (lib/vpscheck.js). Only reads; writes one Redis key, vs:last. VPS_REPORT=0 = off
+let reportBusy = false;
+setInterval(() => {
+  if (!JOB_TOKEN.on || process.env.VPS_REPORT === '0' || reportBusy || new Date().getUTCMinutes() % 10 !== 5) return; // at :05, :15 ... between the scans
+  reportBusy = true;
+  try { require('child_process').execFile('nice', ['-n', '19', process.execPath, '--no-warnings', '--max-old-space-size=120', path.join(__dirname, 'lib', 'vpscheck.js')], { cwd: __dirname, timeout: 90000 }, (e, out) => { reportBusy = false; if (e) console.log('[report] ' + String(out || e.message).trim().slice(0, 200)); }); }
+  catch (e) { reportBusy = false; }
+}, 60000);
+
 // One-time password reset: set RESET_ACCT=<email> in Render, the server deletes that login on start
 // (only the password record acct:<email>; plans, journal and other data stay). Remove the variable afterwards.
 if (process.env.RESET_ACCT) {
