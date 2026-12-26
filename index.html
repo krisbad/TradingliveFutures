@@ -7,9 +7,9 @@
   <script>try { if (localStorage.getItem('tlf.theme') === 'light') document.documentElement.classList.add('light'); } catch (e) {}</script>
   <script>
     // Dec 21 v2 (owner's screenshot: in the white theme red candles came out pink and green came out teal): the page-wide flip shifts
-    // colours, so the CHART is no longer flipped by CSS. Instead, in the white theme, every colour the chart draws with is converted here:
+    // colours, so the chart is not flipped by CSS. Instead, in the white theme, every colour the chart draws with is converted here:
     // greys / black / white swap light and dark, real colours (green, red, gold, blue...) keep their exact hue and just get a touch darker
-    // so they read on white. The CSS rule further down cancels the page flip on canvases, so the chart shows these colours as drawn.
+    // so they read on white.
     (function () {
       const root = document.documentElement, cache = new Map();
       const sc = document.createElement('canvas').getContext('2d');
@@ -90,12 +90,7 @@
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     }
 
-    /* Dec 21: white (light) theme. The dark design is flipped in one step (invert + hue-rotate keeps green/red/blue as they are,
-       only light and dark swap), so every panel, the chart canvas and the cards follow without a second colour set.
-       Pictures and emoji icons are flipped back so they keep their real colours. */
-    html.light { background: #ffffff; color-scheme: light; }
-    html.light body { filter: invert(1) hue-rotate(180deg); }
-    html.light body img, html.light body video, html.light body picture, html.light body canvas, html.light .am-list i, html.light .no-invert { filter: invert(1) hue-rotate(180deg); } /* canvas: the chart draws its own white-theme colours (see the colour converter at the top) */
+    /* White theme (Dec 26, new): made from these dark rules by the script right after this style block, colour by colour. No page-wide flip any more. */
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -818,7 +813,7 @@
     .hv2-nav{border-top:0!important}
     .hv2 .pill-group .btn{height:32px!important}
     .hv2 #toolsBtn{display:none!important}
-    .hv2 #appMenuBtn{display:grid;place-items:center;color:#fff}
+    .hv2 #appMenuBtn{display:none!important} /* Dec 26 (owner: "functions repeat themselves"): the same menu is under More in the bottom bar */
     .hv2-coin{display:none!important} /* Dec 15: coin letter badge removed (owner) */
     .hv2-layers{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:2px 10px 6px}
     .hv2-layers::-webkit-scrollbar{display:none}
@@ -940,7 +935,7 @@
     .ac-pill{font:700 11px var(--font-sans);font-style:normal;padding:3px 10px;border-radius:999px;background:rgba(148,163,184,.16);color:#9ba7bd}.ac-pill.ok{background:rgba(34,197,94,.16);color:#22c55e}.ac-pill.bad{background:rgba(242,54,69,.16);color:#f23645}
     #acCard .ac-list,#acCard .ac-key{border:1px solid #26314a;border-radius:16px;background:#141a28;overflow:hidden}#acCard .ac-key small{font-weight:400}
     .ac-list button,.ac-key summary{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px;border:0;background:none;color:var(--text-main,#e8ecf4);text-align:left;cursor:pointer;list-style:none}
-    .ac-list button+button{border-top:1px solid var(--border-line)}.ac-key summary::-webkit-details-marker{display:none}
+    .ac-list button+button:not(:first-child){border-top:1px solid var(--border-line)}.ac-key summary::-webkit-details-marker{display:none}
     .ac-list i,.ac-key i{font-style:normal;font-size:19px;width:24px;text-align:center}.ac-list button>span,.ac-key summary>span{flex:1;min-width:0}
     .ac-list span b,.ac-key span b{display:block;font:600 14.5px var(--font-sans)}.ac-list small,.ac-key small{display:block;margin-top:2px;font-size:12.5px;line-height:1.35;color:var(--text-muted)}
     .ac-list em{font-style:normal;color:var(--text-muted);font-size:20px}.ac-list em.ac-pill{font-size:11px}
@@ -1052,6 +1047,8 @@
     .pp-count{font-weight:600;color:#cbd5e1}
     .pp-hero>b{display:block;font:700 30px/1.15 var(--font-mono);margin:4px 0 2px;color:#e2e8f0}
     .pp-hero>small{display:block;font-size:11.5px;color:#7d8aa3}
+    .cur-sw{display:inline-flex;padding:2px;border-radius:999px;background:#0c1018;border:1px solid #273247}.cur-sw button{min-width:54px;min-height:30px;border:0;border-radius:999px;background:none;color:#9ba7bd;font:700 12px var(--font-sans);cursor:pointer}.cur-sw button.on{background:#2563eb;color:#fff}
+    .bt-st{margin-left:6px;font:700 10px var(--font-sans);padding:2px 6px;border-radius:999px;background:rgba(148,163,184,.16);color:#9ba7bd}.bt-st.on{background:rgba(34,197,94,.16);color:#22c55e}
     .pp-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.pp-pills:empty{display:none}
     .pp-pill{font:600 11px var(--font-sans);padding:4px 9px;border-radius:999px;background:#0c1018;border:1px solid #273247;color:#9ba7bd;cursor:pointer}
     .pp-pill.on{color:#e2e8f0;border-color:#3b4b6b}.pp-pill.on::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#22c55e;margin-right:6px;vertical-align:1px}
@@ -1093,7 +1090,7 @@
     .pp-tg-txt .pp-live{color:#fbbf24}
     .pp-tg-row input{appearance:none;-webkit-appearance:none;width:42px;height:24px;flex:none;border-radius:999px;background:#2a3344;position:relative;cursor:pointer;transition:background .15s;margin:0}
     .pp-tg-row input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#cbd5e1;transition:left .15s}
-    .pp-tg-row input:checked{background:linear-gradient(135deg,#2563eb,#7c3aed)}.pp-tg-row input:checked::after{left:21px;background:#fff}
+    .pp-tg-row input:checked{background:#16a34a!important;border-color:#16a34a!important}.pp-tg-row input:checked::after{left:21px;background:#fff}
     .pp-risk{display:flex;align-items:center;justify-content:space-between;padding:8px 12px 12px 52px;font-size:12.5px;color:#9ba7bd}
     .pp-step{display:flex;align-items:center;gap:4px;background:#0d1119;border:1px solid #273247;border-radius:10px;padding:3px}
     .pp-step button{width:28px;height:28px;border:0;border-radius:7px;background:#1b2231;color:#e2e8f0;font-size:16px;cursor:pointer}
@@ -1244,6 +1241,46 @@
       .hv2 .tb-lbl{display:none}
     }
 </style>
+  <script>
+    // WHITE THEME (Dec 26). The owner: "the colours look inverted". Before, the whole page was flipped with a filter, which turned gold brown and greens and reds pale.
+    // Now every colour of the dark style sheet is translated by its job: dark surfaces -> white and light grey, light text -> dark text, green / red / blue / gold keep their
+    // hue and are only darkened as TEXT until they read on white; coloured buttons stay as they are. Colours written straight into elements get the same translation.
+    (function () {
+      const root = document.documentElement, dark = document.querySelector('style'), src = dark.textContent, light = () => root.classList.contains('light');
+      const VARS = ':root{--bg-obsidian:#f3f5f8;--bg-panel:#ffffff;--bg-card:#ffffff;--bg-input:#f3f5f8;--border-line:#dfe4ea;--text-main:#14181f;--text-muted:#4d5766;--text-dim:#667080;--bull:#07875a;--bear:#d62b45;--accent:#2563eb;--gold:#a06f00;--purple:#7c3aed;--cyan:#0b7f95;--v3-glass:rgba(255,255,255,.94);--v3-line:#e2e6ec;--v3-hi:#fff4cf}'
+        + 'html{color-scheme:light;background:#f3f5f8}.btn-primary{background:#f0b90b!important;border-color:#f0b90b!important;color:#14181f!important}#tabBar button.on::before{background:#f0b90b}';
+      const TOK = /#[0-9a-f]{8}\b|#[0-9a-f]{6}\b|#[0-9a-f]{3,4}\b|rgba?\([^()]*\)|\b(?:white|black)\b/gi;
+      function parse(c) { c = c.toLowerCase(); if (c === 'white') return [1, 1, 1, 1]; if (c === 'black') return [0, 0, 0, 1];
+        if (c[0] === '#') { let h = c.slice(1); if (h.length < 5) h = h.replace(/./g, '$&$&'); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255).concat(h.length === 8 ? parseInt(h.slice(6), 16) / 255 : 1); }
+        const p = c.slice(c.indexOf('(') + 1, -1).split(/[,/\s]+/).filter(Boolean); if (p.length < 3 || p.slice(0, 3).some(x => isNaN(parseFloat(x)))) return null;
+        return [p[0] / 255, p[1] / 255, p[2] / 255, p[3] === undefined ? 1 : isNaN(p[3]) ? p.slice(3).join(',') : +p[3]]; } // the 4th part may be a var()
+      const hsl = ([r, g, b]) => { const M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m, l = (M + m) / 2; return { h: !d ? 0 : (M === r ? (g - b) / d + (g < b ? 6 : 0) : M === g ? (b - r) / d + 2 : (r - g) / d + 4) / 6, s: !d ? 0 : l > .5 ? d / (2 - M - m) : d / (M + m), l, d }; };
+      const rgb = (h, s, l) => { const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q, f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; return [f(h + 1 / 3), f(h), f(h - 1 / 3)]; };
+      const lum = c => c.reduce((a, x, i) => a + [.2126, .7152, .0722][i] * (x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4)), 0), out = (c, a) => { const v = c.map(x => Math.round(x * 255)); return a === 1 ? 'rgb(' + v + ')' : 'rgba(' + v + ',' + a + ')'; };
+      function one(tok, job) { const c = parse(tok); if (!c) return tok; const a = c[3], n = typeof a === 'number', k = hsl(c);
+        if (a === 0) return tok;
+        if (job === 'shadow' && k.l >= .1 && k.l < .3 && !(a < 1)) job = 'line'; // a thin ring drawn as a shadow
+        if (job === 'shadow') return k.l < .2 ? out([.08, .12, .2], n ? +(a * .22).toFixed(3) : .1) : tok;
+        if (job === 'text') { if (k.l < .3) return tok; if (k.d < .17) return out(rgb(k.h, Math.min(k.s, .25), Math.max(.09, Math.min(.44, .5 - (k.l - .4) * .78))), a); // light text -> dark
+          let l = k.l, x; do { x = rgb(k.h, k.s, l); l *= .96; } while (lum(x) > .18 && l > .08); return out(x, a); }
+        if (n && a < .75) return k.l > .9 && k.d < .1 ? out([.08, .12, .2], a) : k.l < .16 ? (job === 'back' ? tok : out([.08, .12, .2], +(a * .12).toFixed(3))) : k.l < .3 ? out(rgb(k.h, .4, .9), a) : tok; // see-through layers
+        if (k.l < .3) return job === 'line' ? out(rgb(k.h, .2, 1 - Math.max(k.l, .14) * .8), a) : out(k.l <= .06 ? [.953, .961, .973] : k.l < .075 ? [.961, .969, .98] : k.l < .13 ? [1, 1, 1] : rgb(k.h, Math.min(k.s, .35), 1 - k.l * .45), a);
+        return job === 'line' && k.d < .17 ? out(rgb(k.h, .15, .8), a) : tok; }
+      const jobOf = p => /^--/.test(p) ? 'text' : /shadow/.test(p) ? 'shadow' : /^(-webkit-text-fill-color|color|fill|stroke|caret-color|accent-color|text-decoration.*)$/.test(p) ? 'text' : /border|outline/.test(p) ? 'line' : /background|stop-color/.test(p) ? 'area' : '';
+      const solid = v => /var\(--(bull|bear|accent|purple|gold)\)/.test(v) || (v.match(TOK) || []).some(t => { const c = parse(t), k = c && hsl(c); return c && !(c[3] < .6) && k.l >= .3 && k.d >= .17; });
+      function block(body, sel) { const bg = /(?:^|;)\s*background(?:-color|-image)?\s*:\s*([^;]+)/i.exec(body), on = bg && solid(bg[1]), back = /back\b|backdrop|overlay/i.test(sel || '');
+        return body.replace(/((?:^|;)\s*)([\w-]+)(\s*:\s*)([^;]+)/g, (m, x, p, y, v) => { if (p.startsWith('--') && !/^--(bull|bear)$/.test(p)) return m; const job = jobOf(p.toLowerCase()); if (!job || (job === 'text' && on)) return m; return x + p + y + v.replace(TOK, t => one(t, job === 'area' && back ? 'back' : job)); }); }
+      let sheet = null; const make = () => { if (!sheet) { sheet = document.createElement('style'); sheet.id = 'lightCss'; sheet.textContent = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^{}]*)\{([^{}]*)\}/g, (m, sel, b) => sel + '{' + block(b, sel) + '}') + VARS; dark.after(sheet); } return sheet; };
+      // colours inside elements: remember the dark original, show the translation
+      const done = new WeakMap(), ATTR = ['style', 'fill', 'stroke', 'stop-color'];
+      function el(e, on) { for (const a of ATTR) { const v = e.getAttribute(a); if (v === null) continue; const m = done.get(e) || {}, o = m[a] && m[a][1] === v ? m[a][0] : v; if (!TOK.test(o)) { TOK.lastIndex = 0; continue; } TOK.lastIndex = 0;
+          const n = on ? (a === 'style' ? block(o) : one(o, a === 'stop-color' ? 'area' : 'text')) : o; if (n !== v) { m[a] = [o, n]; done.set(e, m); e.setAttribute(a, n); if (a === 'style') m[a][1] = e.getAttribute(a); } } }
+      const all = (e, on) => { if (e.nodeType !== 1) return; el(e, on); e.querySelectorAll('[style],[fill],[stroke],[stop-color]').forEach(x => el(x, on)); };
+      const mo = new MutationObserver(l => { for (const m of l) if (m.type === 'attributes') el(m.target, true); else m.addedNodes.forEach(n => all(n, true)); });
+      window.__tlfTheme = () => { const on = light(); mo.disconnect(); if (on) make(); if (sheet) sheet.disabled = !on; dark.disabled = on; if (document.body) all(document.body, on); if (on) mo.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ATTR }); };
+      window.__tlfTheme();
+    })();
+  </script>
 <script>
   // Dec 18: opened from a Telegram button as a Mini App: full height, and dragging the chart down never closes the window
   (function () { if (!/tgWebApp/.test(location.hash + location.search)) return;
@@ -1438,10 +1475,8 @@
   <section id="posPanel" hidden role="dialog" aria-modal="true" aria-label="Positions and PnL">
     <div class="pp-head"><b>Positions</b><span id="ppNet" class="pp-net"></span><button id="ppClose" class="btn" aria-label="Close">✕</button></div>
     <div class="pp-hero">
-      <div class="pp-hero-top"><span>Unrealized PnL</span><span id="ppCount" class="pp-count"></span></div>
+      <div class="pp-hero-top"><span>Unrealized PnL <span id="ppCount" class="pp-count"></span></span><span class="cur-sw" id="ppCur" role="group" aria-label="Show profit in"><button type="button" data-cur="usd">USDT</button><button type="button" data-cur="kes">KSh</button></span></div>
       <b id="ppTotal">--</b>
-      <small id="ppBal"></small>
-      <div id="ppPills" class="pp-pills"></div>
     </div>
     <div class="pp-tabs" role="tablist">
       <button type="button" role="tab" data-pt="pos" class="on">Open</button>
@@ -1484,19 +1519,16 @@
     <div class="am-head"><span class="brand-badge">S</span><b>TradingLive Futures</b><button id="appMenuClose" class="btn" aria-label="Close menu">✕</button></div>
     <div class="am-list" data-page="home">
       <div class="am-profile"><span class="am-ava" id="amAva">E</span><span><b>Empire Maina</b><small id="amProfileMail">Binance USD-M futures</small></span></div>
-      <div class="am-grp">Trading</div>
-      <button data-am="account"><i>💼</i><span>Binance account<small>API key, balance, close a trade</small></span></button>
+      <button data-am="account" hidden style="display:none"></button><!-- opened by the Account tab -->
       <div class="am-grp">Tools</div>
       <button data-am="journal"><i>📓</i><span>Trade journal<small>Log and review your trades</small></span></button>
-      <button data-am-act="alerts"><i>🔔</i><span>Price alerts<small>Get a sound when price hits a level</small></span></button>
-      <button data-am-act="notes"><i>📝</i><span>Trade notes</span></button>
       <button id="amTheme" type="button"><i>🌓</i><span>Theme: <b id="amThemeName">Dark</b><small>Switch between the dark and the white theme</small></span></button>
       <button data-am-act="settings"><i>⚙️</i><span>Chart settings<small>Indicators, layouts, price scale</small></span></button>
       <div class="am-grp">Support</div>
       <button data-am="help"><i>💬</i><span>Customer care<small>Help, questions and contact</small></span></button>
       <button data-am="about"><i>ℹ️</i><span>About &amp; risk notice</span></button>
     </div>
-    <section class="am-page" data-page="account" hidden><button class="am-back btn">‹ Back</button>
+    <section class="am-page" data-page="account" hidden>
       <div class="am-user">Logged in as <b id="amUserEmail">--</b><button id="amLogout" class="btn">Log out</button></div>
       <div id="amAccountSlot"></div></section>
     <section class="am-page" data-page="journal" hidden><button class="am-back btn">‹ Back</button><div id="amJournalSlot"></div></section>
@@ -1676,7 +1708,7 @@
           </div>
           <div class="ac-list" id="acRows" hidden>
             <button type="button" id="acBot"><i>🤖</i><span><b>Auto-trade</b><small id="acBotTxt">Checking…</small></span><em id="acBotPill" class="ac-pill">--</em></button>
-            <button type="button" id="acPos"><i>📊</i><span><b>Open positions</b><small id="acPosTxt">See, close or cancel your trades</small></span><em>›</em></button>
+            <button type="button" id="acPos" hidden style="display:none"><i>📊</i><span><b>Open positions</b><small id="acPosTxt">See, close or cancel your trades</small></span><em>›</em></button>
             <button type="button" id="acHist"><i>📅</i><span><b>Your real results</b><small>Profit, fees and trades from Binance</small></span><em>›</em></button>
           </div>
           <details class="ac-key" id="acKey" open><summary><i>🔑</i><span><b id="acKeyT">Connect Binance</b><small id="trSaved">Paste your API key and secret once</small></span></summary>
@@ -3369,7 +3401,7 @@ function formatPrice(p) {
           }
           if (+P.liquidationPrice > 0) tag(+P.liquidationPrice, 'LIQ', '#f7a600', [2, 4]);
           tag(ent, (pnl >= 0 ? '+' : '−') + Math.abs(pnl).toFixed(2), amt > 0 ? '#2bff9a' : '#ff3b6b', [], pnl >= 0 ? '#00c46a' : '#ff2e5b',
-            (amt > 0 ? 'Long ' : 'Short ') + Math.abs(amt) + ' · ' + (pnl >= 0 ? '+' : '−') + Math.abs(pnl).toFixed(2) + ' USDT (' + (roi >= 0 ? '+' : '') + roi.toFixed(1) + '%)');
+            (amt > 0 ? 'Long ' : 'Short ') + Math.abs(amt) + ' · ' + (window.tlfMoney ? window.tlfMoney(pnl) : (pnl >= 0 ? '+' : '−') + Math.abs(pnl).toFixed(2) + ' USDT') + ' (' + (roi >= 0 ? '+' : '') + roi.toFixed(1) + '%)');
         });
 
         // 12. Highlight All Pinned / Active Selected Point Halos
@@ -4886,6 +4918,11 @@ function formatPrice(p) {
       // Account page (Dec 23). Totals come from Binance's own account summary, so they also hold in Multi-Assets mode, where BNB counts as balance too.
       // Dec 26 (owner): the balance in Kenya shillings too. Rate from the server (lib/kes.js), kept for the visit; no rate = dollars only.
       let kesP = null; const kesRate = () => kesP || (kesP = (async () => { try { const j = await window.tlfApi({ action: 'kes' }); if (j && j.rate > 0) return +j.rate; } catch (e) {} kesP = null; return 0; })());
+      // Dec 26 (owner): profit and loss in dollars or shillings, one switch for the whole app (Positions, History, the pill on the chart). Kept on this device.
+      const CUR = { kes: false, rate: 0 }; try { CUR.kes = localStorage.getItem('tlf.cur') === 'kes'; } catch (e) {}
+      const curOn = () => CUR.kes && CUR.rate > 0, money = v => (v >= 0 ? '+' : '−') + (curOn() ? 'KSh ' + (Math.abs(v) * CUR.rate).toLocaleString('en-US', { maximumFractionDigits: 0 }) : Math.abs(v).toFixed(2)), unit = () => curOn() ? '' : ' USDT';
+      window.tlfMoney = v => money(v) + unit(); // the label of an open trade on the chart
+      const curLoad = async () => { if (CUR.kes && !(CUR.rate > 0)) CUR.rate = await kesRate(); return CUR.rate; };
       const kesTxt = (usd, r) => 'KSh ' + (usd * r).toLocaleString('en-US', { maximumFractionDigits: 0 });
       async function trRefresh() {
         const a = await trReq('GET', '/fapi/v2/account'), n = v => parseFloat(v) || 0, $ = trEl, usd = v => '$' + v.toFixed(2), as = (a.assets || []), one = k => as.find(x => x.asset === k);
@@ -4965,7 +5002,7 @@ function formatPrice(p) {
         $('ppAut').addEventListener('change', async () => {
           const on = $('ppAut').checked;
           if (!window.tlfAuth) { $('ppAut').checked = false; return msg('Log in first: auto-trade runs on the server for your account.', true); }
-          if (on && !TR.key) { $('ppAut').checked = false; return msg('Connect your Binance key first (S menu → Account & Binance login).', true); }
+          if (on && !TR.key) { $('ppAut').checked = false; return msg('Connect your Binance key first (the Account tab).', true); }
           if (on && !confirm('Turn on LIVE auto-trade (real money)?\n\nThe server will place every 15m alert the bot posts, by itself, with your saved Binance key: market entry and the alert stop, then TP1-3 in thirds (stop to entry after TP1, to TP1 after TP2). Risk ' + autLbl() + ' per trade, no limit on open trades (each coin once per day), and no new trades for the day once its closed trades add up to -2R, or after a 20% loss.\n\nYou can turn it off here at any time.')) { $('ppAut').checked = false; return; }
           try { const j = await window.tlfApi(Object.assign({ action: 'autset', on }, autBody())); if (!j.ok) throw new Error(j.error || 'server error'); msg(on ? '🤖 Auto-trade is on (LIVE).' : 'Auto-trade is off.'); autLoad(); }
           catch (e) { $('ppAut').checked = !on; msg('Could not change it: ' + e.message, true); }
@@ -4986,7 +5023,7 @@ function formatPrice(p) {
         });
         try { state.posOnChart = localStorage.getItem('tlf.posOnChart') === '1'; } catch (e) { state.posOnChart = false; } // off unless you turn it on
         $('ppShow').addEventListener('change', () => { state.posOnChart = $('ppShow').checked; try { localStorage.setItem('tlf.posOnChart', state.posOnChart ? '1' : '0'); } catch (e) {} paint(); });
-        const usd = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
+        const usd = money;
         const markOf = P => P.symbol === state.symbol && state.candles && state.candles.length ? state.candles[state.candles.length - 1].close : +P.markPrice;
         const calc = P => { const amt = +P.positionAmt, ent = +P.entryPrice, mk = markOf(P), pnl = amt * (mk - ent), lev = +P.leverage || 1, im = Math.abs(amt) * ent / lev; return { amt, ent, mk, pnl, lev, im, roi: im > 0 ? pnl / im * 100 : 0 }; };
         // Dec 21: how long each position has been held. Open time = the fill that opened the current position, found by walking back
@@ -5034,18 +5071,16 @@ function formatPrice(p) {
           let tot = 0; P.forEach(p => { tot += calc(p).pnl; });
           chip.hidden = !P.length || !state.posOnChart;
           $('ppShow').checked = !!state.posOnChart;
-          if (P.length) { chip.title = P.length + ' open Binance position' + (P.length === 1 ? '' : 's') + ': ' + P.map(p => p.symbol).join(', '); chip.innerHTML = '<span class="pc-dot"></span><span class="pc-n">' + (P.length === 1 ? P[0].symbol.replace(/USDT$/, '') : P.length + ' POSITIONS') + '</span><span class="pc-pnl ' + (tot >= 0 ? 'pos' : 'neg') + '">' + usd(tot) + ' USDT</span>'; }
+          if (P.length) { chip.title = P.length + ' open Binance position' + (P.length === 1 ? '' : 's') + ': ' + P.map(p => p.symbol).join(', '); chip.innerHTML = '<span class="pc-dot"></span><span class="pc-n">' + (P.length === 1 ? P[0].symbol.replace(/USDT$/, '') : P.length + ' POSITIONS') + '</span><span class="pc-pnl ' + (tot >= 0 ? 'pos' : 'neg') + '">' + usd(tot) + unit() + '</span>'; }
           if (panel.hidden) return;
           const live = $('trNet').value === 'live';
           $('ppNet').textContent = TR.key ? (live ? 'LIVE' : 'TESTNET') : ''; $('ppNet').className = 'pp-net ' + (TR.key ? (live ? 'live' : 'test') : '');
-          $('ppTotal').textContent = P.length ? usd(tot) + ' USDT' : '0.00 USDT'; $('ppTotal').className = P.length ? (tot >= 0 ? 'pos' : 'neg') : '';
-          $('ppBal').textContent = bal ? 'Balance ' + bal.wallet.toFixed(2) + '  ·  Available ' + bal.avail.toFixed(2) + ' USDT' : '';
-          if (bal) kesRate().then(r => { if (r) $('ppBal').textContent = `Balance $${bal.wallet.toFixed(2)} (${kesTxt(bal.wallet, r)}) · Free $${bal.avail.toFixed(2)} (${kesTxt(bal.avail, r)})`; });
+          $('ppTotal').textContent = P.length ? usd(tot) + unit() : curOn() ? 'KSh 0' : '0.00 USDT'; $('ppTotal').className = P.length ? (tot >= 0 ? 'pos' : 'neg') : '';
           const waiting = ords.filter(o => !o.reduceOnly && !o.closePosition);
           $('ppCount').textContent = P.length ? P.length + ' open' + (waiting.length ? ' · ' + waiting.length + ' waiting' : '') : (waiting.length ? waiting.length + ' waiting' : '');
-          $('ppPills').innerHTML = `<span class="pp-pill${amv.on ? ' on' : ''}" data-goto="bot">🛡️ Auto-move ${amv.on ? 'on' : 'off'}</span><span class="pp-pill${autOn ? ' on' : ''}" data-goto="bot">🤖 Auto-trade ${autOn ? (autPct ? autVal() + '%' : '$' + autVal()) : 'off'}</span>`;
+          panel.querySelector('[data-pt="bot"]').innerHTML = 'Bot' + (TR.key && window.tlfAuth ? `<small class="bt-st${autOn ? ' on' : ''}">${autOn ? 'on' : 'off'}</small>` : '');
           const tabOpen = panel.querySelector('[data-pt="pos"]'); tabOpen.innerHTML = 'Open' + (P.length ? '<i>' + P.length + '</i>' : '');
-          if (!TR.key) { $('ppList').innerHTML = '<div class="pp-empty">Binance is not connected. Open the S menu → Account &amp; Binance login.</div>'; return; }
+          if (!TR.key) { $('ppList').innerHTML = '<div class="pp-empty">Binance is not connected. Open the Account tab.</div>'; return; }
           let h = P.length || waiting.length ? '' : '<div class="pp-empty">No open positions.</div>';
           P.forEach(p => { if (TR.key) findOpenAt(p); });
           P.forEach(p => {
@@ -5088,6 +5123,9 @@ function formatPrice(p) {
           }
           $('ppList').innerHTML = h;
         }
+        const curShow = () => { $('ppCur').querySelectorAll('button').forEach(b => { const on = (b.dataset.cur === 'kes') === curOn(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); paint(); if (hxData && !$('hxBody').hidden) hxRender(); };
+        $('ppCur').addEventListener('click', async e => { const b = e.target.closest('[data-cur]'); if (!b) return; CUR.kes = b.dataset.cur === 'kes'; await curLoad(); if (CUR.kes && !CUR.rate) { CUR.kes = false; msg('The shilling rate could not be loaded. Try again in a moment.', true); }
+          try { localStorage.setItem('tlf.cur', CUR.kes ? 'kes' : 'usd'); } catch (e2) {} curShow(); });
         // tabs: Open / Bot / History (one at a time, less on screen)
         let ppTab = 'pos'; try { ppTab = localStorage.getItem('tlf.ppTab') || 'pos'; } catch (e) {}
         function setTab(t) {
@@ -5098,7 +5136,6 @@ function formatPrice(p) {
           if (t === 'bot' && !panel.hidden) { autLoad(); amvLoad(); }
         }
         panel.querySelectorAll('[data-pt]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.pt)));
-        $('ppPills').addEventListener('click', e => { const p = e.target.closest('[data-goto]'); if (p) setTab(p.dataset.goto); });
         panel.querySelectorAll('[data-risk]').forEach(b => b.addEventListener('click', () => {
           const i = $('ppAutRisk'); i.value = Math.max(autPct ? 0.5 : 0.1, Math.min(autPct ? 10 : 100, Math.round(((+i.value || 1) + +b.dataset.risk) * 10) / 10)).toFixed(1);
           i.dispatchEvent(new Event('change'));
@@ -5110,7 +5147,7 @@ function formatPrice(p) {
           if (b.dataset.ppClose) {
             const sym = b.dataset.ppClose, p = (state.livePos || []).find(x => x.symbol === sym); if (!p) return;
             const c = calc(p);
-            if (!confirm(`Close ${Math.abs(c.amt)} ${sym} at market now? PnL now about ${usd(c.pnl)} USDT. Its stop and take-profits are cancelled.`)) return;
+            if (!confirm(`Close ${Math.abs(c.amt)} ${sym} at market now? PnL now about ${usd(c.pnl)}${unit()}. Its stop and take-profits are cancelled.`)) return;
             msg('Closing ' + sym + '…');
             try {
               await trReq('POST', '/fapi/v1/order', { symbol: sym, side: c.amt > 0 ? 'SELL' : 'BUY', type: 'MARKET', quantity: Math.abs(c.amt), reduceOnly: 'true' });
@@ -5137,9 +5174,10 @@ function formatPrice(p) {
         let hxRange = 'all', hxMonth = null, hxDay = null, hxData = null, hxBusy = false, hxShowAll = false;
         try { hxRange = localStorage.getItem('tlf.hxRange') || 'all'; hxData = JSON.parse(localStorage.getItem('tlf.hx') || 'null'); } catch (e) {}
         const hxDayKey = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-        const hxMoney = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
-        const hxShort = v => { const a = Math.abs(v); return (v >= 0 ? '+' : '−') + (a >= 100 ? a.toFixed(0) : a >= 10 ? a.toFixed(1) : a.toFixed(2)); };
+        const hxMoney = money;
+        const hxShort = v => { const a = Math.abs(v) * (curOn() ? CUR.rate : 1); if (curOn()) return (v >= 0 ? '+' : '−') + (a >= 1e4 ? (a / 1e3).toFixed(0) + 'K' : a.toFixed(0)); return (v >= 0 ? '+' : '−') + (a >= 100 ? a.toFixed(0) : a >= 10 ? a.toFixed(1) : a.toFixed(2)); };
         const hxBig = v => v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e4 ? (v / 1e3).toFixed(1) + 'K' : v.toFixed(2);
+        const hxVal = v => curOn() ? 'KSh ' + (v * CUR.rate).toLocaleString('en-US', { maximumFractionDigits: 0 }) : hxBig(v) + ' USDT';
         function hxStart(r) { const n = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0); return r === '1d' ? d0.getTime() : r === '1w' ? n - 7 * 864e5 : r === '1m' ? n - 30 * 864e5 : r === '1y' ? n - 365 * 864e5 : 0; }
         function hxRender() {
           const body = $('hxBody'); if (!hxData) { body.innerHTML = '<div class="pp-empty">Loading your futures history…</div>'; return; }
@@ -5164,10 +5202,10 @@ function formatPrice(p) {
               `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#334155" stroke-dasharray="3 4" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="${line}L${W} ${H}L0 ${H}Z" fill="url(#hxg)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
           }
           const rName = { '1d': 'Today', '1w': 'Last 7 days', '1m': 'Last 30 days', '1y': 'Last 12 months', all: 'All time' }[hxRange];
-          let h = `<div class="hx-hero ${net < 0 ? 'neg' : ''}"><small>NET PnL · ${rName.toUpperCase()}</small><b class="big ${net >= 0 ? 'hx-pos' : 'hx-neg'}">${hxMoney(net)} <span style="font-size:14px">USDT</span></b>` +
+          let h = `<div class="hx-hero ${net < 0 ? 'neg' : ''}"><small>NET PnL · ${rName.toUpperCase()}</small><b class="big ${net >= 0 ? 'hx-pos' : 'hx-neg'}">${hxMoney(net)} <span style="font-size:14px">${unit()}</span></b>` +
             `<div class="sub"><span>${T.length} trades</span><span>Win rate ${T.length ? Math.round(wins / T.length * 100) : 0}%</span><span>${wins}W / ${T.length - wins}L</span></div>${svg}</div>`;
-          h += `<div class="hx-grid"><div><span>Gained</span><b class="hx-pos">${hxMoney(gain)} USDT</b></div><div><span>Lost</span><b class="hx-neg">${hxMoney(loss)} USDT</b></div>` +
-            `<div><span>Your margin used</span><b>${mar.toFixed(2)} USDT</b><em>${V.length ? 'avg ' + (mar / V.length).toFixed(2) + ' per trade' : ''}</em></div><div><span>Volume (with leverage)</span><b>${hxBig(vol)} USDT</b><em>${mar > 0 ? 'avg ' + (vol / mar / 2).toFixed(0) + 'x leverage' : ''}</em></div>` +
+          h += `<div class="hx-grid"><div><span>Gained</span><b class="hx-pos">${hxMoney(gain)}${unit()}</b></div><div><span>Lost</span><b class="hx-neg">${hxMoney(loss)}${unit()}</b></div>` +
+            `<div><span>Your margin used</span><b>${hxVal(mar)}</b><em>${V.length ? 'avg ' + hxVal(mar / V.length) + ' per trade' : ''}</em></div><div><span>Volume (with leverage)</span><b>${hxVal(vol)}</b><em>${mar > 0 ? 'avg ' + (vol / mar / 2).toFixed(0) + 'x leverage' : ''}</em></div>` +
             `<div><span>Fees paid</span><b class="hx-neg">${hxMoney(fees)}</b></div><div><span>Funding</span><b class="${fund >= 0 ? 'hx-pos' : 'hx-neg'}">${hxMoney(fund)}</b></div>` +
             `<div><span>Best day</span><b class="hx-pos">${best && best.v > 0 ? hxMoney(best.v) : '—'}</b><em>${best && best.v > 0 ? best.k.slice(5) : ''}</em></div><div><span>Worst day</span><b class="hx-neg">${worst && worst.v < 0 ? hxMoney(worst.v) : '—'}</b><em>${worst && worst.v < 0 ? worst.k.slice(5) : ''}</em></div></div>`;
           // calendar
@@ -5242,7 +5280,7 @@ function formatPrice(p) {
             const tot = done.reduce((a, t) => a + t.net, 0), wins = done.filter(t => t.net > 0).length, fees = done.reduce((a, t) => a + t.fee, 0);
             const cls = v => v >= 0 ? 'pos' : 'neg', when = ms => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             const dur = t => { const m = Math.round((t.end - t.start) / 60000); return m < 60 ? m + ' min' : (m / 60).toFixed(1) + ' h'; };
-            $('ppHistSum').textContent = done.length ? `${done.length} trades · ${usd(tot)} USDT` : '';
+            $('ppHistSum').textContent = done.length ? `${done.length} trades · ${usd(tot)}${unit()}` : '';
             box.className = '';
             box.innerHTML = !done.length ? '<div class="pp-empty">No closed trades in this period.</div>' :
               `<div class="pp-htot"><div>Net PnL<b class="${cls(tot)}">${usd(tot)}</b></div><div>Won / lost<b>${wins} / ${done.length - wins}</b></div><div>Fees paid<b class="neg">${usd(fees)}</b></div></div>` +
@@ -5257,7 +5295,7 @@ function formatPrice(p) {
         }));
         function open() { panel.hidden = false; back.hidden = false; msg(''); paint(); poll(); amvLoad(); autLoad(); setTab(ppTab); if (ppTab !== 'hist' && TR.proxy && window.tlfApi) setTimeout(() => { if (!panel.hidden) hxLoad(); }, 1200); } // Dec 18: history warms up in the background so its tab opens instantly
         function close() { panel.hidden = true; back.hidden = true; }
-        window.tlfOpenPositions = open;
+        window.tlfOpenPositions = open; trAuto.then(() => curLoad().then(curShow));
         chip.addEventListener('click', e => { e.stopPropagation(); open(); });
         $('ppClose').onclick = close; back.onclick = close;
         setInterval(() => { if (document.visibilityState === 'visible' && TR.key) poll(); }, 4000); // Binance-style live refresh
@@ -6239,7 +6277,7 @@ function formatPrice(p) {
     var btn = document.getElementById('amTheme'), nm = document.getElementById('amThemeName'), root = document.documentElement;
     function show() { var light = root.classList.contains('light'); if (nm) nm.textContent = light ? 'White' : 'Dark';
       var m = document.querySelector('meta[name="theme-color"]'); if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); } m.content = light ? '#ffffff' : '#090d16'; }
-    if (btn) btn.addEventListener('click', function () { var light = !root.classList.contains('light'); root.classList.toggle('light', light);
+    if (btn) btn.addEventListener('click', function () { var light = !root.classList.contains('light'); root.classList.toggle('light', light); if (window.__tlfTheme) window.__tlfTheme();
       try { localStorage.setItem('tlf.theme', light ? 'light' : 'dark'); } catch (e) {} show(); });
     show();
   })();
