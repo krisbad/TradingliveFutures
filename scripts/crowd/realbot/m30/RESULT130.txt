@@ -1,0 +1,20 @@
+no funding file: 0 []
+every setup over $30M: R a trade (t) | account 4 open: R, won/lost, fall
+live                         |  504 -0.024 (-0.4) acc  -17R 222/243 f54 |  454 +0.039 (+0.5) acc   +9R 214/205 f30 |  994 -0.026 (-0.5) acc  -46R 441/470 f53  6h
+warning close                |  506 -0.053 (-0.9) acc  -31R 203/269 f58 |  458 +0.005 (+0.1) acc   -1R 202/222 f29 | 1008 -0.046 (-1.0) acc  -57R 417/522 f63  5h
+no time stop                 |  496 -0.018 (-0.2) acc   -7R 236/216 f53 |  449 +0.062 (+0.7) acc  +21R 222/179 f33 |  982 -0.030 (-0.5) acc  -38R 461/421 f70  9h
+warning close, no time stop  |  502 -0.021 (-0.3) acc  -12R 216/249 f48 |  454 +0.031 (+0.4) acc  +10R 214/202 f27 | 1004 -0.044 (-0.9) acc  -49R 428/492 f65  6h
+stop 4                       |  498 +0.004 (+0.1) acc   -2R 186/255 f28 |  450 +0.080 (+1.5) acc  +28R 196/209 f19 |  981 +0.006 (+0.2) acc  -14R 396/480 f24  10h
+warning close, stop 4        |  503 -0.012 (-0.3) acc   -9R 171/288 f28 |  458 +0.020 (+0.4) acc   +5R 183/241 f18 | 1003 -0.001 (-0.0) acc   -9R 373/549 f24  6h
+stop 3, no time stop         |  473 +0.054 (+0.6) acc   -8R 207/195 f30 |  431 +0.093 (+0.9) acc  +24R 199/165 f40 |  938 +0.006 (+0.1) acc   -4R 408/367 f44  21h
+warning close, stop 3, no time stop|  494 +0.001 (+0.0) acc   -1R 188/260 f27 |  447 +0.060 (+0.7) acc  +17R 186/208 f25 |  991 -0.002 (-0.0) acc   -9R 379/493 f39  9h
+
+PICK warning close, stop 3, no time stop
+(1) better in both unseen groups: True (2) better in 13 of 23 (3) +0.017R t 0.3 (4) double costs -0.042R
+FAILED
+
+SAME SETUPS, only where the warning close changed the result: close minus hold, R a trade
+warning close                       |  148 -0.106 (-2.0) |  131 -0.090 (-1.4) |  311 -0.061 (-1.3) 
+warning close, no time stop         |  170 -0.040 (-0.4) |  151 -0.080 (-0.9) |  352 -0.035 (-0.6) 
+warning close, stop 4               |  240 -0.044 (-1.1) |  208 -0.129 (-2.0) |  486 -0.013 (-0.3) 
+warning close, stop 3, no time stop |  283 -0.095 (-1.1) |  267 -0.035 (-0.4) |  596 -0.019 (-0.3) 
