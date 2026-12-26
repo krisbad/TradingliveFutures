@@ -1020,7 +1020,9 @@
     #posPanel,#posChip,#acCard{--font-mono:var(--font-sans);font-variant-numeric:tabular-nums}
     .cu{font-size:.58em;font-weight:600;color:#8b94a7;letter-spacing:.2px;text-decoration:none}
     .pp-v .cu,.hx-grid b .cu,.hx-t .cu,.hx-calh .cu,#posChip .cu{font-size:.65em}.hx-grid em .cu,.hx-t .r3 .cu,.hx-sync .cu{font-size:1em;font-weight:inherit;color:inherit}
-    .ks{font-size:.5em;font-weight:600;color:#8b94a7;letter-spacing:0;white-space:nowrap;text-decoration:none}.hx-grid b .ks,.hx-t .ks,.hx-calh .ks{font-size:.68em}.hx-grid em .ks{font-size:1em;font-weight:inherit;color:inherit}#posPanel .pp-c2 .ks{font-size:12px;font-weight:600;margin-right:4px}
+    /* Dec 26 (owner): shillings in a soft sand colour of their own, USDT stays grey */
+    .ks,#ppKes,#acKes,.kc{color:#c8b48a!important}
+    .ks{font-size:.5em;font-weight:600;letter-spacing:0;white-space:nowrap;text-decoration:none}.hx-grid b .ks,.hx-t .ks,.hx-calh .ks{font-size:.68em}.hx-grid em .ks{font-size:1em;font-weight:inherit;color:inherit}#posPanel .pp-c2 .ks{font-size:12px;font-weight:600;margin-right:4px}
     .sg{margin-right:.04em;text-decoration:none}
     #posPanel .pp-c1{align-items:center}#posPanel .pp-v{font-size:18px;letter-spacing:-.2px;line-height:1.1;white-space:nowrap}#posPanel .pp-c2 .r{font-size:12.5px}
     #posPanel .pp-hero>b,#posPanel .hx-hero .big{letter-spacing:-.4px}
@@ -1061,7 +1063,7 @@
     .pp-count{font-weight:600;color:#cbd5e1}
     /* Dec 26 (owner): no empty space in the top card: the total on the left, one bar per open trade on the right (green up, red down, height = its PnL) */
     .pp-hero-row{display:flex;align-items:stretch;justify-content:space-between;gap:14px}.pp-hero-l{flex:0 0 auto}.pp-hero-l .pp-hero-top{display:block;white-space:nowrap}
-    .pp-hero-l>b{display:block;font:700 30px/1.1 var(--font-mono);margin:3px 0 0;color:#e2e8f0;letter-spacing:-.5px;white-space:nowrap}#ppKes{font:600 13.5px/1.35 var(--font-sans);color:#9ba7bd}
+    .pp-hero-l>b{display:block;font:700 30px/1.1 var(--font-mono);margin:3px 0 0;color:#e2e8f0;letter-spacing:-.5px;white-space:nowrap}#ppKes{font:600 13.5px/1.35 var(--font-sans)}
     .pp-hero-r{flex:0 1 150px;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end}.pp-hero-r[hidden]{display:none}
     .pp-hero-r small{font:600 11px var(--font-sans);color:#7d8aa3;white-space:nowrap}
     #ppBars{position:relative;display:flex;justify-content:flex-end;gap:3px;width:100%;height:44px}#ppBars::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(148,163,184,.22)}
@@ -4987,7 +4989,7 @@ function formatPrice(p) {
           const d = cfD, rows = cfAll ? d.rows : d.rows.slice(0, 10), num = v => (+v).toLocaleString('en-US', { maximumFractionDigits: 8 });
           trEl('acCashTxt').textContent = `In ${d.in.toFixed(2)} · out ${d.out.toFixed(2)} USDT`;
           cfBox.innerHTML = `<div class="cf-sum"><div><span>Deposited</span><b>${cfAmt(d.in)}</b></div><div><span>Withdrawn</span><b>${cfAmt(d.out)}</b></div><div><span>${d.net >= 0 ? 'Still in: deposited minus withdrawn' : 'Taken out more than put in'}</span><b>${cfAmt(Math.abs(d.net))}</b></div></div>` +
-            (rows.length ? rows.map(r => { const io = r.dir === 'in', st = r.coin === 'USDT'; return `<div class="cf-r"><div>${io ? 'Deposit' : 'Withdrawal'}<small>${esc(r.kind === 'crypto' ? r.net || 'crypto' : r.kind)} · ${new Date(r.t).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}${r.ok ? '' : ' · waiting'}</small></div><div><span class="${io ? 'pos' : 'neg'}">${r.usdt == null ? (io ? '+' : '−') + num(r.amt) + ' ' + esc(r.coin) : cu((io ? '+' : '−') + r.usdt.toFixed(2) + ' USDT')}</span><small>${r.fiat && r.fiat[1] === 'KES' ? '(KSh ' + Math.round(r.fiat[0]).toLocaleString('en-US') + ')' : (st || r.usdt == null ? '' : num(r.amt) + ' ' + esc(r.coin) + ' ') + (r.usdt == null ? 'no price found' : kesTxt(r.usdt).trim())}</small></div></div>`; }).join('') : '<div class="cf-n">No deposits or withdrawals found.</div>') +
+            (rows.length ? rows.map(r => { const io = r.dir === 'in', st = r.coin === 'USDT'; return `<div class="cf-r"><div>${io ? 'Deposit' : 'Withdrawal'}<small>${esc(r.kind === 'crypto' ? r.net || 'crypto' : r.kind)} · ${new Date(r.t).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}${r.ok ? '' : ' · waiting'}</small></div><div><span class="${io ? 'pos' : 'neg'}">${r.usdt == null ? (io ? '+' : '−') + num(r.amt) + ' ' + esc(r.coin) : cu((io ? '+' : '−') + r.usdt.toFixed(2) + ' USDT')}</span><small>${r.fiat && r.fiat[1] === 'KES' ? '<span class="kc">(KSh ' + Math.round(r.fiat[0]).toLocaleString('en-US') + ')</span>' : (st || r.usdt == null ? '' : num(r.amt) + ' ' + esc(r.coin) + ' ') + (r.usdt == null ? 'no price found' : '<span class="kc">' + kesTxt(r.usdt).trim() + '</span>')}</small></div></div>`; }).join('') : '<div class="cf-n">No deposits or withdrawals found.</div>') +
             (d.rows.length > rows.length ? `<button type="button" class="btn" data-cfall="1">Show all ${d.rows.length}</button>` : '') +
             (d.missing.length ? `<div class="cf-n" style="color:#fbbf24">Not loaded this time: ${esc(d.missing.join(', '))}. The totals are without them. Open this again in 2 minutes.</div>` : '') + (d.unpriced ? `<div class="cf-n">${d.unpriced} without a price, not in the totals.</div>` : '') +
             '<div class="cf-n">The last 12 months; P2P the last 6, because Binance keeps no more. Binance Pay and moves between your own wallets are not counted. Shillings are at today\'s rate, P2P at what was really paid.</div>'; };
