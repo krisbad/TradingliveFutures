@@ -16,6 +16,6 @@ r = R([rec(7, t0 + H)], Array.from({ length: 6 }, (_, i) => tr('C' + i, t0, { bw
 r = R([rec(0, t0)], [tr('C0', t0, { status: 'TP3' }), tr('C1', t0, { status: 'SL' })]); T('finished trades are not counted twice', r.live.trades === 1 && r.live.open === 0, r);
 r = R([rec(0, V.SINCE - 1), rec(1, t0, { side: 'LONG' }), rec(2, t0, { dv: 1e7 }), rec(3, t0, { wv: undefined })]); T('before the start, longs and small coins are out; a missing tag is no wave', r.live.trades === 1 && r.everyShort.unknown === 1 && r.wave.R === 1, r);
 r = R([], Array.from({ length: 10 }, (_, i) => tr('C' + i, t0)), t0); T('shows a wave that is on now', r.now.wave && r.now.withShort === 10, r.now);
-T('empty log', V.line(R([])) === 'Wave test: live 0.0R in 0 · more in a wave 0.0R in 0 (paper, 0/100 wave trades)', V.line(R([]))); JSON.stringify(R([]));
+T('empty log', V.line(R([])) === 'Wave test: old limit 0.0R in 0 · more in a wave 0.0R in 0 (paper, 0/100 wave trades)', V.line(R([]))); JSON.stringify(R([]));
 process.env.WAVE_PAPER = '0'; T('WAVE_PAPER=0 = off', V.tag(mk(l)) === null && V.report([], x => x, []) === null);
 console.log(bad, 'failed'); process.exit(bad ? 1 : 0);
