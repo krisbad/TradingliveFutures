@@ -1011,6 +1011,12 @@
     .hx-days .d.dn{background:rgba(246,70,93,var(--a,.2))}.hx-days .d.dn .v{color:#ffb3bf}.hx-days .d.dn .n{color:#ffd9df}
     .hx-days .d.today{border-color:#f0b90b}.hx-days .d.sel{border-color:#60a5fa;box-shadow:0 0 0 1px #60a5fa}
     .hx-days .d.blank{background:none;cursor:default}
+    /* Dec 26 (owner): amounts in the app's own font with even digits, not the phone's typewriter font; the currency smaller beside it */
+    #posPanel,#posChip,#acCard{--font-mono:var(--font-sans);font-variant-numeric:tabular-nums}
+    .cu{font-size:.56em;font-weight:600;opacity:.75;letter-spacing:.2px;margin:0 .3em 0 .35em;text-decoration:none}.cu:last-child{margin-right:0}#posPanel .cu.pre,#posChip .cu.pre{margin:0 .3em 0 .1em}.hx-grid b .cu.pre:first-child{margin-left:0!important}
+    .pp-v .cu,.hx-grid b .cu,.hx-t .cu,.hx-calh .cu,#posChip .cu{font-size:.7em}.hx-grid em .cu,.hx-t .r3 .cu,.hx-sync .cu{font-size:1em;font-weight:inherit;opacity:1;margin:0 .25em}
+    #posPanel .pp-hero>b,#posPanel .hx-hero .big{letter-spacing:-.4px}
+    .hx-day{position:relative;scroll-margin:12px}.hx-x{position:absolute;top:8px;right:8px;z-index:1;width:36px;height:36px;border-radius:50%;border:1px solid #2a2e39;background:#121826;color:#cbd5e1;font:700 13px system-ui;cursor:pointer}
     .hx-sec{display:flex;align-items:center;justify-content:space-between;margin:12px 2px 6px;color:#9ba7bd;font:700 11.5px var(--font-sans);letter-spacing:.3px}
     .hx-sec button{background:none;border:0;color:#60a5fa;font:600 11px var(--font-sans);cursor:pointer}
     .hx-t{background:#0d1119;border:1px solid #1c2230;border-radius:12px;padding:9px 11px;margin-bottom:6px}
@@ -1160,6 +1166,16 @@
     .hv2 .pill-group .btn{background:none!important;border:0!important;color:var(--text-dim);font-weight:700;border-radius:6px}
     .hv2 .pill-group .btn.btn-active{color:#fff!important;background:var(--bg-card)!important;box-shadow:inset 0 -2px 0 var(--gold)}
     #scanBtn{display:none!important} /* lives in the tab bar now */
+    /* Dec 26 (owner): no empty block in the top bar: coin | 24 hour numbers | price. One font for all numbers */
+    .hv2,#chartStrip{--font-mono:var(--font-sans);font-variant-numeric:tabular-nums}
+    .hv2 .hv2-top{justify-content:space-between}.hv2 #pairSelectorBtn{flex:0 1 auto;min-width:0;overflow:hidden}
+    .hv2 .hv2-nmrow #activeSymbolText{flex:0 1 auto;overflow:hidden}.hv2-car{flex:0 0 auto;color:#7b879c}
+    .hv2-tagrow{display:flex;min-width:0;margin-top:3px;line-height:1.2}.btcfol:not([hidden])+.hv2-sub{display:none}
+    .hv2 .h24{flex:0 0 auto;flex-direction:column!important;gap:1px!important;font:500 10px/1.3 var(--font-sans)!important;margin:0}
+    .hv2 .h24>span,.hv2 .h24 .h24v{display:flex!important;justify-content:space-between;gap:8px}
+    .hv2 .h24 i{font-style:normal}#chartStrip .ohlc-hud{flex-wrap:nowrap!important;text-overflow:clip;padding-left:4px!important}#chartStrip #candleTimer{font-family:var(--font-sans)!important;flex:0 0 auto}
+    @media (max-width:389px){.hv2 .h24 i{display:none}.hv2 .hv2-top{gap:8px}.hv2 .hv2-name #activeSymbolText{font-size:14px}.hv2 .price-readout{font-size:17px!important}#chartStrip .ohlc-hud{font-size:9.5px!important;gap:5px!important}}
+    @media (max-width:345px){#chartStrip .ohlc-hud>span:first-child{display:none}}
     .hv2-layers{scrollbar-width:none}.hv2-layers::-webkit-scrollbar{display:none}
     .layer-pill{background:var(--bg-card)!important;border:1px solid var(--v3-line)!important;border-radius:999px!important;color:var(--text-dim)!important}
     .layer-pill.on{color:var(--text-main)!important;border-color:rgba(240,185,11,.35)!important;background:var(--v3-hi)!important}
@@ -1309,7 +1325,8 @@
     <!-- Dec 14 header redesign: coin + price card on top, 24h stats line, then timeframes and actions. All element ids unchanged. -->
     <div class="hv2-top">
       <button id="appMenuBtn" class="brand-badge" aria-label="Menu" aria-expanded="false" aria-controls="appMenu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="2.5" y1="4" x2="13.5" y2="4"/><line x1="2.5" y1="8" x2="13.5" y2="8"/><line x1="2.5" y1="12" x2="13.5" y2="12"/></svg></button>
-      <button id="pairSelectorBtn" class="hv2-pair" aria-label="Change coin"><span id="hv2Coin" class="hv2-coin" aria-hidden="true">B</span><span class="hv2-name"><span class="hv2-nmrow"><span id="activeSymbolText">BTCUSDT</span><span id="btcFolTag" class="btcfol" hidden></span></span><span id="live24" class="h24" title="24h high / low and volume"><span>H <b id="h24Hi">--</b></span><span>L <b id="h24Lo">--</b></span><span class="h24v">Vol <b id="h24Vol">--</b></span></span></span></button>
+      <button id="pairSelectorBtn" class="hv2-pair" aria-label="Change coin"><span id="hv2Coin" class="hv2-coin" aria-hidden="true">B</span><span class="hv2-name"><span class="hv2-nmrow"><span id="activeSymbolText">BTCUSDT</span><svg class="hv2-car" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></span><span class="hv2-tagrow"><span id="btcFolTag" class="btcfol" hidden></span><span class="hv2-sub">Perpetual</span></span></span></button>
+      <div id="live24" class="h24" title="24 hour high, low and volume"><span><span><i>24h </i>High</span> <b id="h24Hi">--</b></span><span><span><i>24h </i>Low</span> <b id="h24Lo">--</b></span><span class="h24v">Volume <b id="h24Vol">--</b></span></div>
       <div class="hv2-quote">
         <span id="livePriceText" class="price-readout">--.--</span>
         <span class="hv2-chgrow"><div id="connPill" class="status-pill" title="Binance stream"><span class="dot"></span><span id="connStatusLabel">CONNECTING</span><span id="fpsLabel" class="hide-sm"></span></div><span id="liveChangeText" class="chg-badge">+0.00%</span></span>
@@ -4920,7 +4937,8 @@ function formatPrice(p) {
       let kesP = null; const kesRate = () => kesP || (kesP = (async () => { try { const j = await window.tlfApi({ action: 'kes' }); if (j && j.rate > 0) return +j.rate; } catch (e) {} kesP = null; return 0; })());
       // Dec 26 (owner): profit and loss in dollars or shillings, one switch for the whole app (Positions, History, the pill on the chart). Kept on this device.
       const CUR = { kes: false, rate: 0 }; try { CUR.kes = localStorage.getItem('tlf.cur') === 'kes'; } catch (e) {}
-      const curOn = () => CUR.kes && CUR.rate > 0, money = v => (v >= 0 ? '+' : '−') + (curOn() ? 'KSh ' + (Math.abs(v) * CUR.rate).toLocaleString('en-US', { maximumFractionDigits: 0 }) : Math.abs(v).toFixed(2)), unit = () => curOn() ? '' : ' USDT';
+      const curOn = () => CUR.kes && CUR.rate > 0, zero = v => Math.abs(v) * (curOn() ? CUR.rate : 100) < 0.5, money = v => (zero(v) ? '' : v > 0 ? '+' : '−') + (curOn() ? 'KSh ' + (Math.abs(v) * CUR.rate).toLocaleString('en-US', { maximumFractionDigits: 0 }) : Math.abs(v).toFixed(2)), unit = () => curOn() ? '' : ' USDT';
+      const cu = t => String(t).replace(/KSh |\s*USDT/g, u => '<abbr class="cu' + (u[0] === 'K' ? ' pre' : '') + '">' + u.trim() + '</abbr>'); // the currency small, beside the number
       window.tlfMoney = v => money(v) + unit(); // the label of an open trade on the chart
       const curLoad = async () => { if (CUR.kes && !(CUR.rate > 0)) CUR.rate = await kesRate(); return CUR.rate; };
       const kesTxt = (usd, r) => 'KSh ' + (usd * r).toLocaleString('en-US', { maximumFractionDigits: 0 });
@@ -5071,11 +5089,11 @@ function formatPrice(p) {
           let tot = 0; P.forEach(p => { tot += calc(p).pnl; });
           chip.hidden = !P.length || !state.posOnChart;
           $('ppShow').checked = !!state.posOnChart;
-          if (P.length) { chip.title = P.length + ' open Binance position' + (P.length === 1 ? '' : 's') + ': ' + P.map(p => p.symbol).join(', '); chip.innerHTML = '<span class="pc-dot"></span><span class="pc-n">' + (P.length === 1 ? P[0].symbol.replace(/USDT$/, '') : P.length + ' POSITIONS') + '</span><span class="pc-pnl ' + (tot >= 0 ? 'pos' : 'neg') + '">' + usd(tot) + unit() + '</span>'; }
+          if (P.length) { chip.title = P.length + ' open Binance position' + (P.length === 1 ? '' : 's') + ': ' + P.map(p => p.symbol).join(', '); chip.innerHTML = '<span class="pc-dot"></span><span class="pc-n">' + (P.length === 1 ? P[0].symbol.replace(/USDT$/, '') : P.length + ' POSITIONS') + '</span><span class="pc-pnl ' + (tot >= 0 ? 'pos' : 'neg') + '">' + cu(usd(tot) + unit()) + '</span>'; }
           if (panel.hidden) return;
           const live = $('trNet').value === 'live';
           $('ppNet').textContent = TR.key ? (live ? 'LIVE' : 'TESTNET') : ''; $('ppNet').className = 'pp-net ' + (TR.key ? (live ? 'live' : 'test') : '');
-          $('ppTotal').textContent = P.length ? usd(tot) + unit() : curOn() ? 'KSh 0' : '0.00 USDT'; $('ppTotal').className = P.length ? (tot >= 0 ? 'pos' : 'neg') : '';
+          $('ppTotal').innerHTML = cu(usd(P.length ? tot : 0) + unit()); $('ppTotal').className = P.length ? (tot >= 0 ? 'pos' : 'neg') : '';
           const waiting = ords.filter(o => !o.reduceOnly && !o.closePosition);
           $('ppCount').textContent = P.length ? P.length + ' open' + (waiting.length ? ' · ' + waiting.length + ' waiting' : '') : (waiting.length ? waiting.length + ' waiting' : '');
           panel.querySelector('[data-pt="bot"]').innerHTML = 'Bot' + (TR.key && window.tlfAuth ? `<small class="bt-st${autOn ? ' on' : ''}">${autOn ? 'on' : 'off'}</small>` : '');
@@ -5107,7 +5125,7 @@ function formatPrice(p) {
             if (slN.length > 1) notes.push('Stops on Binance: ' + slN.map(formatPrice).join(', '));
             const isOpen = ppMore.has(p.symbol);
             h += `<div class="pp-card">
-              <div class="pp-c1"><span class="pp-sym">${p.symbol.replace(/USDT$/, '')}</span><span class="pp-side ${long ? 'l' : 's'}">${long ? 'LONG' : 'SHORT'} ${c.lev}x</span><span class="pp-v ${pc}">${usd(c.pnl)}</span></div>
+              <div class="pp-c1"><span class="pp-sym">${p.symbol.replace(/USDT$/, '')}</span><span class="pp-side ${long ? 'l' : 's'}">${long ? 'LONG' : 'SHORT'} ${c.lev}x</span><span class="pp-v ${pc}">${cu(usd(c.pnl) + unit())}</span></div>
               <div class="pp-c2"><span>Mark <b>${formatPrice(c.mk)}</b>${heldFor(p) ? ' <span class="pp-held" title="Time since this position was opened">' + heldFor(p) + '</span>' : ''}</span><span class="r ${c.roi >= 0 ? 'pos' : 'neg'}">${c.roi >= 0 ? '+' : ''}${c.roi.toFixed(2)}%</span></div>
               ${bar}${lv}
               ${!slN.length ? '<div class="pp-warn">⚠️ No stop on Binance for this trade</div>' : ''}
@@ -5174,40 +5192,45 @@ function formatPrice(p) {
         let hxRange = 'all', hxMonth = null, hxDay = null, hxData = null, hxBusy = false, hxShowAll = false;
         try { hxRange = localStorage.getItem('tlf.hxRange') || 'all'; hxData = JSON.parse(localStorage.getItem('tlf.hx') || 'null'); } catch (e) {}
         const hxDayKey = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-        const hxMoney = money;
+        const hxMoney = v => cu(money(v));
         const hxShort = v => { const a = Math.abs(v) * (curOn() ? CUR.rate : 1); if (curOn()) return (v >= 0 ? '+' : '−') + (a >= 1e4 ? (a / 1e3).toFixed(0) + 'K' : a.toFixed(0)); return (v >= 0 ? '+' : '−') + (a >= 100 ? a.toFixed(0) : a >= 10 ? a.toFixed(1) : a.toFixed(2)); };
         const hxBig = v => v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e4 ? (v / 1e3).toFixed(1) + 'K' : v.toFixed(2);
-        const hxVal = v => curOn() ? 'KSh ' + (v * CUR.rate).toLocaleString('en-US', { maximumFractionDigits: 0 }) : hxBig(v) + ' USDT';
+        const hxVal = v => cu(curOn() ? 'KSh ' + (v * CUR.rate).toLocaleString('en-US', { maximumFractionDigits: 0 }) : hxBig(v) + ' USDT');
         function hxStart(r) { const n = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0); return r === '1d' ? d0.getTime() : r === '1w' ? n - 7 * 864e5 : r === '1m' ? n - 30 * 864e5 : r === '1y' ? n - 365 * 864e5 : 0; }
+        // Dec 26 (owner): the same summary for the range on top and for a day tapped in the calendar. T = closed trades, pts = running total, last = the two bottom boxes
+        function hxSum(T, pts, title, last, close) {
+          const net = T.reduce((a, t) => a + t.net, 0), gain = T.filter(t => t.net > 0).reduce((a, t) => a + t.net, 0), loss = T.filter(t => t.net <= 0).reduce((a, t) => a + t.net, 0);
+          const wins = T.filter(t => t.net > 0).length, fees = T.reduce((a, t) => a + t.fee, 0), fund = T.reduce((a, t) => a + t.fund, 0);
+          const V = T.filter(t => t.vol !== undefined), vol = V.reduce((a, t) => a + (t.vol || 0), 0), mar = V.reduce((a, t) => a + (t.margin || 0), 0);
+          const gid = close ? 'hxgd' : 'hxg';
+          if (pts.length === 1) pts = [0, pts[0]];
+          let svg = '';
+          if (pts.length > 1) {
+            const W = 300, H = 92, mn = Math.min(0, ...pts), mx = Math.max(0, ...pts), sp = mx - mn || 1, X = i => i / (pts.length - 1) * W, Y = v => 6 + (H - 12) * (1 - (v - mn) / sp);
+            const line = pts.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(''), col = pts[pts.length - 1] >= 0 ? '#0ecb81' : '#f6465d';
+            svg = `<svg class="hx-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>` +
+              `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#334155" stroke-dasharray="3 4" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="${line}L${W} ${H}L0 ${H}Z" fill="url(#${gid})"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+          }
+          let h = `${close ? '<button type="button" class="hx-x" data-hxclear="1" aria-label="Close this day">✕</button>' : ''}<div class="hx-hero ${net < 0 ? 'neg' : ''}"><small>NET PnL · ${title}</small><b class="big ${net >= 0 ? 'hx-pos' : 'hx-neg'}">${hxMoney(net)}${cu(unit())}</b>` +
+            `<div class="sub"><span>${T.length} trades</span><span>Win rate ${T.length ? Math.round(wins / T.length * 100) : 0}%</span><span>${wins}W / ${T.length - wins}L</span></div>${svg}</div>`;
+          h += `<div class="hx-grid"><div><span>Gained</span><b class="hx-pos">${hxMoney(gain)}${cu(unit())}</b></div><div><span>Lost</span><b class="hx-neg">${hxMoney(loss)}${cu(unit())}</b></div>` +
+            `<div><span>Your margin used</span><b>${hxVal(mar)}</b><em>${V.length ? 'avg ' + hxVal(mar / V.length) + ' per trade' : ''}</em></div><div><span>Volume (with leverage)</span><b>${hxVal(vol)}</b><em>${mar > 0 ? 'avg ' + (vol / mar / 2).toFixed(0) + 'x leverage' : ''}</em></div>` +
+            `<div><span>Fees paid</span><b class="hx-neg">${hxMoney(fees)}</b></div><div><span>Funding</span><b class="${fund >= 0 ? 'hx-pos' : 'hx-neg'}">${hxMoney(fund)}</b></div>`;
+          return h + last.map(([n, x, c, e]) => `<div><span>${n}</span><b class="${c}">${x === null ? '—' : hxMoney(x)}</b><em>${x === null ? '' : e}</em></div>`).join('') + '</div>';
+        }
         function hxRender() {
           const body = $('hxBody'); if (!hxData) { body.innerHTML = '<div class="pp-empty">Loading your futures history…</div>'; return; }
           const t0 = hxStart(hxRange), days = {};
           (hxData.hours || []).forEach(([h, p, c, f]) => { const k = hxDayKey(h * 3600000); const d = days[k] || (days[k] = { p: 0, c: 0, f: 0 }); d.p += p; d.c += c; d.f += f; });
           const T = (hxData.trades || []).filter(t => t.end >= t0).sort((a, b) => b.end - a.end);
-          const net = T.reduce((a, t) => a + t.net, 0), gain = T.filter(t => t.net > 0).reduce((a, t) => a + t.net, 0), loss = T.filter(t => t.net <= 0).reduce((a, t) => a + t.net, 0);
-          const wins = T.filter(t => t.net > 0).length, fees = T.reduce((a, t) => a + t.fee, 0), fund = T.reduce((a, t) => a + t.fund, 0);
-          const V = T.filter(t => t.vol !== undefined), vol = V.reduce((a, t) => a + (t.vol || 0), 0), mar = V.reduce((a, t) => a + (t.margin || 0), 0);
           const dk = Object.keys(days).filter(k => new Date(k + 'T00:00').getTime() >= new Date(hxDayKey(t0 || 0) + 'T00:00').getTime() || !t0).sort();
           let best = null, worst = null; dk.forEach(k => { const v = days[k].p + days[k].c + days[k].f; if (!best || v > best.v) best = { k, v }; if (!worst || v < worst.v) worst = { k, v }; });
           // cumulative PnL line (per day; per hour for 1D)
           let pts = [];
           if (hxRange === '1d') { let a = 0; (hxData.hours || []).filter(x => x[0] * 3600000 >= t0).forEach(x => { a += x[1] + x[2] + x[3]; pts.push(a); }); }
           else { let a = 0; dk.forEach(k => { const d = days[k]; a += d.p + d.c + d.f; pts.push(a); }); }
-          if (pts.length === 1) pts = [0, pts[0]];
-          let svg = '';
-          if (pts.length > 1) {
-            const W = 300, H = 92, mn = Math.min(0, ...pts), mx = Math.max(0, ...pts), sp = mx - mn || 1, X = i => i / (pts.length - 1) * W, Y = v => 6 + (H - 12) * (1 - (v - mn) / sp);
-            const line = pts.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(''), col = pts[pts.length - 1] >= 0 ? '#0ecb81' : '#f6465d';
-            svg = `<svg class="hx-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="hxg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>` +
-              `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#334155" stroke-dasharray="3 4" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="${line}L${W} ${H}L0 ${H}Z" fill="url(#hxg)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
-          }
           const rName = { '1d': 'Today', '1w': 'Last 7 days', '1m': 'Last 30 days', '1y': 'Last 12 months', all: 'All time' }[hxRange];
-          let h = `<div class="hx-hero ${net < 0 ? 'neg' : ''}"><small>NET PnL · ${rName.toUpperCase()}</small><b class="big ${net >= 0 ? 'hx-pos' : 'hx-neg'}">${hxMoney(net)} <span style="font-size:14px">${unit()}</span></b>` +
-            `<div class="sub"><span>${T.length} trades</span><span>Win rate ${T.length ? Math.round(wins / T.length * 100) : 0}%</span><span>${wins}W / ${T.length - wins}L</span></div>${svg}</div>`;
-          h += `<div class="hx-grid"><div><span>Gained</span><b class="hx-pos">${hxMoney(gain)}${unit()}</b></div><div><span>Lost</span><b class="hx-neg">${hxMoney(loss)}${unit()}</b></div>` +
-            `<div><span>Your margin used</span><b>${hxVal(mar)}</b><em>${V.length ? 'avg ' + hxVal(mar / V.length) + ' per trade' : ''}</em></div><div><span>Volume (with leverage)</span><b>${hxVal(vol)}</b><em>${mar > 0 ? 'avg ' + (vol / mar / 2).toFixed(0) + 'x leverage' : ''}</em></div>` +
-            `<div><span>Fees paid</span><b class="hx-neg">${hxMoney(fees)}</b></div><div><span>Funding</span><b class="${fund >= 0 ? 'hx-pos' : 'hx-neg'}">${hxMoney(fund)}</b></div>` +
-            `<div><span>Best day</span><b class="hx-pos">${best && best.v > 0 ? hxMoney(best.v) : '—'}</b><em>${best && best.v > 0 ? best.k.slice(5) : ''}</em></div><div><span>Worst day</span><b class="hx-neg">${worst && worst.v < 0 ? hxMoney(worst.v) : '—'}</b><em>${worst && worst.v < 0 ? worst.k.slice(5) : ''}</em></div></div>`;
+          let h = hxSum(T, pts, rName.toUpperCase(), [['Best day', best && best.v > 0 ? best.v : null, 'hx-pos', best ? best.k.slice(5) : ''], ['Worst day', worst && worst.v < 0 ? worst.v : null, 'hx-neg', worst ? worst.k.slice(5) : '']]);
           // calendar
           const m = hxMonth || (() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; })(); hxMonth = m;
           const first = new Date(m.y, m.m, 1), nd = new Date(m.y, m.m + 1, 0).getDate(), lead = (first.getDay() + 6) % 7, todayK = hxDayKey(Date.now());
@@ -5221,6 +5244,12 @@ function formatPrice(p) {
           const shown = hxShowAll || hxDay ? list : list.slice(0, 25);
           const when = ms => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
           const held = t => { const mn = Math.round((t.end - t.start) / 60000); return mn < 60 ? mn + 'm' : mn < 1440 ? (mn / 60).toFixed(1) + 'h' : (mn / 1440).toFixed(1) + 'd'; };
+          if (hxDay) { // the tapped day: same boxes as on top
+            let a = 0; const dp = [0]; (hxData.hours || []).filter(x => hxDayKey(x[0] * 3600000) === hxDay).sort((x, y) => x[0] - y[0]).forEach(x => { a += x[1] + x[2] + x[3]; dp.push(a); });
+            const by = list.slice().sort((x, y) => y.net - x.net), hi = by[0], lo = by[by.length - 1], nm = t => t.sym.replace(/USDT$/, '') + (t.side ? ' ' + t.side.toLowerCase() : ''), diff = Math.abs(a - list.reduce((q, t) => q + t.net, 0)) >= 0.01;
+            h += `<div id="hxDayCard" class="hx-day">` + hxSum(list, dp.length > 1 ? dp : [], new Date(hxDay + 'T12:00').toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'long' }).toUpperCase(), [['Best trade', hi && hi.net > 0 ? hi.net : null, 'hx-pos', hi ? nm(hi) : ''], ['Worst trade', lo && lo.net < 0 ? lo.net : null, 'hx-neg', lo ? nm(lo) : '']], true) +
+              (diff ? `<div class="hx-sync">The calendar and the line show ${hxMoney(a)}: they also count parts closed, fees and funding of trades that did not end on this day.</div>` : '') + '</div>';
+          }
           h += `<div class="hx-sec"><span>${hxDay ? 'TRADES ON ' + hxDay : 'TRADES'} (${list.length})</span>${hxDay ? '<button type="button" data-hxclear="1">Show all</button>' : ''}</div>`;
           h += !list.length ? '<div class="pp-empty">No closed trades here.</div>' : shown.map(t => `<div class="hx-t"><div class="r1"><b>${t.sym.replace(/USDT$/, '')}</b>${t.side ? `<span class="sd ${t.side === 'LONG' ? 'l' : 's'}">${t.side}</span>` : ''}${t.lev ? `<span class="lv">${t.lev}x</span>` : ''}<span class="nv ${t.net >= 0 ? 'hx-pos' : 'hx-neg'}">${hxMoney(t.net)}</span></div>` +
             `<div class="r2"><span>${when(t.end)} · held ${held(t)}</span><span>${t.margin !== undefined ? 'margin ' + t.margin.toFixed(2) + ' · vol ' + hxBig(t.vol || 0) : ''}</span></div>` +
@@ -5245,8 +5274,8 @@ function formatPrice(p) {
         }
         $('hxRange').addEventListener('click', e => { const b = e.target.closest('[data-hr]'); if (!b) return; hxRange = b.dataset.hr; hxDay = null; hxShowAll = false; try { localStorage.setItem('tlf.hxRange', hxRange); } catch (x) {} $('hxRange').querySelectorAll('[data-hr]').forEach(x => x.classList.toggle('on', x === b)); hxRender(); });
         $('hxBody').addEventListener('click', e => {
-          const m = e.target.closest('[data-hxm]'); if (m) { const d = new Date(hxMonth.y, hxMonth.m + +m.dataset.hxm, 1); hxMonth = { y: d.getFullYear(), m: d.getMonth() }; hxRender(); return; }
-          const d = e.target.closest('[data-hxd]'); if (d) { hxDay = hxDay === d.dataset.hxd ? null : d.dataset.hxd; hxRender(); return; }
+          const m = e.target.closest('[data-hxm]'); if (m) { const d = new Date(hxMonth.y, hxMonth.m + +m.dataset.hxm, 1); hxMonth = { y: d.getFullYear(), m: d.getMonth() }; hxDay = null; hxRender(); return; }
+          const d = e.target.closest('[data-hxd]'); if (d) { hxDay = hxDay === d.dataset.hxd ? null : d.dataset.hxd; hxRender(); const c = $('hxDayCard'); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
           if (e.target.closest('[data-hxclear]')) { hxDay = null; hxRender(); return; }
           if (e.target.closest('[data-hxmore]')) { hxShowAll = true; hxRender(); }
         });
