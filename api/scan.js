@@ -3555,7 +3555,8 @@ async function handleScan(req, res) {
   const earlyPartialOut = epReport(ok.flatMap(x => x.trades).filter(t => t.ep).map(t => ({ side: t.side, ex: t.ep.ex, sf: t.ep.sf })));
 
   // ---------- self-learning: log finished trades, read the rolling history, train the model ----------
-  const useLearn = q.learn !== '0', useModel = q.model !== '0';
+  // Dec 26: the learning model (15m/30m) is PAPER unless MODEL_LIVE=1 / &model=1. Until then it switched ITSELF on when its test passed once (15m shorts, Dec 26). Its score stays on every card, marked (shadow).
+  const useLearn = q.learn !== '0', useModel = q.model === '1' || process.env.MODEL_LIVE === '1';
   let cmObj = null; // Dec 19: cluster model (unsupervised, paper only)
   let logRaw = null; // the raw trade log, also read by the close-at-TP1 shadow
   let learning = null, logged = 0, logSize = 0, logTotal = 0, pruned = 0, modelObj = null, progress = null, shadow = null, excludedKinds = 0, logReports = null;
