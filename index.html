@@ -4168,15 +4168,22 @@ function formatPrice(p) {
         if (state.journal.length > 300) state.journal.shift();
         lsSet(JOURNAL_KEY, state.journal); renderJournal(); showToast('Setup logged');
       });
-      document.getElementById('jCsvBtn').addEventListener('click', async () => {
-        if (!state.journal.length) { showToast('Nothing to export'); return; }
-        const q = v => '"' + String(v).replace(/"/g, '""') + '"';
-        const csv = ['time,symbol,timeframe,side,entry,stop,tp1,tp2,rr_tp1,status,result_R'].concat(state.journal.map(j => { const r = journalR(j); return [new Date(j.time).toISOString(), j.symbol, j.tf, j.side, j.entry, j.sl, j.tp1, j.tp2, j.rr, j.status, r == null ? '' : r.toFixed(2)].map(q).join(','); })).join('\n');
-        try { await navigator.clipboard.writeText(csv); showToast('Journal CSV copied to clipboard'); }
-        catch (e) {
-          try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'smc-journal.csv'; document.body.appendChild(a); a.click(); a.remove(); showToast('Journal CSV downloaded'); } catch (e2) { showToast('Could not export'); }
-        }
-      });
+      // Dec 26 (owner): both CSV buttons download EVERY trade: the bot's and the ones logged by hand, one file made by the server (works inside Telegram too)
+      window.tlfJournalCsv = async (btn) => {
+        if (btn.disabled) return; const was = btn.textContent; btn.disabled = true; btn.textContent = '…';
+        try {
+          const j = await window.tlfApi({ action: 'jcsv', mine: state.journal });
+          if (!j || !j.ok) { showToast((j && j.error) || 'Could not make the file'); return; }
+          if (!j.path) { showToast('No trades logged yet'); return; }
+          const url = location.origin + j.path, W = window.Telegram && window.Telegram.WebApp, n = j.bot + j.mine;
+          if (W && W.initData && W.isVersionAtLeast && W.isVersionAtLeast('8.0') && W.downloadFile) W.downloadFile({ url, file_name: j.name });
+          else if (W && W.initData && W.openLink) W.openLink(url);
+          else { const a = document.createElement('a'); a.href = url; a.download = j.name; document.body.appendChild(a); a.click(); a.remove(); }
+          showToast(n + (n === 1 ? ' trade' : ' trades') + ' in the file');
+        } catch (e) { showToast('Could not make the file. Check your connection.'); }
+        finally { btn.disabled = false; btn.textContent = was; }
+      };
+      document.getElementById('jCsvBtn').addEventListener('click', e => window.tlfJournalCsv(e.currentTarget));
       renderJournal();
 
       function onTickUpdate() {
@@ -6296,14 +6303,7 @@ function formatPrice(p) {
       if (!$b('bjList')) return;
       $b('bjIv').addEventListener('change', render);
       $b('bjRefresh').addEventListener('click', function () { load(true); });
-      $b('bjCsv').addEventListener('click', function () {
-        var L = rows(); if (!L.length) return;
-        var q = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-        var csv = ['posted,symbol,timeframe,side,entry,stop,tp1,tp2,tp3,model_win,model_ev,filters,ev_gate_bar,taken_by,cluster,stake,stop_type,small_lock_R,status,events,result_R,result_usd_at_1_risk'].concat(L.map(function (t) {
-          return [new Date(t.posted || t.t).toISOString(), t.sym, t.iv, t.side, t.entry, t.stop, t.tp1, t.tp2, t.tp3, t.model ? t.model.p : '', t.model ? t.model.ev : '', t.fl ? (t.fl.on || []).join('; ') : '', t.fl && t.fl.ev != null ? t.fl.ev : '', t.fl ? t.fl.by : '', t.fl && t.fl.cm ? t.fl.cm.g + ' ' + t.fl.cm.v + (t.fl.cm.live ? '' : ' (paper)') : '', t.fl ? t.fl.stake : '', t.fl ? t.fl.stop : '', t.fl && t.fl.lock != null ? t.fl.lock : '', t.closed ? t.status : 'open', (t.events || []).map(function (v) { return v.type; }).join(' > '), t.r == null ? '' : t.r, t.r == null ? '' : t.r].map(q).join(',');
-        })).join('\n');
-        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'bot-trades.csv'; document.body.appendChild(a); a.click(); a.remove();
-      });
+      $b('bjCsv').addEventListener('click', function (ev) { if (window.tlfJournalCsv) window.tlfJournalCsv(ev.currentTarget); });
       document.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('[data-am="journal"]')) setTimeout(function () { load(true); }, 50); });
       setInterval(function () { load(false); }, 60000); // only while the journal page is on screen
     }

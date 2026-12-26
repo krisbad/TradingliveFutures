@@ -142,6 +142,7 @@ module.exports = async function handler(req, res) {
   if (!R_URL || !R_TOKEN) return res.status(503).json({ error: 'Accounts need the Redis database (KV_REST_API_URL / KV_REST_API_TOKEN).' });
   const q = req.query || {};
   if (req.method === 'GET' && q.action === 'support') return res.status(200).json(await supportInfo());
+  if ((req.method === 'GET' || req.method === 'HEAD') && q.action === 'file') { try { return await require('../lib/journalcsv.js').send(redis, q.id, res, req.method === 'HEAD'); } catch (e) { return res.status(502).json({ error: 'The file could not be read. Press CSV again.' }); } } // Dec 26: the journal as a file, link from action jcsv
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   if (!/application\/json/i.test(String(req.headers['content-type'] || ''))) return res.status(415).json({ error: 'JSON only' }); // other sites cannot post here without CORS
 
@@ -316,6 +317,10 @@ module.exports = async function handler(req, res) {
       const vals = ks.length ? (await redis([['HMGET', 'jr', ...ks]]))[0] || [] : [];
       let riskTest = null; try { riskTest = await require('../lib/riskpaper.js').load(redis); } catch (e) {} // 2.5% live against 1% paper
       return res.status(200).json({ ok: true, riskTest, trades: vals.map(v => { try { return JSON.parse(v); } catch (e) { return null; } }).filter(Boolean) });
+    }
+    if (action === 'jcsv') { // Dec 26: every trade of the journal as one CSV file (lib/journalcsv.js)
+      if (await limited('rl:jcsv:' + email, 20, 300)) return res.status(429).json({ error: 'Too many downloads. Wait a few minutes.' });
+      return res.status(200).json(await require('../lib/journalcsv.js').make(redis, body.mine));
     }
     // Telegram price alerts (lib/pricealerts.js): kept on the server, checked every minute
     if (action === 'palist') {
