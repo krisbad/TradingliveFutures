@@ -10,7 +10,7 @@ const env = {}; try { fs.readFileSync(path.join(BOT, '.env'), 'utf8').split('\n'
 const show = o => Object.keys(o).filter(rule).sort().map(k => k + '=' + o[k]).join(' ') || 'none';
 LOG('Settings the bot was started with: ' + show(pm)); LOG('Settings in .env: ' + show(env));
 Object.entries({ ...env, ...Object.fromEntries(Object.entries(pm).filter(([k]) => used.has(k) || k in env)) }).forEach(([k, v]) => { process.env[k] = v; });
-Object.assign(process.env, { SCAN_BUDGET_MS: '1000000000' }); delete process.env.CANDLES_URL; if (!process.env.CRON_SECRET) process.env.CRON_SECRET = 'x';
+Object.assign(process.env, { SCAN_BUDGET_MS: '1000000000' }); const MU=(process.env.CANDLES_URL||'').replace(/\/+$/,''),MK=process.env.CANDLES_KEY||''; delete process.env.CANDLES_URL; if (!process.env.CRON_SECRET) process.env.CRON_SECRET = 'x';
 const RU = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '', READ = /^(GET|MGET|HGET|HMGET|HGETALL|HLEN|HEXISTS|EXISTS|SCAN|SMEMBERS|SISMEMBER|LRANGE|LLEN|ZRANGE|ZREVRANGE|ZRANGEBYSCORE|ZCARD|ZSCORE|ZMSCORE|TTL)$/i;
 const MOM = process.argv[2] ? JSON.parse(process.argv[2]) : [['12-21 20:29', 'CHIP'], ['12-22 02:29', 'SUI'], ['12-22 07:29', 'C POL PYTH TIA WIF'], ['12-22 12:59', 'AVAX NEAR XRP'], ['12-22 13:29', 'CHZ'], ['12-24 10:59', 'ESPORTS']];
 const close = s => RD.UTC(2026, 11, +s.slice(3, 5), +s.slice(6, 8), +s.slice(9, 11)) + 6e4 - 3 * 36e5, nap = ms => new Promise(r => setTimeout(r, ms)), IV = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '4h': 144e5, '1d': 864e5 };
@@ -32,6 +32,15 @@ global.fetch = async (u, o) => {
 };
 global.Date = class extends RD { constructor(...a) { a.length ? super(...a) : super(now); } static now() { return now; } };
 (async () => {
+  // helper price server (Render) against Binance itself, right now
+  if (!MU || !MK) LOG('Helper price server: not used by this bot'); else {
+    const md = async q => { try { const r = await real(MU + q, { headers: { 'x-md-key': MK }, signal: AbortSignal.timeout(9000) }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+    const bn = async q => { try { const r = await real(API + q, { headers: { 'User-Agent': 'Mozilla/5.0' } }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+    const C = 'BTC XRP AVAX NEAR SUI CHZ TIA WIF POL PYTH LINK DOGE ESPORTS ENA'.split(' ').map(x => x + 'USDT'); let bad = [], n = 0, no = 0;
+    for (const s of C) for (const iv of ['30m', '4h']) { const q = `/fapi/v1/klines?symbol=${s}&interval=${iv}&limit=60`, [a, b] = await Promise.all([md(q), bn(q)]); if (!a || !b) { no++; continue; } const T = RD.now() - 5e3, B = b.filter(x => x[6] < T), A = new Map(a.map(x => [+x[0], x])); n++;
+      const w = B.filter(x => { const y = A.get(+x[0]); return !y || +y[4] !== +x[4] || Math.abs(+y[5] - +x[5]) > 1e-6 * +x[5]; }); if (w.length) bad.push(`${s} ${iv} ${w.length} wrong${w.includes(B[B.length - 1]) ? ', also the newest' : ''}`); }
+    const [ta, tb] = await Promise.all([md('/fapi/v1/ticker/24hr'), bn('/fapi/v1/ticker/24hr')]); let off = 0, m = 0; if (ta && tb) { const P = new Map(tb.map(x => [x.symbol, +x.lastPrice])); for (const x of ta) if (P.get(x.symbol) > 0) { m++; if (Math.abs(+x.lastPrice / P.get(x.symbol) - 1) > 0.005) off++; } }
+    LOG(`Helper price server against Binance now: ${n} candle lists compared, ${bad.length} with wrong candles, ${no} not readable; prices more than 0.5% off: ${ta && tb ? off + ' of ' + m : 'not readable'}`); bad.slice(0, 8).forEach(x => LOG('      ' + x)); }
   now = close(MOM[0][0]); const scan = require(path.join(BOT, 'api/scan.js')); console.log = () => {}; console.error = () => {}; LOG('');
   for (const [t, cs] of MOM) {
     now = close(t) + 25e3; const S = cs.split(' ').map(x => x + 'USDT'); tick = []; for (const s of ['BTCUSDT', ...S]) { const a = await kl(s, '30m', now - 25e3 - 1, 1); if (a[0]) tick.push({ symbol: s, quoteVolume: '300000000', lastPrice: a[0][4], priceChangePercent: '0' }); }
