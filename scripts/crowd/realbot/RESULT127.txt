@@ -1,0 +1,16 @@
+all longs 13482 | 2023-24 -0.069 | 2025-26 -0.019 | account -171R 1507 won 1434 lost fall 171 | -155R 1265 won 1271 lost fall 185
+version: taken setups R each (t), skipped | 2023-24 || 2025-26 || account 2023-24 | 2025-26
+A first 2 both won    1857 -0.010 (-0.2), skipped  5540 -0.088 ||  1335 +0.194 (1.9), skipped  4750 -0.079 || -25R 364 won 343 lost fall 44 | +61R 314 won 244 lost fall 49
+B first 3 all won     1343 -0.020 (-0.2), skipped  6054 -0.079 ||  1015 +0.195 (2.0), skipped  5070 -0.062 || -4R 250 won 231 lost fall 43 | +49R 231 won 177 lost fall 37
+C 2 of the first 3 won  2673 -0.005 (-0.1), skipped  4724 -0.105 ||  1939 +0.093 (1.1), skipped  4146 -0.071 || +4R 553 won 473 lost fall 52 | +16R 436 won 397 lost fall 75
+D latest 2 today won  2411 -0.030 (-0.6), skipped  4986 -0.087 ||  1987 +0.082 (1.2), skipped  4098 -0.068 || -31R 536 won 488 lost fall 65 | +19R 494 won 415 lost fall 88
+E latest 3 today won  1877 -0.018 (-0.3), skipped  5520 -0.086 ||  1535 +0.090 (1.2), skipped  4550 -0.056 || -19R 413 won 361 lost fall 45 | +1R 358 won 328 lost fall 86
+last 560 days, account: every long -161R 954 won 991 lost fall 184 
+   A first 2 both won: +34R 226 won 179 lost fall 49 
+   B first 3 all won: +37R 168 won 125 lost fall 37 
+   C 2 of the first 3 won: -21R 300 won 295 lost fall 75 
+   D latest 2 today won: -37R 341 won 329 lost fall 88 
+   E latest 3 today won: -53R 232 won 262 lost fall 86
+days with 2+ longs 939 , first 2 both won on 280
+PICK C 2 of the first 3 won better than skipped +0.164 t 1.9, groups +0.107 +0.080 
+MARKS False False True True FAILED

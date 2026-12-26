@@ -1,0 +1,7 @@
+// second count of PLAN127 with separate code, on the candles. node check127.js <scratch> <h127.json>
+const fs=require('fs'),[,,S,H]=process.argv,A=JSON.parse(fs.readFileSync(H)),want=new Map(A.map((x,i)=>[x[0]+x[3],i])),K=new Array(A.length);let diff=0;
+for(const d of['rb','rbm'])for(const e of[5,8,11,14,17,20,23,26,29,32,35,38,41,44,47]){const p=`${S}/${d}/${e}/`,f=fs.readdirSync(p+'bt-cache').find(x=>/^15m-80d-/.test(x)),D=JSON.parse(fs.readFileSync(p+'bt-cache/'+f));
+ for(const x of JSON.parse(fs.readFileSync(p+'w/0.json'))){if(x.side!=='LONG'||x.r===null||x.t<D.testStart)continue;const i=want.get(x.t+x.sym);if(i===undefined||K[i])continue;const k=D.k[x.sym+':15m'];let n=0;while(k[n][6]<x.t)n++;const tp=k[n][4]+k[n][4]*x.f[1]/100;let when=x.e,won=x.r>0;if(won)for(let j=n+1;j<k.length&&k[j][6]<=x.e;j++)if(k[j][2]>=tp*(1-1e-7)){when=k[j][6];break;}K[i]=[when,won];if(when!==A[i][4])diff++;}}
+const V=(i,n,need)=>{const day=Math.floor((A[i][0]+1)/864e5),l=[];let j=i;while(j>0&&Math.floor((A[j-1][0]+1)/864e5)===day)j--;for(;j<i&&l.length<n;j++)l.push(K[j]);return l.length===n&&l.filter(z=>z[0]<=A[i][0]&&z[1]).length>=need;};
+let c=[0,0,0],bad=[0,0,0],s=[0,0,0];A.forEach((x,i)=>{[[2,2],[3,3],[3,2]].forEach(([n,m],q)=>{const v=V(i,n,m);if(v){c[q]++;s[q]+=x[2];}if(v!==x[5][q])bad[q]++;});});
+console.log('trades',A.length,'result time different',diff,'| A B C taken',c.join(),'sum R',s.map(z=>z.toFixed(1)).join(),'| decisions different',bad.join());
