@@ -1,0 +1,12 @@
+average of 21 runs: R, won/lost, worst fall, group closes | 2022-24 | 2025-26 | 2020-22
+LIVE           |  +36R 1375/1096 f 78 x  0 |  -15R  818/ 673 f 59 x  0 |  +26R  620/ 532 f 54 x  0
++2R            |   +1R 2497/1604 f 99 x615 |  -37R 1345/ 941 f 72 x332 |  -28R 1030/ 715 f 63 x264
++3R            |  +45R 1972/1419 f 84 x345 |  -20R 1106/ 827 f 64 x177 |  -26R  840/ 670 f 59 x156
++4R            |  +55R 1667/1269 f 83 x174 |   -9R  960/ 746 f 54 x 84 |  -20R  722/ 620 f 62 x 84
++6R            |  +33R 1405/1123 f 78 x 20 |  -12R  834/ 684 f 61 x 13 |  +29R  640/ 549 f 55 x 19
+-2R            |  +41R 1342/1251 f 72 x116 |  -33R  805/ 747 f 67 x 46 |   -5R  581/ 609 f 72 x 54
+-3R            |  +46R 1377/1126 f 79 x 20 |  -16R  817/ 683 f 62 x  6 |   +4R  609/ 563 f 74 x 13
+give back 3R   |  +13R 1619/1406 f 87 x281 |  +12R  924/ 805 f 54 x140 |   +1R  680/ 637 f 57 x118
+give back 4R   |  +29R 1515/1271 f 88 x146 |   +8R  881/ 735 f 54 x 77 |  +13R  646/ 589 f 53 x 68
+PICK +4R later weeks t -1.4, better in 4 of 13 | MARKS False False False False FAILED
+second program: 36 of 36 accounts equal
