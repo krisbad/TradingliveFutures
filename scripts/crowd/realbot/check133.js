@@ -1,0 +1,3 @@
+// stakes of stake133.py against the bot's own banditShadow (function text taken from api/scan.js, net R given)
+const fs=require('fs'),s=fs.readFileSync(__dirname+'/../../../api/scan.js','utf8'),i=s.indexOf('function banditShadow('),j=s.indexOf('\nfunction logPatternShadow');
+const f=new Function('netR','BANDIT_HL','BANDIT_LIVE',s.slice(i,j)+';return banditShadow')(r=>r.rr,50,true);let ok=0,n=0;for(const [h,a,w] of JSON.parse(fs.readFileSync(process.argv[2]))){n++;const x=f(h).arms[a];if(Math.abs((x?x.stakeNow:1)-w)<.0051)ok++;}console.log('stakes equal to the bot\'s own function:',ok,'of',n);

@@ -1,0 +1,11 @@
+at the same average size: gain over flat (t by week), average stake, worst fall against flat
+flat           +36R | -15R | +26R
+LIVE           |  -33R (-1.1) 0.92x fall 112/78 |  -15R (-0.7) 0.86x fall 77/59 |  -26R (-1.4) 0.95x fall 58/53 | later t -1.5, better in 5 of 13
+slower         |  -15R (-0.6) 1.04x fall 105/78 |  -26R (-1.7) 0.92x fall 74/59 |  -24R (-1.2) 0.99x fall 64/53 | later t -2.0, better in 2 of 13
+only smaller   |  -27R (-1.4) 0.79x fall 103/78 |  -17R (-1.1) 0.77x fall 73/59 |  -24R (-1.7) 0.81x fall 56/53 | later t -2.0, better in 5 of 13
+only bigger    |   -8R (-0.7) 1.13x fall 86/78 |   -0R (-0.0) 1.09x fall 61/59 |   -5R (-0.6) 1.14x fall 55/53 | later t -0.4, better in 6 of 13
+upside down    |  +28R (1.1) 1.08x fall 68/78 |  +11R (0.7) 1.14x fall 59/59 |  +24R (1.4) 1.05x fall 54/53 | later t 1.5, better in 8 of 13
+one kind       |   +1R (0.0) 0.84x fall 106/78 |  -22R (-1.0) 0.82x fall 79/59 |  -29R (-1.3) 0.91x fall 58/53 | later t -1.6, better in 5 of 13
+PICK upside down MARKS True False True False FAILED
+JUDGED LIVE MARKS False False False False FAILED
+stakes equal to the bot's own function: 504 of 504
