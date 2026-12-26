@@ -1,0 +1,21 @@
+======== REINFORCED STAKE (send this) ========
+last 560 days, live limits, real money, coins over $30M a day
+
+SHORTS: 14 of 14 data sets, 1355 trades taken, 736 won, 619 lost
+check: 4963 of 4963 stakes equal in a second count, average stake 0.89x
+fixed stake        -36R  fall 79
+reinforced stake   -59R  fall 106
+fixed by period:      +1 | -25 | +2 | -4 | +0 | -4 | -6
+reinforced by period: +5 | -39 | -14 | -3 | +7 | -11 | -4
+reinforced better in 4 of 7, t -1.08
+NO GAIN: a fixed stake is the simpler choice
+
+LONGS: 14 of 14 data sets, 1605 trades taken, 818 won, 787 lost
+check: 3167 of 3167 stakes equal in a second count, average stake 0.82x
+fixed stake       -139R  fall 164
+reinforced stake   -83R  fall 124
+fixed by period:      -7 | -19 | -62 | -21 | -18 | +8 | -21
+reinforced by period: -12 | -9 | -41 | -18 | -1 | +7 | -9
+reinforced better in 5 of 7, t 1.97
+BETTER, BUT NOT PROVEN
+======== END ========
