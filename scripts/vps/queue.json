@@ -1,3 +1,26 @@
 [
-  { "name": "scalp-1", "file": "scripts/vps/scalp.js", "maxMin": 240, "mem": 160 }
+ {
+  "name": "scalp-1",
+  "file": "scripts/vps/scalp.js",
+  "maxMin": 240,
+  "mem": 160
+ },
+ {
+  "name": "shorts-only",
+  "file": "scripts/vps/sides.js",
+  "args": [
+   "sides"
+  ],
+  "maxMin": 30,
+  "mem": 300
+ },
+ {
+  "name": "shorts-risk",
+  "file": "scripts/vps/sides.js",
+  "args": [
+   "risk"
+  ],
+  "maxMin": 30,
+  "mem": 300
+ }
 ]

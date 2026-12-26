@@ -1,0 +1,8 @@
+SHORTS ONLY and SHORTS RISK, TESTS FOR THE VPS (Dec 26), written before the run. The owner said yes to "shorts only against both sides".
+Data: the trades that the limit test of Dec 26 used, saved in /opt/tm/bt-out/cheap (shorts) and /opt/tm/bt-out/longwait (longs): live code, today's 80 biggest coins, last 560 days in 7 periods of 80, over $30M a day, real money with funding. Read only, nothing is downloaded. Same account rules as limits.js: longs at half stake, one trade per coin a day, day stop -2R of closed trades, free margin at 25x. Not in it: reinforced stake, pauses, waiting entry, open losses, smallest order size.
+1 SHORTS ONLY, four accounts: both sides no limit (live now) | shorts only no limit | both sides old limit (BTC weight 4.8, 6 a side) | shorts only old limit.
+  A = shorts only against both sides, both without limit. B = shorts only with the old limit against shorts only without.
+  EARNS ITS PLACE only with all four: more R in total and above 0; better in 5 of 7 periods; t by week of the difference 2 or more; more R per R of worst fall.
+2 SHORTS RISK: the same accounts at 0.5%, 1%, 1.5% and 2.5% risk: what $50 became, the worst fall, and 4,000 random years made of whole weeks from these days: middle result, chance to end below $50, chance to be down to half on the way. No pass mark, it shows size and danger.
+Known before the run, so A is not a fresh proof: on these same days the longs lost 148R and the shorts made 75R without a limit. New is how the shorts do alone in the account, and what the limit does to them.
+Checks: every account counted by a second program, trade for trade; the $ curve counted twice.
