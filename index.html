@@ -719,7 +719,7 @@
     #drawDraft[hidden]{display:none}
     #toLatest{position:absolute;bottom:30px;right:64px;z-index:32;width:34px;height:34px;border-radius:10px;border:1px solid #2a2e39;background:rgba(19,23,34,.92);color:#e8ecf4;font:700 20px/1 system-ui,sans-serif;display:grid;place-items:center;padding:0 0 3px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.45)}
     #toLatest[hidden]{display:none}
-    #drawDraft button{height:30px;padding:0 10px;border:0;border-radius:8px;background:#1e2433;color:#d1d4dc;font:600 13px system-ui,sans-serif;cursor:pointer}
+    #drawDraft button{height:30px;padding:0 10px;border:0;border-radius:8px;background:#1e2433;color:#d1d4dc;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
     #drawDraft button.ok{background:#2962ff;color:#fff}#drawDraft button:disabled{opacity:.4}
     #magFx{position:absolute;left:0;top:0;z-index:32;pointer-events:none}
     #floatMag{position:absolute;z-index:33;width:54px;height:54px;border-radius:50%;border:1px solid #2a2e39;background:radial-gradient(circle at 35% 30%,#2a3350,#111827);box-shadow:0 6px 16px rgba(0,0,0,.5);display:grid;place-items:center;padding:0;cursor:grab;touch-action:none;opacity:.8;transition:box-shadow .2s,opacity .2s,transform .15s}
@@ -733,7 +733,7 @@
     #drawBar .db-sep{display:block;height:1px;margin:3px 4px;background:#2a2e39}
     #drawPat{position:absolute;left:56px;top:46px;z-index:32;display:flex;flex-direction:column;gap:1px;padding:4px;background:rgba(19,23,34,.97);border:1px solid #2a2e39;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.5);max-height:calc(100% - 52px);overflow-y:auto}
     #drawPat[hidden]{display:none}
-    #drawPat button{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px 0 8px;border:0;border-radius:6px;background:transparent;color:#d1d4dc;font:500 13px system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+    #drawPat button{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px 0 8px;border:0;border-radius:6px;background:transparent;color:#d1d4dc;font:500 13px Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
     #drawPat button:hover{background:#2a2e39}
     #drawPat button.on{background:rgba(41,98,255,.22);color:#5b8cff}
     #drawSel{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:31;display:flex;align-items:center;gap:2px;padding:3px 4px;background:rgba(19,23,34,.96);border:1px solid #2a2e39;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
@@ -929,7 +929,7 @@
     .ac-wrap{display:flex;flex-direction:column;gap:12px;font-family:var(--font-sans)}
     .ac-hero{padding:16px;border-radius:16px;background:linear-gradient(135deg,#1b2540,#141a28 65%);border:1px solid #26314a;color:#e8ecf4}
     .ac-top{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#9ba7bd}
-    #acKes{display:block;margin-top:4px;font:600 17px/1.2 var(--font-mono);color:#c9d2e3}#acKes[hidden]{display:none}#acEq{display:block;margin-top:8px;font:700 32px/1.1 var(--font-mono);color:#fff}.ac-hero small{display:block;margin-top:4px;font-size:12.5px;color:#9ba7bd}.ac-hero small span{font-weight:700}
+    #acKes{display:block;margin-top:4px;font:600 17px/1.2 var(--font-mono);color:#c9d2e3}#acKes[hidden]{display:none}#acEq{display:block;margin-top:8px;font:700 32px/1.1 var(--font-mono);color:#fff}.ac-hero small{display:block;margin-top:4px;font-size:12.5px;color:#9ba7bd}.ac-hero small span{font-weight:700}#acFree,#acUsed{white-space:nowrap}
     .ac-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #26314a}.ac-stats[hidden],.ac-list[hidden],#trForget[hidden]{display:none!important}
     .ac-stats span{display:block;font-size:11px;color:#9ba7bd}.ac-stats b{display:block;margin-top:3px;font:600 14px var(--font-mono);color:#fff}.ac-stats b.warn{color:#fbbf24}
     .ac-pill{font:700 11px var(--font-sans);font-style:normal;padding:3px 10px;border-radius:999px;background:rgba(148,163,184,.16);color:#9ba7bd}.ac-pill.ok{background:rgba(34,197,94,.16);color:#22c55e}.ac-pill.bad{background:rgba(242,54,69,.16);color:#f23645}
@@ -1013,9 +1013,10 @@
     .hx-days .d.blank{background:none;cursor:default}
     /* Dec 26 (owner): amounts in the app's own font with even digits, not the phone's typewriter font; the currency smaller beside it */
     #posPanel,#posChip,#acCard{--font-mono:var(--font-sans);font-variant-numeric:tabular-nums}
-    .cu{font-size:.5em;font-weight:600;color:#8b94a7;letter-spacing:.2px;text-decoration:none}
+    .cu{font-size:.58em;font-weight:600;color:#8b94a7;letter-spacing:.2px;text-decoration:none}
     .pp-v .cu,.hx-grid b .cu,.hx-t .cu,.hx-calh .cu,#posChip .cu{font-size:.65em}.hx-grid em .cu,.hx-t .r3 .cu,.hx-sync .cu{font-size:1em;font-weight:inherit;color:inherit}
-    .sg{font-weight:600;font-size:.86em;margin-right:.08em;text-decoration:none}
+    .ks{font-size:.5em;font-weight:600;color:#8b94a7;letter-spacing:0;white-space:nowrap;text-decoration:none}.hx-grid b .ks,.hx-t .ks,.hx-calh .ks{font-size:.68em}.hx-grid em .ks{font-size:1em;font-weight:inherit;color:inherit}#posPanel .pp-c2 .ks{font-size:12px;font-weight:600;margin-right:4px}
+    .sg{margin-right:.04em;text-decoration:none}
     #posPanel .pp-c1{align-items:center}#posPanel .pp-v{font-size:18px;letter-spacing:-.2px;line-height:1.1;white-space:nowrap}#posPanel .pp-c2 .r{font-size:12.5px}
     #posPanel .pp-hero>b,#posPanel .hx-hero .big{letter-spacing:-.4px}
     .hx-day{position:relative}.hx-range{scroll-margin-top:12px}.hx-x{position:absolute;top:8px;right:8px;z-index:1;width:36px;height:36px;border-radius:50%;border:1px solid #2a2e39;background:#121826;color:#cbd5e1;font:700 13px system-ui;cursor:pointer}
@@ -1053,9 +1054,14 @@
     .pp-hero{padding:14px 16px;border-radius:16px;background:radial-gradient(120% 140% at 0% 0%,#1d2a48 0%,#131a29 55%,#10151f 100%);border:1px solid #26314a}
     .pp-hero-top{display:flex;justify-content:space-between;font-size:12px;color:#94a3b8}
     .pp-count{font-weight:600;color:#cbd5e1}
-    .pp-hero>b{display:block;font:700 30px/1.15 var(--font-mono);margin:4px 0 2px;color:#e2e8f0}
-    .pp-hero>small{display:block;font-size:11.5px;color:#7d8aa3}
-    .cur-sw{display:inline-flex;padding:2px;border-radius:999px;background:#0c1018;border:1px solid #273247}.cur-sw button{min-width:54px;min-height:30px;border:0;border-radius:999px;background:none;color:#9ba7bd;font:700 12px var(--font-sans);cursor:pointer}.cur-sw button.on{background:#2563eb;color:#fff}
+    /* Dec 26 (owner): no empty space in the top card: the total on the left, one bar per open trade on the right (green up, red down, height = its PnL) */
+    .pp-hero-row{display:flex;align-items:stretch;justify-content:space-between;gap:14px}.pp-hero-l{flex:0 0 auto}.pp-hero-l .pp-hero-top{display:block;white-space:nowrap}
+    .pp-hero-l>b{display:block;font:700 30px/1.1 var(--font-mono);margin:3px 0 0;color:#e2e8f0;letter-spacing:-.5px;white-space:nowrap}#ppKes{font:600 13.5px/1.35 var(--font-sans);color:#9ba7bd}
+    .pp-hero-r{flex:0 1 150px;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end}.pp-hero-r[hidden]{display:none}
+    .pp-hero-r small{font:600 11px var(--font-sans);color:#7d8aa3;white-space:nowrap}
+    #ppBars{position:relative;display:flex;justify-content:flex-end;gap:3px;width:100%;height:44px}#ppBars::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(148,163,184,.22)}
+    #ppBars i{position:relative;flex:0 1 9px;min-width:2px;height:100%}#ppBars i::before{content:"";position:absolute;left:0;right:0;border-radius:3px;height:calc(var(--h)*50%);bottom:50%;background:linear-gradient(180deg,#22c55e,#15803d)}#ppBars i.dn::before{bottom:auto;top:50%;background:linear-gradient(0deg,#f6465d,#9f2438)}
+    #ppBal{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;padding-top:9px;border-top:1px solid rgba(148,163,184,.14);font:600 13px/1.35 var(--font-sans);color:#e2e8f0}#ppBal[hidden]{display:none}#ppBal small{display:block;font-size:11px;color:#7d8aa3}#ppBal .ks{font-size:11.5px}#ppBal .cu{font-size:10.5px}
     .bt-st{margin-left:6px;font:700 10px var(--font-sans);padding:2px 6px;border-radius:999px;background:rgba(148,163,184,.16);color:#9ba7bd}.bt-st.on{background:rgba(34,197,94,.16);color:#22c55e}
     .pp-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.pp-pills:empty{display:none}
     .pp-pill{font:600 11px var(--font-sans);padding:4px 9px;border-radius:999px;background:#0c1018;border:1px solid #273247;color:#9ba7bd;cursor:pointer}
@@ -1151,12 +1157,15 @@
     @keyframes wlPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}@keyframes wlUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
     /* ================= Dec 15 v3: premium dark theme + phone-app tab bar =================
        Layered last so it wins; the Positions & PnL panel (#posPanel) is deliberately left untouched. */
+    /* Dec 26 (owner: the numbers look off): Inter was asked for but never loaded, so each phone used its own font. Now it comes with the page (basic letters only, 21 KB, digits of equal width). SIL Open Font License. */
+    @font-face{font-family:"Inter";font-weight:100 900;font-style:normal;font-display:swap;src:url(data:font/woff2;base64,d09GMgABAAAAAFGgABUAAAAApIAAAFEqAAQAQgAAAAAAAAAAAAAAAAAAAAAAAAAAGoILG958HIV2P0hWQVKDQj9NVkFSXgZgP1NUQVSBTicmAIIkL2wRCArJcL0JMPxmATYCJAOEUAuCKgAEIAWGGAcgDAcbgJsFY9eD28FDeik2eGYgjwOrkPlRUU5ETWX/JxwnQwYrYGr254PgGD3MmQgylfTyIreQic/upq8n6ep7Y9C10ehe34mLfx6IKXExA9GR9lmVx6oE8RKsBSn+Ods3GR/ciwbMev6lVB3rhIMJk+BZLyxLYnFDVjENF8+Aq0giYyuUKhdr8EOqT/zq/zW955CkkiUhgrlydpMcETyxriRWQApQ3X8BQKERVdUVBh2Qcb0DmrNmNxvbbDa28U0IMSKQBAhBAwlW51sqRtH2jpogRxVCqdupcF4xTftURJFyeHzgO+3/zFqF0r7bbKWtkw4TT0BPoHbKC70viF8G54g2q2oGi6+43d2/z0DOLGdmI4TBZFAbSAKEQAySANnNRmwta3pixsO/y2/3JZPZ0opaI2la5J35lKrRKIzBiOYWhKMLMzzPs/btvpGV2b9qiGj2kEkiGjkTIqXSOF08Uk1DJjM/4Lb+beDAyMv8EQ3nz6qBP6q9f9diFlhETcRRLRKjhgMXhOFF021yBYAXeBFceKS9Luvud21ZXVmJlwlLodja4lDqHoTsSNQCe6ik29ekxvPOhd+cualB7cqgCZye8Woq70pn7tq8+8CYtMBdOpH1QHina+xW32bSAVEX7oBkOwTD89vsLXTldE70XOk57UVZU+cZlBIlAopfrMAibMAAA4wEoye6jYnRbLhwUe7mdBUJ/9+P/W+d/zHLLtWi+HQinWSa3ppDJJpEPJHeEBqpkM3vhkjG9L7xoGQ1woBYMtlJPSPmdJM/uAFzWisK4N+nN9Vs/8OKJwBOxEWeI3g3sD/otBfrEEunorObYvcvIGwApOVKNwcsRQukLixA8WYJAicIFGdIOPHklNMHqPBJXlgRRw0oJzqEWOVUuahSU7l06bKNuWgr3/9+/aonQTT/1BCTJna6zrz377f31RJiNncvd9YtIiq5SkjEwG4isqSNHBJk4P//7zW+a6fwWR8opeEH+6YBfT/trpvCbWa4VKwgUQtmhaYRDsiA0IDiEKIXN4ePBcOfNQPa3fj+/079ZTt07lvyJEkyRpLkyEjS3zbzfZvNSIk5vcjopS4Yk6uC7z2GmuoQ92MrSessvyMvhBFCxyha1CZjvSgEg5j6P/oCFAvCABEhAcKPQsjAIgxmR1jLAkEAEQxABXACuAJBXzkMgDUkrAECaVNm1Fqdnos0pTM95ckpg5mYI50er59VwVAkuhBPprK5Al1kWA4Vs7g4jyBFU3KNTm+w2pOyVNZAuo6zECgEjONjY9cBJVIZjEARoAD57MFvP++HR08qGay6sD70j6WSSZouFovQSsWp5lHzUwN4g2unHq0ijPbvDu3kBu2UVuvcO9GKTEIALinynTl63GBH/7m2kIf8kpDIQX49UitCDgMwDgmImQrotQtCEdeezHu25hkCU2vBBbHYcHEwECg0CLrF3oPrO65e4nzo1BG7mHmWMQXfK51bUMOu8qnJ998TTHgZCF+RtIK6hqaWtg7RE7T0RCavyCuL1FyN11fjjbYwYemqCZXtPq+uzBvEm2NI0WrexESwMZ7sgrgCMpkxkdLSMwupq/GGG9p98xRCzRaPDCLwIALvnSeWCZi0IrmlI2AmKdjzBGQpwAFYaKF3mulcsUcKxibhXK0GkmDerPmoaiEkola0eKKlWJsU48tfam7+lOZE2XLSR9vpYafC2Gn0DpMr952+DYBgaNg6riiMD587d25wvWJh8vlY7tKm3zmy5naq3B8bwGlZSidkMf3x3uugr7umtG0haeoX9rTt3cDIG1C0s9Ph/v/E81kyjgqFDIUiVuDvx8EXBR8/JaQSlEjLcVFiRY09xb2na49o3wE1LQGJhCJSiS4r1QUTdd0knTJZZ0wXYZYIZbqoPM4Rrs/7jLqoSufM1llzddp8XbFANZYIWeaVDCphUcCZ4g2ucbp4mvPFC5zn3PqsebKfSFvFTiGwFsBECwjUmGerxE+myMBLGB8JZrBIksEJZG3ykEiFAVJW6+NXvc6gBeJKd3s+nlZ20nm3PPBME7zhz+vC9bHEk0IEFQYMC46HICAkQpGSkVNQUtGJEcvNo0iB6AkWApBzk7lZA8K8ohF2Mbf7aEz22cSKmJD5UOQVlNYwr9ogK0oE6oKBaCG6ocHEwyfTWFFKa3FPIexQIRmy+FN5SI0yFMdkcnd2jztjx9UzV3SmMFlDEepCKRyGs+kCN1EicWnNy0IQNfiYvTGTWyiTvsVglgn45J/9KrwgZ2ld5h1Q6XdJHFx8JIqcloGZhbVmqZgzCIpawPjexxjPlOxlvHtTC6i/CQrViEFlhfmEhQ0HTtx48OIjQIgMJSvrEWsz0KBJizZd+hX6toG7BbrqdzKhuEqfAjFsYu4cv43Nf5K78i0lBtmYa/i1q1ZAPj0rmJN27wOd9YcU9p416E3TmuuMNF0zfxAbsn9ZHbAaAdKWXfvk4w7lWhnvhsIEJqUXRF7GmbALy1Pnehncc2rNgPLwM8DCofGlOdnm+Idq59/juca64xlnB5fBu++0RIUSVhrbWefzO3HYlPWas7DnGvDCZ94Y551kH1E+rlflFV2a5ihc34FrIouxUXqQap12p1E4YJu6FMpNNus9074qqyb79o3b9RgewBEGvacHPsi1T8oAo5//U/cyJUUtH96w0EbaP7fFx5nTcozP9io/XeOGbfAu1LdZVBz6NZS/k0218q8JuNc1grM4TEszOCnhjjERb9RK2I21GPs3rlBUB+GRfot62M5JZh8M3OWDo6aqN18+2zD4y3eT8CCnRLyGJa5VnxwLRVe4TUTLAG35USI+vZ8bgXfQTUz+2cWwlPc1e4zvQgY8mWjZQNrrNZ5sWXOFxRlAwW+xWtlzXBY3IqcVxPuLa1V9XH7m6Kz/H4KXZyPg0NXiNqPTmbSVGoCem0iBPDqgAKi19pyRGzxoEDRXR82M4sRKNLUZlLCaRykAtjpZ3K+MzPEzDyj+6azx4FZ67RB+l5aQ5EtTRkYOxL1lOOfOPBHOtbrGSUYqmIFdPWit84Guty6WMt87DrNhQ1LPi6JucvjiWBqtYOz7yuZZ1k5Eq3UFINRoezbbV44LRuZv2PVnlPqqEejkXK7eK53UPIR9roVngFbnFk2dR5bj2t/M0Gn5l3wuBihRU2ezvkbe3PJGfnTXJ1kOgHiSe0uxaOWit1+9UV5HHpX0KgOWZxRZXSHqZsgXJvivOBX5XGKgLtOsX/xPMObjml5NiGPNgXXMMOwYYkwTs5RprV7KpA5/77m9xn1pIqPImI+DV0pIgFhncSWmvIszMPaP5/hZPv6kAfQlQWJevz4RVSjp3MvZTkGvFWCfJuWfq5vU6lHhqWbGxhWOAQ87v9NOKkD33a+YrjuFWPCXlEbceWO2Kb9ykbbSHbD0WDQzAhaof521cUcr9qEtbZ5ncPdkuK77uBzl5phLuvqwS5Pu3rCWhaYT5y6wAZr5T8x5AxHHhWHW3pEUE498oa5lvDkyipmghNU7w2Z5pt3ndJiJBEAKzDlLe7tqhtfUrp8L8ou/MAJv+HW6hdTbzbQ0T0NzjzxLvQvxGk8GNrlDGzYf7LRZKEvWtNYIALs2gsv41WIIAF++EcY9qKRCM79cDNPmu/9SBzd06l/T1Xrkb3CtQMKnM5f2PI/5pZEfmYg1d3zuigB+TikU5bACUP/y3UW8HXro2UOOI19WY9jvZf/dJ4yg2GeRAb3A8F1/gkGZVDiE4XFNAoOSolWl+TUTFaybfmzLLF3b5jpQ73HoCk/qSsSpZURE5DBsEdTQcqAoPm8ywEgI8XHo6cgQaCjuO4DQUEFxAeAkzWkU+t9TwZFYGHjCaPGIuWS9S+t2KJwJFsmnsH+LS1h1GnfDKgQcnNPYVacuGwRmpvpCC7HLh7Iug1xyKiJR2IGeEVaDEIhFDOEMXaAPztPHHDglRf57UhaoV0h3msQiFmFITd2EC9e/TgPIIJmYpYUPlQG2FoBDpZisBdc6DuHmDIR/DICuLzV006oicUMUhGlJeSthkgUlaSYqwGIYVyhMq6VXpaFLsZDL1IOhQAszr61qNXhhsKZD/T99zKhEq+QTQCIolAQsn5oFq1IKySuMB8KLQWafYj+hAoVUkleNBIVoOFdrIMOOjyXLexpGFNnV7DJ5vu3+J3BiglynrGvfaj90C+nbGTlyyC5D/IlplIkCPXcmXwtOuhXL444Wwi80wELIUfTMmeccQHAgcCgxMwSKYIHAAGoeAgEBqCtZtDdptCGmxMlZw+ztPQytXxsjsIxgfmcn6Msr74Bd2n6PtGINYkxqFqQ+ZzEgsUFSibAZ2FDlSgsyzSOivH8YIpxkA5psSZId1aac4bgHDclwS89cLDoY5MvQScGtzOBgQkLg0v5UCYUmQD33PVPn1ANkOB63wsZlRc0wYDqFgwS88vNH4VcYH73Z3Ud+PSFo55Uv843PcdYcmDtXLqEcxTrtWih/llSAubKQip/OgCIx4yYhNmFFbL21mzYUs0lXw/kRTOMJqmoeb9XOpUrKKongXp+0A5FOV+s+NDpClqNDQKy4CMmfk6uwM0qIaUmSWxGY4piYBhEgW6hm31ODkB4763csM6D/bgOfBNtTGLwNfe8g9x6OPgT6A4Q+wuA76PoEym9gvAfHPaS/Q+kHaH7CqdGjAkQCfLgGAlBAAZCeBLyX1bpLWq03JGXdLPHCzffrpVJcnkxacvNz8m9hX7Lz94YLRji7AFAApOaWvCqOK0+Rc+S8pm0H2IPxw/Ej3qPosbiJbK2VFnkEPr1zesgJ3MmdZ6ecn73gPYP9P+ly9pzZFfc1x/XkW7JbjtuKO0kP6KexL1yvKt/ov0l8h2amvzO8r/hQ+bH527cfAAAlyzHWFoAJXEans7m3/eA+ZXMXSt0z1FrWVlNZVaezEKT4UmNJxV5k+YHaWoVCVOtroPJUVBTK4AdWdIv11poGpQWS/JaG/D6xvn+WO5Knv2wh/UZGAyAqtMhtG9Pz/hmiqziaOlNz5dUrtc8R+3BcUfadz8wQf5Np3uUOYIL7/9MzJKr1pFUAnDkbL0E0e/T8mVQtpMWneGbPmaZu1Kpex2/v/j8RMCyIrAYRgBWLGQF4qZP0AujKV5cCkwGMz47MpvuTaHMV/Yw2fJBujZh9+H8TcPwoOIAAME/WQUABAYHgYAAieIAO9NbtaodIAOf+6RqBAPKHg97rhM8pMnoOSbI5RRV1PMICATSJSIBAgOw09jhul9Ox3YmEMYJCky/SZ/5te9MijttXjJi7P3zcgVLnHixrabQ3xJ/ptdTLRnY1l/R8GGqc3xrHzRfH7k3Gur6vrvYmXW6O0WmfbViEgB4dDMkpkY9XWEZeh+hl2nQ5umqlTqXT6PQ6sy4pfE1xXUkcAgpckvj5RGQVdGNPXKFT6OgzJrYPgvFhkO74PUMMm3dN3sh0Tv7vBnw//cPrfnjbDy/9vvD9ce9yohAcgE3AVupGO2Xc9XyiHhDVkrVuhQc0mZgFeeg5GOQY8ZzcXGLSbArsnqRhcKM8q4C6hi4CEIBCULg414A1lDVMq7qNqCEncMkuh4+ttcFb1bEHj7EX/8g+R0+0Ua14Rg6wTxfKQZpxgXTMvm/LYwCyCfAcOD+BwACAnAU5v8iA8ago5MwxtIUaoE0EUPaUfgl3aCDVdJC9aUqacTMHO+/XTt0tKkYHmUw0wWgegiHTFGSMBqlPTUvJ5M6sOcz4VYgRjGpw8wxG4JYeJm7YGMuxJBQqOOC4H4sdkI2YV/16FrFcaD5zLJhog1CO8dmY6bZX5amWPBWJTR5pXFITwbpVcTgrYq2IE9aFongJ41BT2MDxV4S+JxrncPq+Z17Yx2chWKxPPBEjFcVIXiirqBIok8GKJTkpNdlDF/2YDbMJ2TuShJ50qBr6aSxzxzARKFAGXhgqbCHd+oaJ/M87WjAoZfXk8gV6JPmqMGaxZ2UfTL5n75FL/6/Q/Y8jSbHKhSxf9tvMp/snILGMRzMwW1jnxAnkWiwpmGOqqVEtuorIED+gHqMciTONafNp07xRJGINvpgRyN6yZFfZqYqZ8qRoXy2dNqO6K1A48bDq21tRIcg5pf1hnN13YDw8d7MlDob7ynyBWn2mrelO5UwzM/peqDJ7cka/MXzjWGfjoE3mIV20JnuOZxfdNuS4zjZNtzHR1P8b4+yKeIoOHzVeW3FMYT4ZRJnVjS2h+JHaxwr+ZDssn5S3sqVYZK5pyHD2pzkiWPKsIAI71kv39f51DyVNvTjJd/EdvAMT2cHcZINkeiTAqB71vR6UhfmIauu7+jHOhlFXb3W9Km3vEROPgx3mTPMDHwyEdIOm2dY8Hse2NHiGsT6Y2kZAigN8/UBGorZXqonMAyM5m/aqsH4q82XNV6PVxqwDnFYOracD6QoNXQEEKnfrjg2Nmbt5lYIslFF7jDTqJ9pQhOVV929Dh6yr+1jYdI46nlJoYuA+JG/oyZkPGGcRZ0RsDia+bHM0qKsTSbpE2FjDNPI0b9CMl7tz1mZcqPuMeibEVs2EZz3q802JwZ61PUPIPUfrk9mKgXaL7PGQAvP7DEsKGsokZWBPAiIcZXxHL4QTo1VamJsWZ3w2j+j3GHcM4ybV4/F+jsRldDYbF1SZKLoDgxyIh3p9kCPkZ4/MQ8+gNJyz1+b2f9guqC/l6+pYG+N5fY6N+lqLZ3CWzDgo67bV+LpmdoOW19nvz4wKszAXAdmwqFiacfukjPPpXsqt7qkN0uZEk02bS3lD5uDjdEpnRvVvuh8VAwnIZcJvRVk2kBFq3GMO50JWjJ8KMtS8QcNmul609lL67PDQMMfG5xY93bFw1bw9zT1rT8PrG9qn8QehZ5GjG4Pme9pdE9bUe5sPsS7mMh/5aALHh5EEWU95kALKqJgj3XGfTXkWdn9qiQtvIcN23Xo/mEJ0nZ94IZcpHQ2TXev6adkGPmpI2pIw05UPemxkUOpFjtste2RCv8Mi5iZ2iDpY05LuGeuab04768CG4UR+t9hzUxu+GpS6djrNL38zORk9cp10W2UCSQYbWRFmSukWYWxmYo9ZaH60OrozWhmdgxZT2h1j2dej5t/Xj6XZeDKO6dmpRjhWvi5W25UgNYG7DsvIVRx52xxcV5CO6qFhHmBkaO6oWYc/PjXNE5PW9BRPTgyjgpViKLoASuB6ARaeRDkccqqUlsMcWqvtFeSUciwpTGVYdlelaiXIgf7UAOm8XWPMZk6amjff7TSGkQs5cbLgxDzPUh/H5vtHzPExa/TZMG6MjOpjttI0g2k/BqoD4P6RuxgRHNXHttre1M1PscKh1pMRZ5nmDkF1+w08b4+u7jLH5dOolzTv7dC6mUpxRubW26kPj/ofLZuMvwocLeaDtzYiZk8bHZ+1noT95Dls5TSF/6bEGO3iItqUv38E24EZXNV8Nj58kM3yzUny8zLURzBKb2N28FKih27G9of3QH3V4jAMJrcUw4ptRxPzPDFpuDCJuAoPtr+jphzG9we+er0/0GFiKvW0d5sgftgoTWuA7c9JIoht/SRXi3J1p4oC3asSsZ/YLgmP5RpgDq5OjR9qE572AeLHe5mjb0p5i0ZyXPBkyUF+b8ENx4G92KfPu/F7hsyjZoFOUOuahvPIemeetPS2fLqe+NwT9576UxDlFoJoIuyUfaIn8OVr/SDYTkzxzyM68uIHjRKmTVCY1FhSgQOhYF6Sq3tEK9C5XlQimIqPn5aUapQeXRMtBqvXyylrC/ULi6udlPpKkFufUvCv0Yn/nh4haonF0nJOmh5OsZ3W7krrU3Dad24nIlIYl5l96N737H2VZset+1/FH1SGMj1zqs9lNXYRpVIvBkzbP639JNI3aa4/8m+4Fcci7YjD7fAUK65F1FGTLpUBEAU1lK2gDM0TiGtXUfCt5ZsLbdmXYZcHdxtbUmat4zfnb6s0Ra/+Z2EeKkRZ0RRY1j3rh3u4vhx8lTV53VIquxkVbKlu8XIfWBwf6O+fE7ofmWu5OImtEUrXkcEO4CQcCB3wT9lP7A98/cp59uNatfiKRKCrLUOpZbHkapHAVboOtRP8rOVP3z1B4rxYnHj1rrAvrofFryB6yeh0r9JKQrozYNrhypWT3dcbvvY52XFdfriBx/iJFzs4dzetr26fjF8O9xbQGN75FehirbbGtF5ht4LV8ztexYgnl+YcW0IpSlQ40qLavUPSCWgiQ7ybYDy0s3xATx2oFRQdehpTWXM/Jn9wUcpevcQdfDGr0pOQiMSzoEJHqNZuqtKlgBlQHpslOP4+FeiabL3RvZeBjs1FXUFHvF+3xPi24ar2dAKkVIdmZfWFhigTTmuvNqxsX1wCI6Jor0PctRji77gJayctoQh81uJxEJxVRs0e0z9evRptUW/euJIk1yf92Jb1r3wDo7XX9D9ajNAb6y0aF7Kq288vQ7T+kGV6jXj29qpF/fOCt1yTltkZi+1n6TiDjxmQaMXxLtsYYXarwX0bwiN0Z/DfYsYEe7K2IW64X9VTTGRWRuibizO/2E3fQX9tfyOG7hak1c0EevFG35RbNveiidhqu2SsXSqudivW+t7ttOpwkK+077q72SdKstMbF6wzIWDyequL1y+6uA0ZX+YIP5LR/xmSvdCgjFcRohqSWJh0AbzBArcsgsjlH7XXRcayYnbhiak7kP4mKleHqKo09bZA1/K1hYTA5oL7Awo9m8Fksct/rZElOFQOvEnlB4MM6Hg1viTF7Ovv5eaOi7EF38+Nz0MjmFthB/sAMzhsq78lI0iIYsvmpBkLB7Lpi+bKlO1xshSklsdFTMrY8THSGOR4Tg7qsCweRMoVjyqEi1StwsWPKhSkCns+nppmglZtn9yBQjoGr3dJqeAiDqckIQ5VcFJcQzagnXdgDh3YbuwfyE0nVzkAn1w6X5a+aLAtY+G8VMoWouBBG/RttwNmsO8gzAzJFKEJ7dHSeNThnBzkuDQmJl7GRkxyeUhtWQrgyDtfVAgWqJLZOg9qFAyVmyyfMt+EiVQsosQnwfcXsaKiKsIxrcFROVRVIz3aJ8Eah0Uf3LaGki0cRQGHSKixunHlNPSxKCivypvkRYG57miYO2dDwQSQzoHwPTnDnukxm6tChEhchnO4RCUsvWe4DU4T+SRK5gXZH/88mPmnQStNFCERwVsMh9TZlXmjt6iyhGgpE9WXlY4clkbHxJclIkdSOCh1WTggfdHapQ/4cIH5zsZDecLU/UxosvzkyFiepIpHFCL8xODLe4chsOwaNNIHxveRVxHYVkoLPIpOAcg1dy1uv7m7eDXF9j9e9X0ZHFghFKzuAFLr2Q310w+eGrT7Vo8K5xe6o7Pq64wzTY0ocZn13oywNgq0L//D9teZRTFBmERPNzbqxvDfgEoN9U7zQKQzjrRsB3QQkEou7TvDcDMX2w2PG7VYnRQuevzFt6dWcRCHkpIR2ipuqqNfc9ASAixI52CBlJX52tOkT4h38KlJ8OrOYYK+6+9Lgne8jGBDfWbH/+8TX/Ct9/ap9MyGtEZHwsLe7Uj9aiQKfFBc7CGg/Icz6MMpMArdb/dPcCE1klcagXAjYsmrJzbJLWvq+ayE6klyOqcdHplhiu+0T4gPS4wsDEZ6MvzDTHpt5ZZV9ZzwJMVJGrCOhBp9GnuWDV+G8YCjDFEUK/kEcpnlmg5FCVCsdKqjKSMORUTQjSS0dQTqMzCNbdYKwX3VMHTidb11tON5OtTnrvzYxuhX48RKcNAw2xGaKnq6LuK/X9o28w2KPb/pOPHTIwU3brTHL03zv+aNnr/o2E1jKvIJPFT5XYq1b7PtgQXaGVHteu07jP0rv4N/dz5YEoycLb3mRMFX2ftCDr7IKmdK2bWZzkTxMO9S1w83CSuz8wq180LInEjdP2AZt6XJis3QQ/VbSzBnrh2ObNlxMbvOvd3e1k+bjehYjIDScp0J2xErwbt1trtsVoT+hKqwMdqwgvcTGHITLKl73X/D/j01Efz3uFH9xpTMYBe5ZCHwfqm5HkRqDtw3J2C0MPPUpSSx+HwSV8Mj7VZUHS2QIoL01HFQJam+H1E4sJh3WAc5JLrUmQpVelF4OBIxqwGRnNmdSSv09EvF+Xux0z1I2ELngKiF6F2LuIGBaxEF0tPJCSPxgkJ1qoUeREoeQNZBWQVTj5NAuqPJbprDeYcz4yzUm/GTcGsIQEeOAGYQUCQFF6OzBxen7tbxHhCT44YJklEINRCLIq8MhBBlmwYGjGn3V/Wk7BxcOi/djotW+QklyJHECtHduyKwcGbIhK+iLdhw5oT/9vLZM4nC3BMRuQOG3ElTljSPm7ZXTPv1r17uVHrJVpzocq7gTqU0+8F9iVwZVMGg1IcEE2vLaEFwriONuZ3vTSfVVzDBaWuUud6v+PEBe6oFqJTIn8SLNJkQpr0ggay/dJJaOMFP4w1eiBYXXIjmD6bxRRNx65YSyYKncO1QZr7mSXzd3ogKLzyXQKEIqtBMqApNEVAIOG6VV4SWkOmJTMVgfNlZHiRylocvG4OBp2Z7glES4YmI3CFD/iGTcGkBP61LTP+9XS9nKr14O140LxDcqZDmPnogUSwMhrF6eUuwwcxJ/x1ls2cS2Vo4z4nG3MH3CSTXljOZQeV0Sj0zmFgrpQH5TOXzoUzqh6Zs6rOR7u7nI1mNZHKGlN1suQy/4nBJ8nI9m6QsMtXXoAMPv25oh30eConmfaPHY/Dzvm8AaWFoVmgk/0m0XU0QVLslQS4A0Cyh2e4NTJJvvZUZpSWhdnMQZFcT8yg9NCoUMLPemgTfEOK6XgjxhCEDo0Oj4MLCzEG5KX9us9tMEMIVyRNqthTc6Cd8VmSW9cOuOlHI1V7v+kF7ErzeOjM0C4SO4z+KOdVvgZrN5rvQQ2BnDoBcUjOfmDbOCSeUyTLp3rc6u75G4hxRUDDJlbplK9HZdWcUje3i6/DQd92xm8ASKNB1jAiGfC81KaUjkFbJgO/k0MMa7W+N9vXnIvwQSbl7yIwudF4RZirjYK3v4UD2OQ80/gYOnLsHjjefh8vNtJeueLyL97q64ojLL08gOLyiZFdtRCDcztuWkUVDekWyXeDuidtRMTrkg4tzy9VHmfx8bWTcQFpm3AGW25cc9MYYxgraBRlrdj2/yyeS4++fpcY2p1Dc/avFjgZJDuqAWnAt/ygIldFH2dt3rhRZVr1kCq5ZHXlLuP7eUZ13C4/mzIH7MsDOXNnwAOiKH20BVbIPRvnKbzvw9kvv0jJfvEgPvDWfSXr2CpczN+NceOlB3AZFgvGVzMHiRK5jpjnTr2xpWyMrVTxYEHSvTBJ/eTIrnSVCdC8P+LLGw4fh5YeL2HDxuxzys56Jv/mbqpWx+06FmY2Oh5kdPb4uapKo2JBudcYmna203mvagg7j45yb+RnuEr4zjcwJ2CMLYO7oSA4HpwRRQbkBIrjr/jbTOqZpnYdhU8c2FlzZFTCVB5nIgR1paqb7jfeTgMplEHDX+u4O/PvP9dEPLinLlcCH3gjAAqEIAA9phvQqKrWKzqBWjkqyK6m0GfReYSNYztjmcS6lOaMy6TPND8iAx9j52D8XmPWon/nWA5/uVV4tvTMlV11AWPVszrzig4MSQfKCW9MXAoLXM66lY8AvuPTsOzYTELc+gcZ02xXcP68sVrrmDV66AQNLTu476VzTdqIN9PqnRbVPBXxfp+wqcOXwZILbLhGXw6nKy67gQmZvf6/7Qpx2v8n68y+f4afOBdm5dRIff//MPUQk7rPZE8mg7V2QNbhOPF8Im+2F9YEe2bhhSAACpXEBLSY6Yhx5VzZzTx3EA08+GYQ/gd1aPQ/e/stz11QNNkr4ULri6hUe+EkS6rmiiAB0Q/+FToaOGrqPN8xbmcfOvv3wQUPnsbM600n+eBxd0yhleHprPK8nMzTPKEsp5gf73qWHDe2JO8JPyLMH9/kCMPvlP44dceaz1UB8d++vBXvp9kvEjqmHj/88OPm4JvdCwxT14yzb7RCuNbT+M3WF3xqz+p1fIuDejbP2POn2aUePfT80eaOISWK9o6sNj3Pryu7G9uEWY/qwy261l6JbWwjMYATAButKsc7UGwCw8O0wp3agz0EMiTsgHwlJ66LJSDTl1Kh3UzT15mjaZse3RqS/PJ/90zM25xNADYi9Jn8UWSGinkhspL2q0bFbnHEryugnB5xPvx86OoWiNad6h0VrPkcD/6O1/6SFUp20CIsPzg7LcUDZUArwfYYFU3kKmKbMMX3smTVQYVipom4GqFR2VFk9L5WjPGVE/Jt/QrCVQOpDM9fhujTHC6D1eED7luoAb2mtEpaI5a+Li9xpAAjJAHnhpQPw/a0gWw8CHKk4hwnRkR+v6kHCl0AfVAShD5gzzn4E9jk5ZzWMN/r+naIgZI0KwmFsWUMnPoPT2CQpuOqX8PT4Ba2F/ZjmPPIlQsrNQhsYO3nS0Iijf4mjYBoJfxBk+3oE6Vn42lPrGW70EpRsEj935kEUiWeDTpUau/v0S2j38Jw3zmyAY9UonnTKh0GejxhLorj08B+AI1YLN2IEgqGfC41MAt6MY8LPvQvQ9UJgJDFIF0AA+QVbILRCcHab4IXoQV4Q87wzXx+/oi/hAME5j/UlEHxdvMhhrB8OlgR790w/2IcPyGtMBtuBihz6Gu0wSOpXo5H++x3WSIQIuZl4hwgLSPRUtPnUG6eKggbR+NODYgP24BnT5nTWM1tFU+IFrDiWWmLATmfXStdzxNKny9DcnorXy5Px4cpjy+eW/66q5qXxiLxI3g09c4JP3Fvpzc+veVd7NplOdtbpC0YLeurmV4WuGjf0MEwxvC6OXV1stNFIafSTsoBthbnD0DAqLByWDMuBlcDqYR2wftgR6hw1L3U37jBWGY8ZT0svSe9IX0q/yXRMxCbmJptNXKt/mG7IDbxVWbNs7pE1LWt7FAlKfJ1C6esb1FfSV9a3dP7m+T/Ov7Pu+bqmdf9bf08VpcrsH9I/tn9Wf+2CPxccXn9x/ZP1XRvuq/sPTB1YvvCbhUc2vNgYRSfTOYNlg38sLh6aMlSz+O3mkcMThtfilCELEBADCPgAPOTmau2KP1Kl49P+wgeZ9XbcMTYGrlTIohapgV3RR0sjH2Kk7n1s4DfJ649Rx5icqIa7c28/adrM2mOgRnuUH2qgmQKL7ThHVRBpEtZnyWDQKZeUw/Q+rqhiTCaJT6oxGFP9zdPdLXND3UYPWXU602QfXfpw1fcLhH75olL4fXRbto4MfumXVrggUyNUipTY4mLufTiUfVesnlmHeP7r6sgkcjoeqZTmdmTHM+uTK1wDwkl+3Yo7J9xWu9WHBB2PfpFZYLSpe87IQQ8sDya/l9koqPvc/rI7LMKZGsEGuUnFrZJWSmvXCcS4DDf4Nor1D+CWktMrZY80/8vMQtoUjMAkr0wt8VQi5i1RCJK2W+4LB7T9790qI7pqPUmt7+MPh744l1LAN1JCthTafiskL+b8IpSPHU2DZicfSibh2mOZYnGKHuUo3zqlqK1hMl7DcgMsM8xvc5opqYbYoodg+qlzaeTgndnmLQp4y3+E+zR6Q7CYWAMDTgn/o6GapxD9F9V2dzgvVcCLuZinbnvg4kvQKFPsLcbQPtXrg4aHao1BLLLr0vFQiCZ9YZGrhrmJBPvBZ69wBFqju9xdsCvrSEVOotb8TidHQkSE8tzHQuXL+KqLF0u7uLHYXpZ+/qoI1SaPbI5Qkr5brU+CoJqSKa4eJt7rinwn02rKozDEsxz/sQZQw1rvdbuPqlujI1rn7zPDaWlJVee9vRd7dJICq082LDe4NfrpG67P4jAPpwmjRebXGN7eSeBPmwQ5TPVut/uCsTU6pvd28L20qKrzVdu1vKTr/z/tehnMcIfvr6bpNKFf6tC5whhM8ZophlCZmL9MI91xQn9/NqHtaTH8bQTPP5RqShvmXLxm02GzI25zwgq3/zndG3cEQSpOzE8M7YVXb3nzxI/HTtv/zW0IIw4xXskti1dLDYm91Dt7zdEO7zBHb2aAxEnDnHlBaq9WrebsV+lLVap1GkT56kM8L2ErxJ35RCw2+VW9SX6qhu0Vp2VAO+/K7L4Gh+Mm24QUaymhzIbTraTiVdPvLrhSbfhK69FRtRKlpNQi1a68tlz34LGnCSK1tSiHP0Z/ZagBF4Rlhcm2G7JO17c0bScsiC+GJWtSjNT3HZPEl5Cv8JfgY6nKtqDdHhxhwStewNEjplZofTGBdCx6bcRkZy9dGSwuWj7FTpwSUZa4ON0wGtaiOoaNVSOb1CDEI2tR223DnDcY3ZguhWlSn3dQj5/8koYPcAPp78R0iaZ8xTSpmcYRxVEI3gz/hqPMT7eIxwRs28m575MRkcFFfbLeaeY7j6uPY69RBIKDHSeXuL74iJeuFR+i3wo0TjFyf70wHJEfKYEAEt2eDvQjf8oNv0mjOiWhzxY2W4AOVizEeiJBfVJy+RvLZBIpAX+/UVkf6qu9hcstqIqlSGW6yRvyv3fnZpsz0pbvyGVaU2AuE8i9lMocFbtTBoOiK3iYnh1WVdfHYmQNNLMXc1R1WNgcKAzZhmyqrr317YgUruOiNQo+L4ppGByPRbzT4tM1OrVcb7DGeNIls5QpL3lsq4stJhO5j8U8lWqGfg6iQNfZjeaeCipKd3WMVVcdnpaujxPIIZSHLzFGZYuFxXdVSJRXAirlmeKbBFMKnhvVqeQKrAwhGXiWCcj+tLydHIxHGRpUyrUYhuFX4XS7F9xxkU8lhS4DqhJGY1ZGfH2l3hgbbE/yEXNgdZ+883h2oqehNpvcKoqM5n7LYz7SBN0UYlqZQYu/axOypstcFHtLAi3xRDDqs0rjK/cvfX7PFm/th4Crpq/qOyzH6SvjecJLqxGAbxZBb6oI5LZZy+Mr08I3CbKMpIfVQ7k4QvxFrfE/jPGKaZqrMgqn01FCTRHRdFPKAGpb/E7/j3F5gRE4JSXkVMF/vxWi9iWoYIN/qLhCJD+FOTcNIpFhfQT3Pc3Aeb9BKD+Py9x9G1Zk+OLvMmNYE97PqiJnTxrPUmfPgGyWqOLVQMsPGJRPpSqJcPKI1DowbRuCf8rBykyQQCCtInm6+82g+0VW+Lyn84eU1CrkpIvfR6GYzAzBVnOkzwLyTWqxxuxLtGUndfXJbRZfsJ1CE45XkftJmXW8xMiWE2MJZxXO1HWFdW3+gJAd49RjXSeje4oyFKDi9d189Ns7Meejhjx1r1ho6zCOdC0Ufv0SXNx1jUAUf8Aq7qfz+74DR8OcJMIV3awV+6AkF0noc8ZsOBhEZYgrum78Gh4GZWbwN+mt8T4jH6O8Un1KSfvJDxFbQnLY4zmCIlSoOcD8Jg2/zokdOFPXkyB6480k/x5XvST6lWZdXIhfSzemYrGg5ikqJmwbOG/hdEkxLpQrvE3M2S7gp9zavQ73GgsetB52gIfbWVEdo+lF9a8QhUsw4A4ULcVIUr9bBUFgKBCXRian+NZNUhYKSoyJxSfNWYP4Oh3G9BnVXeFIf3iRQQPCKIIcGZSBOZ/vXYhgDKhBtR6ypD3qxW3LtLKklH9F89/bjzBo1Ir8oULvI/cpBOjGSWztVUIMjnGkK3qroeSJdjHNHavW+oy0E+rh5lB6xJGtEb6f/p+n5fqLDsRN1ylJdFpaDisXCrZzgRMwHzJoxU6t9kfe5VpvhePCm6Iq7xTebKzB/q5IgcPVg0W4WdxoJQ7sw8yYQaYXj3CiO0ZqqdihCGPWkHeKeydhXCGKIgKHS9+Z/yAh8u1L41i3gMwoRc/nh5NIe+hutWjweafccuDYfY10RP0HBxWyMFHNpmrkGsrCrB33YY6hC9WYhhBh6mGHUywKUiY1519QjrHZgVjTqmVdsN0EV9KyzPFpwaCdnTLVI4034UN0tpzJHzyLlpNhGGl0VH4ix+mSp/sCmogdcHQ2OSrK48fulq1TgcmhKmj5u4uDZoNOT87bTLr6sf3eYmC00NE+MKEe7pkRf12VlxKnc97e15VpV4IuaZmyLMbtjM/HKNwPTeYmrwmCgnW+0di8Ekt3C/S+nMUfsLT0TLg2OpLKC2dx9C8aNr4PErmVhKTktPNyjHN8zts7DEaGRGMp65RJnJjgDErL4gZiExyeHanwjqRR1seGXH9Yio6JbPsrgwZ8PpndEb6kIgS5KHw/G9xEgvFpX4/1d/bl96pnNKqVtSYTbmux8MCYcVrX3ZXrGpRJmQQqSXT8lGrc7MTaA7lc0MHqF0KhiANURXnYyW8m9bOFGifYx5MXhFlEBfwiJsTH1XzKZE/M5WbsJifn3Pwb53n7+qKlBgOWjcP3E5zDkijnNVRFVdtNmUy0p905RDuv/hbUqZSznuEr42WjlcpkAxa4iqrXk+MHNLtONnX2/FiWsC57lcUC2SThfiXvYWYzc7OLwuH+WwIEKe/iV5pwY1m8HlXaL+7COIc5TKQaJVFZWGxWLMbMh+WiCpCC0WvrVSgKPQqn0ZFtlpt3dxOGyYcplPQrcBve3g5TkhU/P7ClY0r1lnEOK0Y8bG3tMaqVKCrQk7B2KMyU/YGIfaDlq/RVCAuHDEHhZO/48z4tgOfF7KPvMki486Dkp6zOVL0ZYkRhGQWJh8SYY7yNhYOPv0g5EVVY4i2mlgnKkt9obZJGdqWww6bWtLusszDf1HTY1WXArtNFck4yaLIVd+rwDbHx4ee/0TNwoAiduQxF+WJG293v9LnC2eaTyJAAup42T3KX0bVIBCr8h3P66uRc9Btzp6Svy2E183p6FCn52szMrFNTJhLJusHOUj4ZXnbXx3UJkyho2NqN4fjBdSNYaBiQyNvdk+9LR9o2tAzybBMa4uyzaWU0fBC8ztfjCudzpAJdzLFVUhGvUcavDu7T8F3D79V1p6YU2GNzbFP1HBaWLnA+Te1wmf6y1kxYCbIgXxqaGvcwCLMCNawB4253IrHO8m3YHd0XJbTdPKmOkWRJMU/J25KeoWiAwgkoS2HICRNzx4s22KYQFIJiHmpwWPG26RQf7qojkKWvJ9SmZy7DqEVWmF9Ck+L0zKXgW/uFtEnjtisyRca7957uZqdGP1idzYLmh8OiSibqFeFVdLaap8TeU1UChUhGo/lSld/smmHiM+D+4zP/A4TtKGx8iYRvilOM8+ophFKZmEJSpWayM7g6KjaCm4oNmBG88HFKGhETZfomdyzXBh25miOtq5NwLIrKRX9V/yStMMEXWWS79tnYPjum/q3ztyNlHOUsdfd5ckc+Tq2cIHYKr0/vDVeH57Hwy1fB/Bt5o3hgfH/0iftOWgF+xZi4YrwKRFD0d6ZWnZKl5XYn6qmR/g5TjmJhZAdSo8bZ3UZgWYo5JAolGzIPQdLOLC3Xajc75ynM6mavLYLRRmEhm3af2UkMMn8VXgvNP1C2QGw/2JhZE3OzCPtb3+eVlrhrtMe9b2TZjhE7g7mMKrs1wvv9b7+9yMuHLK4toY88x9TdvCPCIqgP34JAKUC9YryqlEdpWQ0mqKIopZBXnaUtcMuZ03D97gmes7DyKQsQQzDmyGZB7Few8ywdtmmrvu5Fef5VZj7Sa8HyIhN55YaffGf+YBo+k1rFrcN4/p5HRqtTUoJEkeJrpPlTI0eLznzZqm3g4O6kuHYuXgpc/BGYfd7osJdX801SeO5P+1frMjkoNeMizFqqqM3cnrh7WyMHlx2CcBzGFisWv3G6sw/8O40OrEcpdPdvjV+XDhFrSsZlZxhBPVKQri0hi7OfigXxkx28kjA52qH5omw2yyyCKHHjRaJJ+cPacIHAarwSf71T93m1JwSNzKekgcvwCBN7ZpAga2U5XmVgkAVZhyclCRuNJVjW/okCdfMpY7btHcPq3jOiogIL2s16lkU9ml3dRxMey18eoXnnyKXGfndGPiaXb7RS+xFbUDQvY2Hb9F6/6B2C4sTFzRT7l6Gx948u95u59mlaKZbRll1C+XDtro3CmDVS8Gd39K88BwqUuU6fc6DF8iv+FuBJqOzS943J4aa6m67qaf6flW6n1t65dzaE6g0qBxdLBALvkirQMz3jrcUyFxn61xMQ+Us+LpOaQ542bMYxqEJafbc57wqxK04ulBX3ajCyiqLwyl6bSqi66R1pJb73purmPl6U2zquQAz6uYl/w4OTv4MvFssTWiXXC3ta3L1h+Fa4oaVhYRgKGV9rqRbH5zR8CesxAT8mxemZK+Ftn+ChFtUsrbWwW5D5CseAAFEcUofXhCMtaMzOKQSNabQaHTAmjVubktYCbLD9o6KDszb+9N6DZ2fkRkJ8pp8NoxxCp2dUG31/HQstIpbtc/6ciDcPZ1A0z5w0D5elBH+MpBXCBXQ5zcDIIZGVia3OmkBttoBbq4VnpQQ2pKBYJj7GGLqkzZEWuHyGB7Agpq3xTcgi9ksZhE62jC88IZfSuBPoFLheD5lCGnktyvpJy2WwWP7ZRM53cLoHil0PdfAp7g6vitvQV+qHSJ9iC9p0cVaIuYYZrd3o9VP2qHHwwR8ZPTDqPqUkXNe/NnYOxs0vuaExA8OxKFj7aMtPfDSa6sr3HJp1kDarhbRMGLkyvsxasnSSf8YVLfNdYQ58IT29KVfmWZSK4XCaqXX5LItLkGNnMB/doHLk/envUPe6oxadnrkJKiFWDl5hcVEBXSKSCsoUDDDI7sqe+0QatqcWMjBpAbvdZ0NjTB8GJB64HUeT9LTzhtBSB0uFw+kTpTpPJquAwBNLeJm/qt4sBfq3nvZLUdHoeAsE9PV+SdiTOsvAufzuDjmebGv2rwmcy9eRhbxNxfkyP68eMmoPmcpr2C2DTZMmP/8RHJFazK0Wl8soBeWSmFcJK97GTogj8+uYJzCNOXfrmRl0zxTp8fTG0CAbHBv0/Z9ldnCaO89uHM7CM1k+i6cMx64Z0m0hBEz5fFg7jBliUftlT1TzV5hmDDljZgyVKQYN+DmxUMH0JVQ4nK4E0FWJSotiVvJig+ECZY6EROlIEpnL5PErC5Z6OlEpqTaSF7eBWYDmbN/z8xLt7E4n/ZQKxWZWi83vjoo5PwRVN933zHmJf3qns36aXu/brJWqmuDppO82zpC3UHAi24w6pH24pTSp+VarNQz4jB3xSRyepKPM8iYH5IeKss1zs5qlaBy6AsGqMaDRm5DemTWn1anugMDAGmc2vDJ4kgY702O1TPZSzXhi6dbSiKJZIA8zuV1vupKmvwqWzrFmxvEcv+ohvrDRr9kbjs4no75hL+Jt5el9Ln7TMOSTWhf6Z3a2zwS393Pp37iNu/QqHkrVr5VEFxe6onp6LLopvc0XpWuFaaon0zNymOm3i219lxEPFV7YxyqtnFlNQ5Hc1gz342xUIKM9T0zUcGDYpSqRvuThLWdh4jUxPmOqoUFWJe2EXjMy7qT4mpltAd34kB77GojV2OPjvb61cF4yAq+UpRdFN47mdpmHQMZF3HKbZDARbfbMgVwTZIlf+qjmXzdpd9qsf2G8yrR9XHkBelLCRycwwFbYQkfPx8I3zqLmGNEo4HAJyaWPKKuwONVNUhy50G0PqWEuS+glTouJspB8Gz/BSbcGBvuU9gqtYsA6NCrs4dFmEpec6dDA70llGOxh4N2nFF01aWeY3WVV3zhDO91C0JTPxJ2NT9wWbw5ekxIIGntwlFFhEK12V0fuVEAgqD/BydDA/unidzi2HDFaCCleW7HrzSk4KS1ZEj2aSMy3qpVozxEZupZH2c0Gk47buSdH3tQEx5g0gYuxTuW4EgUDV1YDJSh9R1WxFYEvIzNDB2Y6kxf/879EozrayBWe+Ive8QUyXkJe5xmUZh18kU2R7f9LJ6g1Esnzw9qZ1MZRJkHXaxhmISOPRwkCX2GNsXEGlodRfP+foJ+6cXzLQ03seozdHvFGBtVyP7WW3onWq6/KUWZi0ZNqscbiyDa4YhkSpg6vS+NoWnkqlyvu0cy18GfZSL7bcrrSBkE8mFkqhkn08CxFFDLQ9w+K0VlcWpIZPB9Mt8S/XqS85/2YSMT/fzWabWvrLEzIpHhCOEl09tRqybaeDwstkUEPhZKu45Iy6yhZty23foI1TE3PysAvFzqsxgmTw/SwGRlZWcnl20dEWqwDLFobiXDHoZNEI15HSfqpB1jY+l76Q/T3I9+SHb3fVnKzQx1aIQGDu82UvXOhZR55mmPbEfOsVcKurpC92RvpPpFjEXDb/i3+jmONweAvuGRJaMLjMf6tpgRXo+VF0tsV5uh4dYvWyS0ZcsMTH/f0YvRztnwoRjHWQdtdgONImN4MKw2Wukylz1IELoY6neMqFIxcKfDvhNWAONIQjiiuXafrq1v1bPMQhhncYzHYK4n9/O5z+xArOGJZBWopyM1A5t9k7tqhCGhkjPTgWkm4fbrT65QVuB6hpJ2ZymP1C6dVW6vRZFxf4BfrHvi3Zl0HpXa7T2deTcnJfyWyr+iNPH96p1Hk8CaoyEow0amO7L+SjFjep+7AUOcgeeYl9m+zMBcnp33R/X6NRu/Ja7KLoDI2Vs1UVPDW68L0dlc1yypmn56peKkfwdJHYd4ZYwThdYmez1f4Oww4TGajaDMDPxDtCjpcLYnjav1lLye6AnLF/30Eakz2jzsLNeLuRZt5NJeV4eJh2oGYjBWCGV+BrzWs0QWHgsv0tMlxr/Fk14XoyliRqtk1Gvb4V+tZ4fnxg3FQDo1Gb/MJ2vZDV1LLEYRlfftZUPHDCSwyjZwd9aB0jDlr5pQxRIigWBGrxSQKrO58OkV3twijBH6dWY6YwNE80wpJHKJ8iLdfqTlO+Nx6CNFGZ0aFgo1zPDdNVtizOpeJqsui0S4Lbq0TTMnFE1JCaWIOn2VhEKj8ys1ha9S9USU7qtTvTCqFvBdWyF748/mJlLKqyeunUAyrXSknRRy2rCtKqNSX8ZWbHHqziKea2pqaj1hwJHLupAgMWHr8q7NzKwiufSi6495749J/m9XpEcpqc55l5fTnJ/BSNLzndlsd7X6NPcu74PPddalRaCZ/hlwSUEsVupbhcKWGB8PwEaPFrpXhP8VbLCZ3uDViN6MYykMLzZlnA3lHKysUf4xWMU7eTqS+uqai+WG1xYPgoWSuaYlrEaZIbg6X5bDQrc+ybOs+zKFtwaIxlEhQcamdCI8O6phaLaOBWkozXkSoWtxQivCMlEgcl8MH2jS0hX950rq6e6pVOBZcUdJJGKO3nDQlV7BKrtEb5exxD3Ow3uc5PeWDBXwHdFj7Sm0mwgrJ2XfIvdEmJ8cZcEWnOJ9F7j610r9iU8POXA/XIK7t5TW43U6Zm/unwZCUWKwVNU0MnlSsRVCR6Nwq0Ny3PlRaU2XBhNWTXAb2eWDIw+jWIDCx/dq/FCxTlT3aOG/ASjwl7eJIGnpR/uGsnYvmjZdR9s3z8EnK6ZGdiP2qtXx6vMkmZWqrd+j+eb7VVnm2UoLn2YGY3Gq3KDiIQvh0oj/vlGuGOmHd81ORrcBtUt3aMJyDXvVvlC6Kmkd83Ff2CMw8cRwJ7QTfjjkSATpvGGA8BdrXo4PjkoL57fYhDrUQN3ysgvFItDHd4d84KTNF8JMWbuHb6/jGW40jMpVRYdboaLuMErDx+clRKhUOJzvzVGkqvhyhpmbQ+OxePdV6Ii7MnKQmu+PzB3Rr23wYgatS1ShXoFKFDkbMb8JRxWZGdRMpYsp0mip0o7DkZfPxJKffgkDfnXTsVw9MhOt0MaMbaOVb0pHhCeV0r+6tlNw0g5GttYubvQUsOMJ210ZliwMrOM7WMa3mKai741Yb3OAtYeFdlvvDq+MV4a0e1ubDFGNYqNPlrlRlNN6SqmZWSjGeYcp0jlnmFZt7ykyWdhHDY5zKCph+IaTQo0SvCA6J9N7CyoJL3Wwf4EjUcIUjeXqBbszAkoAZo1cY3r7V0DYRotsYvp4oZZfrVaxm+tSTbQaZF4rOG4pH5hfEEj4XNk5OdgUVcSKDPujfjkD3/+kPSfeuq+oUrFQQRbRZjnGAGsMZ0ps9Dmc+OM/FB8W7bXYf2TbhAa1S6FU8NhJyRHn2Zyp0LycmZmxW9WB7cRzTog3mASILl+fVWzfKLct0o2WY4ydro/rvLrGXrvMteF5xF7tuK4NJMkhWdbqrzAtShKFFkIn5iygirlgKztpjS3+Z9sCR/n533PLb2WV1c0ymqn2RK2RihFfkVi16lXJS3dGZQWoozAkcGdScgEvoursaTcAvUkImBl3/FbO7WRAzYfGLxBlYcXsTXPcY3HupYmZ0zbZFQaUOsma9fVw33uX47YfTrhCe46wu8E0/Z4xMkhBDEQh1CwlQKPgJl5MPk8fg3h2ZoenBnYEVz5AIOwta6NbIq1L9k7XZVuiN/Q1KaJNEKw0MmieS8JDU1vycuGxYq73Q3L6+oR1ao8WJ0F6GlamLFrDAGtSmbVchePhPs1pJc3bnpOizOyDZzu6MFHd2xyXh2d2XJA+wQ5I8FpQwfCcOskwDYMBeNL6AAmJT/gocV8i6i1KUZ0I/xJisIhw24jvGksQBGMb4pgCDdM3k4eARXUCBXXp5AQs2kYeSUvt6s523ZG66gyB89koytTVYtnP3A+xms+wtafuI55pvJAY2vh8p5vI3VtVcBHkyE7H/NeKLUoLERKfbrlxg2dsSjVFLHgw6nZf+9V0aHPnCZzNqcvHX7YO0KbHSJQpu1LePlLptwz3Y6ALbRD+VvWJA+vZmE2l/sj5WW01YRejG7LbWESOF1z02xTbtSSWTMyU9YQtxrXBZ5iWov9+08mbGjJLq3AqLTZN1DgfbPpSzk5mnqXs9wCJ5oMqkJvYekfw1PKPSrqioL1IYcpzNEqhyQ9Kgd+WKxb9//g0ma7VGzcDJ5Mzatw5FmVDmQS9KqXj2nWXKkp3hsFeSIdjZ6NN0vh5gSZ9QHM0VmPNnDu0ePJa8TYm0sa5/TEbkqyVtRdXjK+xmod0B9mfwX7aEecnt+lQ6v/i5KQS/j+Gm1WPnYTcGm9TAjaomASdR+NC0Vgo7u5OS4OxaJNnZ3ZHkvz53i/v73uE9TGudh9ZqHKvwsxcNCj0rje70hkO1Bk38/Zz6T4Vf7h4iT0y+m/qENccjhWWcoyE7FXCzRw8b1yJ1jBKRdWtsv4WKZ105lA8Lk5rTRVOW/u6+0tlKbVivKgIFNoymSDNVTWChuh2vNKkIDIIVYeFWh4EaMIvTXpUZi3F2q055chONHxlZO68n+9/IP7E/OJtGI4zXW9PGtri1SoWEbfdO97FkDFRZOZec464OBN08AzYhbrk0X3tfiYtQtBnW8iaGUM3bGMjCE9Z2sQhbUkr7zXyohVDp5KaKALst0LnHaHPic27tc2X6ximpLMl4zSZNb3vXhTXW3l0OLrgOTlaNUd4goW7D/283Btlggx0xdcFTU79OfdXgk74b7wx/LD4Op4VDiq6KMVunWWaEBXBzbkocQFhOziR9Y8GqkI6nYBFgtbI6dccpJXyf/c003bg6qqEXe1dFH5VgAqptn5VxJdGYmhhE3+Hv0xC2EK9kJRPza7tbEe8O+4LR3g8wTx8rrP5u0d3QlzPbby6eXygoh2VRw7958xNwmyGii4o69kpN0tAtl9kz5F+tNGokzofmSFenpUhDmIZGs0zroGvic9I6+PWjxX9Fxm2VhuI4eonQyaeOZtGoBQ6hseN0ZaXIIhcJ8YZXljay538iauHdOxkTji44RoWioUSeaxGZDBccApOSMqhFuVRACFqv71g1YZdCfAazYVtOs5u7FxBEsjPOLnkZEiRsTUD8Ix+L8Y9cMiCpS29pXiHxGq4MtuKkgCmtwMVYlRQYInE1aimO/ohAtBc6USMkSa+zOv5OOtiufG3gSbL2fqg+0mPioGict8zoeS3Ss2NtPHZrLesug5rmFAOpaan7NyfmV/EgxcW4iCnFoONXy2wPtStareW2tzQYXAVP8KQkhNTT+Wdxfyv9j/St6xRUVBVlbMVp+QJHuwChcaig9iyDoXPZ835pr6SElS/ZgKyI12469sR9TA4KpYspF2QSrFdhHMIN36pTYolQmcxkEb0nrAlMFDPayi3HZoSadyws2iqFXKmUWj/Z73Yvx+kiltmUGe68p9sDw6F438kNT2c5iXp0MRBaS/etg+JlEsS0V3iiEXT4mpC0YrOiPeiKlyHLOg4qDb3fraeM3lzreDe1XKQouqs4SCiMvjsLm9/bQ3qPStFbm+6XKRVdPPps2CsKFM5ecp8rfPte+CC2cOQ48NkrH+t2W5gqvbTNY8C8RGxlUo4KOiN8B+JBjIfjK574vijuWjTUpJzz0Q4f6wuFwwwK4DMcTfbZXJQ5HP6k3xfLBUt4tDsZyiwfDT8HxerQsoNUYGq2L9fkoGIFi/t5Cn4x/39Mo5uPUgXRcn+R2XW9dwcLx8sUoPZSJEH5/ZRUFyEzsyXHWIlthbSiqev0gkkl7zmQwWQJg/oKF3HYwj9x6jV3ernbL4a8P0j4LOfjJZf3m4LgNKxbhgMWoBQ+CPyU3UJ4i+BZcecNNd1L0rjKl7bTYkCqGSz2gvG0JIo7pz8jMP3m/MPRX4uGbl/nxPjPBdsDJG/27bl89C59nzyk9zDf/BvwdXAWBdtPo6Or97zwJLgmuXPAMu1vZWjUS+VFl2s2wLE9hvgURX3ph+wQuudtxOxXFrCN5P1PdW9hEQ3XxE5dlHZKKTKZ2kuwBMeUa8zzA/BN0ey17Q8Qth4JiKgchamYRmN18qF4HG4/k9l9zuo/qSRqSOgQJeTTMV2vm73YxFNFWVML5Yi/H9fNSqgBGmI5C+rorAIggqSs1NMWfBAYMSS8cvc3wi/0o3uY2HH6EnycM5EXkjwppavN7RuqOqOiCb8djeOrDEyEkVwszHomDlzgDaNYB3jCNXrrbW7HpY9mu/CztIrec/oG/D139XAEisPmhOFGrYCTY26pWTDAtNE7l+q/W3wcTimssHWYZIaR46bslDggGb4mZEX88CYNPwiiAjjprPpIr98Ysced3Buqj0pQCCLAqN7pAy6VJEE68g7wQmXbE8QZORWSk/S6AZAQ+TYemSPtdYm7X2rBG3N3oReVtzDZjCMlUVlOpUv7LL2v3moKzcEyBRYgzDCUDYtlPfdDo0ZN7bK31cKEAvMNwDHUdg5hyiRB/misKff2GwO3IG135VWDEPgHKJfy3jZXI1gz78vaQge6zv3DPxNHeTzeqcsfYEJk7pIpuAjhSjIMHY511f8+Nrk3Ekngm78OhNIfD77bI9gk/+vuNpRnp1ANyUDzd5dsWC0nYUKJ6ffU6kHfctxwXHFW92rjLdMl++1Xf5+18Y//er/IBIVkDUbjL00rDb82C8pSjqrPjz85ddZJgsRzpV/Fb3d/mST3ruW/r3sg8mnlSEHt6ppFwYW+wxemHqbGJb7tBOIplnxK+1C2qYFfP5zvq+P3y29vswTJY28QRwcEzN5//jhpb+IukdPYlZzmr9/ervy1bc6/oc3qf/DR2d7+9jBW6H+Kw4RVvT5nvGzij/S6W1y3U1lzy/lwvFjxFy3PFEAofPlC5VeYHyRyYF27Fp8jCalIXZvsWoMCYdm0dszqp9Zad0TTE44Ioo8U0OThMEy4MLqxh7e+5kMR35q7dSPIZ7XaVTLBehUtsQcWv1lwp1bzGwVcLucn527xRM3TLrsjJcfky+ZBfFk84twyhH2hUKlAgr2c9Ok+9Vh39iHl+0dJcz3up6EABYTwKYAAIZKLJgVMSqLK1gnqb2i45lEWqxTxCE2ldfxgcqCOm8NfRSTOdPYaAU+pxB7PYBv+Dq6DLCc1WuO8yPde+eOWwT749wZ9Vjc+DnPXXHioJAlWJH/chU/SP1udfe/Zducl19oXfZ+svW2GvyTFXlsDbLJpcPEx2/HQsNNbi/wGEooyTD6MhCL6Uxq4GN2OQieF2zFydZxTn9HHnEfCra3eotd8C+45jTLsxPelVMe4P2hJPn2HQ8H0Nzqz+a9qerNND9vE076Rs2MlSbqQwDLbNpSLUKjOZg7vpAaGots6PzgILkRXdxshCZ14JvD/O50mrR6VooypE2+71uS85SzqT53cn4IFdHurs5YvYuHcR78dKnnwxyy/r3sKzi2zsRXph6kpu/SlfSiNpL5jcU450a/sijvGj3fEy9KT9MiwjPMTrn0m9aBY8Po5gLvuJsaCrhM4XQ2aRUQRAsYbTZfE8J6SrwLJ3SaTO18jbnZXauxAgNr41O4Lit5x5kVAxGyyuN3pniRtD517zSKmrq+2liX6hvNj7Jd89DyTJG5G4YRAQLCogW1e42cwSUha0SiK8ufgqyasbW1v24iFkZjqbrg5vOrFw85PCnft+gkj5y/gjgjHV7jzKai4pD9R+Il05RRxCbIFbmFH8orLG+eYV3GMcfLivEhmJT+WCTkL+jZ5LaogYScd1rtQtHKySsbQnpvB95PJ5+NA09Bi0ZgYBbxqccEC6YJLlYfHSoFdKqo3y/TRkwvKvFA9n5r1l63tQocyAQyhbfIGg6QZrZMPcWN2+/QRO6xxR/VWaSB9xbeGf5f/+ZQ0qM6xgD1XppZ/KMiT5YCHccOxnAkqrlaD6434mv85KC4PV6gb6JyIqIW6DrcfAY1lZMC00T4TY1lDp1pSkpWjo8CkATpa7f3n5QrImQHSCbJSrBjGmFmkEfUJvyjjFz4hGlOqKhgpmUS0yzqRTQO+kNFRBfckYbwxTgH+9cje/phJT4v2Y6FGG36s+e+yM0ciU1VvzTA8mlJ+AZZcfiwZvk5OOnt4nUYA61/pqn0951m5gh9yeVdgkAEQAExIn26kv76v9J+PUoYUAPh59VETAPw7laL+/3xuvfOr9DoAjaEBBYCA3+ZvR+/vRFjvnoAd7OP60rteaFedYntvqOpJ23PJjT092khTZMylNR5uYdXrGH5Jgx9bDe1eji4Nc1SuN6s2xW1h8lr0P+Kuy2zUU0TEgarM480zX2atx6E6+XXCtKKqF82/j/98MIesdLooOHm4VBieB+GHRrLXOi9mfik6eBm1MtGk+dIsaJv5VvuWuyz5qE+j1USiPl3koa1pNLd2lTmETKuqLPJgmsFgpC4rHQ9xABvxGf7BJuzE5v5NYzapZ3X/pKsTwrRs7ioafbGu5DDiEA7iGrb3HMseklkRFmoGsKC1UekM8LLI5c5rt4BCPDph9tvrzbYV0RePOIpfwiq/pfIPpgDgAJht4NN2dMbXrP8TXy4LupIMfOedyslh+HvFViNXYqz0D2w/b8Hv8GN8pOfL+Lz5Ghaw5IHxXm5QmPFue1bY2AFv/NUbPYiK1A64iAA8dqdzeLKzEC+Wse5Gg36YVnEBuA8+JRC41QkUaWuCIc/rEhhVsASTJ1qDtbZuSA2CAJEpkHDipCrhQqUmEQ3PxjkxagaR2O96vk64CVOfiMPJ/oSHOMcT8fA0JBIo8iCRiJO2hM+VAlbvd6kgIENJWZsgIyWtRiaGSzTPo/UQaQkyfRTVYAgrNQZOk0uyEmKRBb96NdLzSkGVjIVAVaPcFTY5y9CnMsH2dVFzSpQUzEu1GlXZNJ547mQSwzotlVKXFyFY4eDKKZdM5c7ynOpqLF6JUcyJW3LZGH3uFsmVZ982t2cV1sxrOT2FqowYxXRvyOCeTLrNJVFjVldWdIHToiHsbTT4Z74YxrARP5TqCmwNBY9WkvdkdAY908tSTYzJMSlnI9OSI/JkBk/uSFjklkdp1VjQsjbFibismrpr/y/QqXx/Qi9PYwUAAA==) format("woff2")}
     :root{
       --bg-obsidian:#0b0e11;--bg-panel:#111418;--bg-card:#161a1f;--bg-input:#0d1014;--border-line:#232830;
       --text-main:#eaecef;--text-muted:#a1a9b4;--text-dim:#6b7480;
       --bull:#0ecb81;--bear:#f6465d;--accent:#f0b90b;--gold:#f0b90b;--cyan:#22d3ee;
       --v3-glass:rgba(17,20,24,.86);--v3-line:rgba(255,255,255,.06);--v3-hi:rgba(240,185,11,.14);--tabbar-h:58px;
       --font-sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+      --font-mono:var(--font-sans); /* no typewriter numbers anywhere */
     }
     html,body{background:var(--bg-obsidian);font-feature-settings:"tnum" 1,"cv11" 1}
 
@@ -1494,8 +1503,9 @@
   <section id="posPanel" hidden role="dialog" aria-modal="true" aria-label="Positions and PnL">
     <div class="pp-head"><b>Positions</b><span id="ppNet" class="pp-net"></span><button id="ppClose" class="btn" aria-label="Close">✕</button></div>
     <div class="pp-hero">
-      <div class="pp-hero-top"><span>Unrealized PnL <span id="ppCount" class="pp-count"></span></span><span class="cur-sw" id="ppCur" role="group" aria-label="Show profit in"><button type="button" data-cur="usd">USDT</button><button type="button" data-cur="kes">KSh</button></span></div>
-      <b id="ppTotal">--</b>
+      <div class="pp-hero-row"><div class="pp-hero-l"><div class="pp-hero-top">Unrealized PnL <span id="ppCount" class="pp-count"></span></div><b id="ppTotal">--</b><span id="ppKes"></span></div>
+        <div class="pp-hero-r" id="ppBarsBox" hidden><div id="ppBars" aria-hidden="true"></div><small id="ppWl"></small></div></div>
+      <div id="ppBal" hidden></div>
     </div>
     <div class="pp-tabs" role="tablist">
       <button type="button" role="tab" data-pt="pos" class="on">Open</button>
@@ -1642,7 +1652,7 @@
     <!-- INTERACTIVE CHART SECTION -->
     <div id="chartCol"><div id="chartStrip"></div>
     <section class="chart-section" id="chartContainer">
-      <div id="candleTimer" style="position:absolute;right:76px;top:8px;z-index:6;padding:3px 9px;border-radius:6px;background:rgba(15,23,42,0.88);border:1px solid #475569;font:700 12px monospace;color:#e2e8f0;pointer-events:none;display:none;">⏱ --:--</div>
+      <div id="candleTimer" style="position:absolute;right:76px;top:8px;z-index:6;padding:3px 9px;border-radius:6px;background:rgba(15,23,42,0.88);border:1px solid #475569;font:700 12px Inter,system-ui,sans-serif;color:#e2e8f0;pointer-events:none;display:none;">⏱ --:--</div>
       <div class="ohlc-hud" id="ohlcHud">
         <span>O <b id="hudO" style="color:#fff;">--</b></span>
         <span>H <b id="hudH" style="color:var(--bull);">--</b></span>
@@ -2805,7 +2815,7 @@ function formatPrice(p) {
         const xAxisH = 22;
         const axFont = W < 640 ? 9 : 10;
         if (!state.yAxisExpanded) { // axis only as wide as the longest price label needs
-          ctx.font = 'bold ' + axFont + 'px monospace';
+          ctx.font = 'bold ' + axFont + 'px Inter,system-ui,sans-serif';
           state.yAxisWidth = Math.max(42, Math.ceil(ctx.measureText(formatPrice(state.candles[state.candles.length - 1].close)).width) + 9);
         }
         const yAxisW = state.yAxisWidth;
@@ -2842,7 +2852,7 @@ function formatPrice(p) {
         };
         const chipDims = (text, col, strong) => {
           const big = strong === 'big', FS = big ? 11 : 10, parts = chipParts(text, col); // Dec 15 (owner: position label was too big next to TP/SL): position 11px, TP/SL/alert 10px
-          let w = big ? 20 : 18; parts.forEach(pt => { ctx.font = (big ? '700' : pt[2]) + ' ' + FS + 'px system-ui,-apple-system,sans-serif'; w += ctx.measureText(pt[0]).width; });
+          let w = big ? 20 : 18; parts.forEach(pt => { ctx.font = (big ? '700' : pt[2]) + ' ' + FS + 'px Inter,system-ui,sans-serif'; w += ctx.measureText(pt[0]).width; });
           return { w: w + 4, h: big ? 18 : 16, FS, parts, big };
         };
         const chip = (x, yWant, text, col, strong) => {
@@ -2855,7 +2865,7 @@ function formatPrice(p) {
           ctx.shadowBlur = 0;
           if (strong) { ctx.fillStyle = rgba(col, big ? 0.16 : 0.12); ctx.fill(); ctx.strokeStyle = rgba(col, big ? 0.9 : 0.5); ctx.lineWidth = big ? 1.2 : 1; ctx.stroke(); }
           ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + (big ? 8 : 7), y + h / 2, big ? 3 : 2.5, 0, Math.PI * 2); ctx.fill(); // colour dot, like the app's layer chips
-          let cx = x + (big ? 15 : 13); parts.forEach(pt => { ctx.font = (big ? '700' : pt[2]) + ' ' + FS + 'px system-ui,-apple-system,sans-serif'; ctx.fillStyle = pt[1]; ctx.fillText(pt[0], cx, y + h - (big ? 5 : 4.5)); cx += ctx.measureText(pt[0]).width; });
+          let cx = x + (big ? 15 : 13); parts.forEach(pt => { ctx.font = (big ? '700' : pt[2]) + ' ' + FS + 'px Inter,system-ui,sans-serif'; ctx.fillStyle = pt[1]; ctx.fillText(pt[0], cx, y + h - (big ? 5 : 4.5)); cx += ctx.measureText(pt[0]).width; });
           ctx.restore(); return y;
         }; // short tags (SL, TP, LIQ, position PnL) drawn ON the price axis after it is painted, so they never cover candles
 
@@ -2991,7 +3001,7 @@ function formatPrice(p) {
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.fillStyle = '#c084fc';
-            ctx.font = '9px monospace';
+            ctx.font = '9px Inter,system-ui,sans-serif';
             ctx.fillText(`Fib ${f.ratio.toFixed(3)}`, plotLeft + 4, fy - 2);
             state.hitTargets.push({ id: `FIB_${f.ratio}`, kind: 'FIB', label: `Fib ${f.ratio.toFixed(3)}`, price: f.price, y: fy, color: '#c084fc' });
           });
@@ -3059,7 +3069,7 @@ function formatPrice(p) {
               if (x < plotLeft - stepX || x > plotRight) continue;
               ctx.fillStyle = 'rgba(251,146,60,0.10)';
               ctx.fillRect(x - stepX / 2, mainTop, stepX, mainH);
-              if (ses.mask[i - 1] !== m) { ctx.fillStyle = '#fb923c'; ctx.font = 'bold 9px monospace'; ctx.fillText('SB', Math.max(plotLeft + 2, x - 6), mainTop + 10); }
+              if (ses.mask[i - 1] !== m) { ctx.fillStyle = '#fb923c'; ctx.font = 'bold 9px Inter,system-ui,sans-serif'; ctx.fillText('SB', Math.max(plotLeft + 2, x - 6), mainTop + 10); }
             }
           }
           const hl = (price, x1, col, name, dash) => {
@@ -3067,7 +3077,7 @@ function formatPrice(p) {
             if (y < mainTop || y > mainBottom) return;
             ctx.strokeStyle = col; ctx.lineWidth = 1.1; ctx.setLineDash(dash);
             ctx.beginPath(); ctx.moveTo(Math.max(plotLeft, x1), y); ctx.lineTo(plotRight, y); ctx.stroke(); ctx.setLineDash([]);
-            ctx.fillStyle = col; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'right';
+            ctx.fillStyle = col; ctx.font = 'bold 9px Inter,system-ui,sans-serif'; ctx.textAlign = 'right';
             ctx.fillText(`${name} ${formatPrice(price)}`, plotRight - 6, y - 3); ctx.textAlign = 'left';
             state.hitTargets.push({ id: 'X_' + name, kind: name.split(' ')[0], label: name, price, y, color: col });
           };
@@ -3120,7 +3130,7 @@ function formatPrice(p) {
             ctx.setLineDash([]);
 
             const badgeText = `${isMajor ? '★ ' : ''}${isRes ? 'RES' : 'SUP'} ${formatPrice(lvl.price)} (${lvl.touches}x)`;
-            ctx.font = 'bold 9.5px monospace';
+            ctx.font = 'bold 9.5px Inter,system-ui,sans-serif';
             const tw = ctx.measureText(badgeText).width + 8;
             if (Math.abs(y - lastLblY) >= 14) { lastLblY = y; ctx.fillStyle = isRes ? 'rgba(136, 19, 55, 0.85)' : 'rgba(6, 78, 59, 0.85)';
             ctx.fillRect(plotLeft + 4, y - 13, tw, 12);
@@ -3149,7 +3159,7 @@ function formatPrice(p) {
             ctx.stroke();
 
             ctx.fillStyle = col;
-            ctx.font = 'bold 9.5px monospace';
+            ctx.font = 'bold 9.5px Inter,system-ui,sans-serif';
             const lw = ctx.measureText(ev.type).width, lx = Math.max(plotLeft + 4, (x1 + x2) / 2 - 12);
             let ly = bull ? y - 3 : y + 10;
             for (let t = 0; t < 4 && placedLb.some(p => Math.abs(p.x - lx) < Math.max(p.w, lw) + 3 && Math.abs(p.y - ly) < 11); t++) ly += bull ? -11 : 11;
@@ -3251,7 +3261,7 @@ function formatPrice(p) {
             ctx.setLineDash([]);
 
             ctx.fillStyle = col;
-            ctx.font = 'bold 9.5px monospace';
+            ctx.font = 'bold 9.5px Inter,system-ui,sans-serif';
             ctx.fillText(`${label} ${formatPrice(price)}`, plotLeft + plotW * 0.36, y - 3);
             state.hitTargets.push({ id, kind: 'SETUP', label, price, y, color: col });
           };
@@ -3264,7 +3274,7 @@ function formatPrice(p) {
             const bx2 = plotLeft + plotW * 0.35, y0 = priceToY(s.tiers[0]), y2 = priceToY(s.tiers[2]);
             ctx.fillStyle = 'rgba(59,130,246,0.14)'; ctx.fillRect(bx2, Math.min(y0, y2), plotRight - bx2, Math.max(2, Math.abs(y2 - y0)));
             ctx.strokeStyle = 'rgba(96,165,250,0.75)'; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
-            ctx.fillStyle = '#93c5fd'; ctx.font = 'bold 9px monospace';
+            ctx.fillStyle = '#93c5fd'; ctx.font = 'bold 9px Inter,system-ui,sans-serif';
             [['E1 40%', 0], ['E2 30%', 1], ['E3 30%', 2]].forEach(([lb, k]) => {
               const yy = priceToY(s.tiers[k]);
               if (yy < mainTop || yy > mainBottom) return;
@@ -3275,12 +3285,12 @@ function formatPrice(p) {
           }
           {
             const stg = s.stage || { label: 'WAIT FOR ZONE', color: '#fbbf24' };
-            ctx.font = 'bold 11px monospace';
+            ctx.font = 'bold 11px Inter,system-ui,sans-serif';
             const tw = ctx.measureText(stg.label).width + 14, ty = freeY(plotLeft + 8, mainTop + 46, tw, 34);
             ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(plotLeft + 8, ty, tw, 20);
             ctx.strokeStyle = stg.color; ctx.lineWidth = 1; ctx.strokeRect(plotLeft + 8, ty, tw, 20);
             ctx.fillStyle = stg.color; ctx.fillText(stg.label, plotLeft + 15, ty + 14);
-            ctx.font = '9px monospace'; ctx.fillStyle = '#94a3b8';
+            ctx.font = '9px Inter,system-ui,sans-serif'; ctx.fillStyle = '#94a3b8';
             ctx.fillText('Plan: chart ' + state.timeframe + (an.ses && an.ses.crt ? ' · levels CRT ' + an.ses.crt.name : ''), plotLeft + 10, ty + 31);
           }
           drawSetupLine('SETUP_TP2', 'TARGET 2', s.tp2, '#34d399');
@@ -3493,7 +3503,7 @@ function formatPrice(p) {
           ctx.stroke();
 
           ctx.fillStyle = '#a855f7';
-          ctx.font = '9px monospace';
+          ctx.font = '9px Inter,system-ui,sans-serif';
           ctx.fillText(`RSI(14): ${an.rsi[candles.length - 1].toFixed(1)}`, plotLeft + 6, oscTop + 11);
         }
 
@@ -3507,7 +3517,7 @@ function formatPrice(p) {
         ctx.stroke();
 
         ctx.fillStyle = '#94a3b8';
-        ctx.font = state.yAxisExpanded ? '11px monospace' : axFont + 'px monospace';
+        ctx.font = state.yAxisExpanded ? '11px Inter,system-ui,sans-serif' : axFont + 'px Inter,system-ui,sans-serif';
         for (let r = 0; r <= rows; r++) {
           const y = mainTop + (mainH / rows) * r;
           ctx.fillText(formatPrice(yToPrice(y)), plotRight + 4, y + 3);
@@ -3522,7 +3532,7 @@ function formatPrice(p) {
             ctx.fillStyle = isRes ? 'rgba(244, 63, 94, 0.28)' : 'rgba(16, 185, 129, 0.28)';
             ctx.fillRect(plotRight + 2, sy - 7, yAxisW - 4, 14);
             ctx.fillStyle = isRes ? '#fda4af' : '#6ee7b7';
-            ctx.font = '9px monospace';
+            ctx.font = '9px Inter,system-ui,sans-serif';
             ctx.fillText(formatPrice(lvl.price), plotRight + 4, sy + 3);
           });
         }
@@ -3533,7 +3543,7 @@ function formatPrice(p) {
           ctx.fillStyle = pt.color || '#3b82f6';
           ctx.fillRect(plotRight + 2, sy - 9, yAxisW - 4, 18);
           ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold ' + axFont + 'px monospace';
+          ctx.font = 'bold ' + axFont + 'px Inter,system-ui,sans-serif';
           ctx.fillText(formatPrice(pt.price), plotRight + 4, sy + 3);
         });
 
@@ -3555,11 +3565,11 @@ function formatPrice(p) {
         ctx.fillStyle = liveCol;
         ctx.fillRect(plotRight + 1, clampedLiveY - pillH / 2, yAxisW - 2, pillH);
         ctx.fillStyle = '#ffffff';
-        ctx.font = state.yAxisExpanded ? 'bold 11px monospace' : 'bold ' + axFont + 'px monospace';
+        ctx.font = state.yAxisExpanded ? 'bold 11px Inter,system-ui,sans-serif' : 'bold ' + axFont + 'px Inter,system-ui,sans-serif';
         ctx.fillText(formatPrice(lastC.close), plotRight + 4, clampedLiveY + (state.yAxisExpanded ? -1 : 3));
         if (state.yAxisExpanded) {
           const chg = state.chg24 != null ? state.chg24 : ((lastC.close - candles[0].open) / candles[0].open) * 100;
-          ctx.font = '9px monospace';
+          ctx.font = '9px Inter,system-ui,sans-serif';
           ctx.fillText(`${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%`, plotRight + 5, clampedLiveY + 10);
         }
 
@@ -3576,7 +3586,7 @@ function formatPrice(p) {
         timeTicks.forEach(t => {
           if (t.x < plotLeft + 18 || t.x > plotRight - 22) return;
           ctx.fillStyle = t.day ? '#e2e8f0' : '#94a3b8';
-          ctx.font = (t.day ? 'bold ' : '') + '11px system-ui,sans-serif';
+          ctx.font = (t.day ? 'bold ' : '') + '11px Inter,system-ui,sans-serif';
           ctx.fillText(t.lbl, t.x, H - 7);
         });
         ctx.textAlign = 'left';
@@ -3608,7 +3618,7 @@ function formatPrice(p) {
             // exact time of the candle under the crosshair, in a tag on the time axis
             const d = new Date(candles[snapIdx].time), sx = idxToX(snapIdx);
             const tl = `${d.getDate()} ${MONS[d.getMonth()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-            ctx.font = 'bold 11px system-ui,sans-serif';
+            ctx.font = 'bold 11px Inter,system-ui,sans-serif';
             const tw = ctx.measureText(tl).width + 12, tx = Math.max(plotLeft, Math.min(plotRight - tw, sx - tw / 2));
             ctx.fillStyle = '#334155'; ctx.fillRect(tx, H - xAxisH + 1, tw, xAxisH - 2);
             ctx.fillStyle = '#ffffff'; ctx.fillText(tl, tx + 6, H - 7);
@@ -4937,20 +4947,21 @@ function formatPrice(p) {
       // Account page (Dec 23). Totals come from Binance's own account summary, so they also hold in Multi-Assets mode, where BNB counts as balance too.
       // Dec 26 (owner): the balance in Kenya shillings too. Rate from the server (lib/kes.js), kept for the visit; no rate = dollars only.
       let kesP = null; const kesRate = () => kesP || (kesP = (async () => { try { const j = await window.tlfApi({ action: 'kes' }); if (j && j.rate > 0) return +j.rate; } catch (e) {} kesP = null; return 0; })());
-      // Dec 26 (owner): profit and loss in dollars or shillings, one switch for the whole app (Positions, History, the pill on the chart). Kept on this device.
-      const CUR = { kes: false, rate: 0 }; try { CUR.kes = localStorage.getItem('tlf.cur') === 'kes'; } catch (e) {}
-      const curOn = () => CUR.kes && CUR.rate > 0, zero = v => Math.abs(v) * (curOn() ? CUR.rate : 100) < 0.5, money = v => (zero(v) ? '' : v > 0 ? '+' : '−') + (curOn() ? (Math.abs(v) * CUR.rate).toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' KSh' : Math.abs(v).toFixed(2)), unit = () => curOn() ? '' : ' USDT';
-      const cu = t => String(t).replace(/\s*(KSh|USDT)/g, ' <abbr class="cu">$1</abbr>').replace(/^[+−]/, '<abbr class="sg">$&</abbr>'); // the currency small and grey after the number
+      // Dec 26 (owner): every amount in USDT, with the shillings in brackets behind it. No rate = USDT only. (The USDT / KSh switch is gone, his choice.)
+      const CUR = { rate: 0 };
+      const zero = v => Math.abs(v) < 0.005, money = v => (zero(v) ? '' : v > 0 ? '+' : '−') + Math.abs(v).toFixed(2), unit = () => ' USDT';
+      const cu = t => String(t).replace(/\s*USDT/g, ' <abbr class="cu">USDT</abbr>').replace(/^[+−]/, '<abbr class="sg">$&</abbr>'); // the currency small and grey after the number
+      const kesTxt = usd => CUR.rate > 0 ? ' (KSh ' + Math.abs(usd * CUR.rate).toLocaleString('en-US', { maximumFractionDigits: 0 }) + ')' : '';
+      const ks = v => CUR.rate > 0 ? ' <abbr class="ks">' + kesTxt(v).trim() + '</abbr>' : '';
       window.tlfMoney = v => money(v) + unit(); // the label of an open trade on the chart
-      const curLoad = async () => { if (CUR.kes && !(CUR.rate > 0)) CUR.rate = await kesRate(); return CUR.rate; };
-      const kesTxt = (usd, r) => 'KSh ' + (usd * r).toLocaleString('en-US', { maximumFractionDigits: 0 });
+      const curLoad = async () => { if (!(CUR.rate > 0)) CUR.rate = await kesRate(); return CUR.rate; };
       async function trRefresh() {
-        const a = await trReq('GET', '/fapi/v2/account'), n = v => parseFloat(v) || 0, $ = trEl, usd = v => '$' + v.toFixed(2), as = (a.assets || []), one = k => as.find(x => x.asset === k);
+        const a = await trReq('GET', '/fapi/v2/account'), n = v => parseFloat(v) || 0, $ = trEl, usd = v => v.toFixed(2) + ' USDT', as = (a.assets || []), one = k => as.find(x => x.asset === k);
         const eq = n(a.totalMarginBalance), up = n(a.totalUnrealizedProfit), usdt = one('USDT') ? n(one('USDT').walletBalance) : 0, bnb = one('BNB') ? n(one('BNB').walletBalance) : 0, open = (a.positions || []).filter(p => +p.positionAmt !== 0).length;
-        TR.usdt = usdt; $('acEq').textContent = usd(eq); $('acPnl').innerHTML = open ? `<span class="${up >= 0 ? 'pos' : 'neg'}">${up >= 0 ? '+' : '−'}${usd(Math.abs(up))}</span> open profit, already counted in` : 'No open trades right now';
-        $('acFree').textContent = usd(Math.max(0, n(a.availableBalance))); $('acUsed').textContent = usd(n(a.totalInitialMargin)); $('acBnb').textContent = bnb > 0 ? bnb.toFixed(5) : 'none'; $('acBnb').className = bnb > 0 ? '' : 'warn';
+        TR.usdt = usdt; $('acEq').innerHTML = cu(usd(eq)); $('acPnl').innerHTML = open ? `<span class="${up >= 0 ? 'pos' : 'neg'}">${up >= 0 ? '+' : '−'}${usd(Math.abs(up))}</span> open profit, already counted in` : 'No open trades right now';
+        $('acFree').innerHTML = cu(usd(Math.max(0, n(a.availableBalance)))); $('acUsed').innerHTML = cu(usd(n(a.totalInitialMargin))); $('acBnb').textContent = bnb > 0 ? bnb.toFixed(5) : 'none'; $('acBnb').className = bnb > 0 ? '' : 'warn';
         $('acPosTxt').textContent = open ? open + ' open · see, close or cancel' : 'None open · see waiting orders'; $('acStats').hidden = $('acRows').hidden = false;
-        $('trStatus').textContent = 'live'; $('trStatus').className = 'ac-pill ok'; acBot(); kesRate().then(r => { $('acKes').hidden = !r || $('acEq').textContent === '--'; $('acKes').textContent = r ? '≈ ' + kesTxt(eq, r) : ''; });
+        $('trStatus').textContent = 'live'; $('trStatus').className = 'ac-pill ok'; acBot(); curLoad().then(r => { $('acKes').hidden = !r || $('acEq').textContent === '--'; $('acKes').textContent = kesTxt(eq).trim(); });
       }
       async function acBot() { // the bot's switch and risk, as the server has them
         if (!window.tlfApi || !window.tlfAuth) return; let j = null; try { j = await window.tlfApi({ action: 'autget' }); } catch (e) {} if (!j || !j.ok) { trEl('acBotTxt').textContent = 'Could not read it, tap to open'; return; }
@@ -5095,7 +5106,10 @@ function formatPrice(p) {
           if (panel.hidden) return;
           const live = $('trNet').value === 'live';
           $('ppNet').textContent = TR.key ? (live ? 'LIVE' : 'TESTNET') : ''; $('ppNet').className = 'pp-net ' + (TR.key ? (live ? 'live' : 'test') : '');
-          $('ppTotal').innerHTML = cu(usd(P.length ? tot : 0) + unit()); $('ppTotal').className = P.length ? (tot >= 0 ? 'pos' : 'neg') : '';
+          $('ppTotal').innerHTML = cu(usd(P.length ? tot : 0) + unit()); $('ppTotal').className = P.length ? (tot >= 0 ? 'pos' : 'neg') : ''; $('ppKes').innerHTML = P.length ? kesTxt(tot).trim() : '';
+          const bs = P.map(p => calc(p).pnl).sort((x, y) => y - x), bm = Math.max(0.01, ...bs.map(Math.abs)), up = bs.filter(v => v > 0).length; $('ppBarsBox').hidden = !P.length;
+          $('ppBars').innerHTML = bs.slice(0, 30).map(v => `<i class="${v > 0 ? 'up' : 'dn'}" style="--h:${Math.max(0.08, Math.abs(v) / bm).toFixed(2)}"></i>`).join(''); $('ppWl').innerHTML = `<span class="pos">${up} in profit</span> · <span class="neg">${bs.length - up} in loss</span>`;
+          $('ppBal').hidden = !bal; if (bal) $('ppBal').innerHTML = [['Balance', bal.wallet], ['Free', bal.avail]].map(([n, v]) => `<div><small>${n}</small>${cu(v.toFixed(2) + ' USDT')}${ks(v)}</div>`).join('');
           const waiting = ords.filter(o => !o.reduceOnly && !o.closePosition);
           $('ppCount').textContent = P.length ? P.length + ' open' + (waiting.length ? ' · ' + waiting.length + ' waiting' : '') : (waiting.length ? waiting.length + ' waiting' : '');
           panel.querySelector('[data-pt="bot"]').innerHTML = 'Bot' + (TR.key && window.tlfAuth ? `<small class="bt-st${autOn ? ' on' : ''}">${autOn ? 'on' : 'off'}</small>` : '');
@@ -5128,7 +5142,7 @@ function formatPrice(p) {
             const isOpen = ppMore.has(p.symbol);
             h += `<div class="pp-card">
               <div class="pp-c1"><span class="pp-sym">${p.symbol.replace(/USDT$/, '')}</span><span class="pp-side ${long ? 'l' : 's'}">${long ? 'LONG' : 'SHORT'} ${c.lev}x</span><span class="pp-v ${pc}">${cu(usd(c.pnl) + unit())}</span></div>
-              <div class="pp-c2"><span>Mark <b>${formatPrice(c.mk)}</b>${heldFor(p) ? ' <span class="pp-held" title="Time since this position was opened">' + heldFor(p) + '</span>' : ''}</span><span class="r ${c.roi >= 0 ? 'pos' : 'neg'}">${c.roi >= 0 ? '+' : ''}${c.roi.toFixed(2)}%</span></div>
+              <div class="pp-c2"><span>Mark <b>${formatPrice(c.mk)}</b>${heldFor(p) ? ' <span class="pp-held" title="Time since this position was opened">' + heldFor(p) + '</span>' : ''}</span><span class="r ${c.roi >= 0 ? 'pos' : 'neg'}">${ks(c.pnl)}${c.roi >= 0 ? '+' : ''}${c.roi.toFixed(2)}%</span></div>
               ${bar}${lv}
               ${!slN.length ? '<div class="pp-warn">⚠️ No stop on Binance for this trade</div>' : ''}
               ${isOpen ? `<div class="pp-grid"><span>Size<b>${Math.abs(c.amt)}</b></span><span>Margin<b>${c.im.toFixed(2)}</b></span><span>Value<b>${(Math.abs(c.amt) * c.mk).toFixed(2)}</b></span>
@@ -5143,9 +5157,7 @@ function formatPrice(p) {
           }
           $('ppList').innerHTML = h;
         }
-        const curShow = () => { $('ppCur').querySelectorAll('button').forEach(b => { const on = (b.dataset.cur === 'kes') === curOn(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); paint(); if (hxData && !$('hxBody').hidden) hxRender(); };
-        $('ppCur').addEventListener('click', async e => { const b = e.target.closest('[data-cur]'); if (!b) return; CUR.kes = b.dataset.cur === 'kes'; await curLoad(); if (CUR.kes && !CUR.rate) { CUR.kes = false; msg('The shilling rate could not be loaded. Try again in a moment.', true); }
-          try { localStorage.setItem('tlf.cur', CUR.kes ? 'kes' : 'usd'); } catch (e2) {} curShow(); });
+        const curShow = () => { paint(); if (hxData && !$('hxBody').hidden) hxRender(); }; // the rate has arrived
         // tabs: Open / Bot / History (one at a time, less on screen)
         let ppTab = 'pos'; try { ppTab = localStorage.getItem('tlf.ppTab') || 'pos'; } catch (e) {}
         function setTab(t) {
@@ -5167,7 +5179,7 @@ function formatPrice(p) {
           if (b.dataset.ppClose) {
             const sym = b.dataset.ppClose, p = (state.livePos || []).find(x => x.symbol === sym); if (!p) return;
             const c = calc(p);
-            if (!confirm(`Close ${Math.abs(c.amt)} ${sym} at market now? PnL now about ${usd(c.pnl)}${unit()}. Its stop and take-profits are cancelled.`)) return;
+            if (!confirm(`Close ${Math.abs(c.amt)} ${sym} at market now? PnL now about ${usd(c.pnl)}${unit()}${kesTxt(c.pnl)}. Its stop and take-profits are cancelled.`)) return;
             msg('Closing ' + sym + '…');
             try {
               await trReq('POST', '/fapi/v1/order', { symbol: sym, side: c.amt > 0 ? 'SELL' : 'BUY', type: 'MARKET', quantity: Math.abs(c.amt), reduceOnly: 'true' });
@@ -5195,9 +5207,9 @@ function formatPrice(p) {
         try { hxRange = localStorage.getItem('tlf.hxRange') || 'all'; hxData = JSON.parse(localStorage.getItem('tlf.hx') || 'null'); } catch (e) {}
         const hxDayKey = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
         const hxMoney = v => cu(money(v));
-        const hxShort = v => { const a = Math.abs(v) * (curOn() ? CUR.rate : 1); if (curOn()) return (v >= 0 ? '+' : '−') + (a >= 1e4 ? (a / 1e3).toFixed(0) + 'K' : a.toFixed(0)); return (v >= 0 ? '+' : '−') + (a >= 100 ? a.toFixed(0) : a >= 10 ? a.toFixed(1) : a.toFixed(2)); };
+        const hxShort = v => { const a = Math.abs(v); return (v >= 0 ? '+' : '−') + (a >= 100 ? a.toFixed(0) : a >= 10 ? a.toFixed(1) : a.toFixed(2)); };
         const hxBig = v => v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e4 ? (v / 1e3).toFixed(1) + 'K' : v.toFixed(2);
-        const hxVal = v => cu(curOn() ? (v * CUR.rate).toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' KSh' : hxBig(v) + ' USDT');
+        const hxVal = v => cu(hxBig(v) + ' USDT') + ks(v), hxFull = v => cu(money(v) + unit()) + ks(v);
         function hxStart(r) { const n = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0); return r === '1d' ? d0.getTime() : r === '1w' ? n - 7 * 864e5 : r === '1m' ? n - 30 * 864e5 : r === '1y' ? n - 365 * 864e5 : 0; }
         // Dec 26 (owner): the same summary for the range on top and for a day tapped in the calendar. T = closed trades, pts = running total, last = the two bottom boxes
         function hxSum(T, pts, title, last, close) {
@@ -5213,12 +5225,12 @@ function formatPrice(p) {
             svg = `<svg class="hx-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>` +
               `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#334155" stroke-dasharray="3 4" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="${line}L${W} ${H}L0 ${H}Z" fill="url(#${gid})"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
           }
-          let h = `${close ? '<button type="button" class="hx-x" data-hxclear="1" aria-label="Close this day">✕</button>' : ''}<div class="hx-hero ${net < 0 ? 'neg' : ''}"><small>NET PnL · ${title}</small><b class="big ${net >= 0 ? 'hx-pos' : 'hx-neg'}">${hxMoney(net)}${cu(unit())}</b>` +
+          let h = `${close ? '<button type="button" class="hx-x" data-hxclear="1" aria-label="Close this day">✕</button>' : ''}<div class="hx-hero ${net < 0 ? 'neg' : ''}"><small>NET PnL · ${title}</small><b class="big ${net >= 0 ? 'hx-pos' : 'hx-neg'}">${hxFull(net)}</b>` +
             `<div class="sub"><span>${T.length} trades</span><span>Win rate ${T.length ? Math.round(wins / T.length * 100) : 0}%</span><span>${wins}W / ${T.length - wins}L</span></div>${svg}</div>`;
-          h += `<div class="hx-grid"><div><span>Gained</span><b class="hx-pos">${hxMoney(gain)}${cu(unit())}</b></div><div><span>Lost</span><b class="hx-neg">${hxMoney(loss)}${cu(unit())}</b></div>` +
-            `<div><span>Your margin used</span><b>${hxVal(mar)}</b><em>${V.length ? 'avg ' + hxVal(mar / V.length) + ' per trade' : ''}</em></div><div><span>Volume (with leverage)</span><b>${hxVal(vol)}</b><em>${mar > 0 ? 'avg ' + (vol / mar / 2).toFixed(0) + 'x leverage' : ''}</em></div>` +
-            `<div><span>Fees paid</span><b class="hx-neg">${hxMoney(fees)}</b></div><div><span>Funding</span><b class="${fund >= 0 ? 'hx-pos' : 'hx-neg'}">${hxMoney(fund)}</b></div>`;
-          return h + last.map(([n, x, c, e]) => `<div><span>${n}</span><b class="${c}">${x === null ? '—' : hxMoney(x)}</b><em>${x === null ? '' : e}</em></div>`).join('') + '</div>';
+          h += `<div class="hx-grid"><div><span>Gained</span><b class="hx-pos">${hxFull(gain)}</b></div><div><span>Lost</span><b class="hx-neg">${hxFull(loss)}</b></div>` +
+            `<div><span>Your margin used</span><b>${hxVal(mar)}</b><em>${V.length ? 'avg ' + (mar / V.length).toFixed(2) + ' USDT per trade' : ''}</em></div><div><span>Volume (with leverage)</span><b>${hxVal(vol)}</b><em>${mar > 0 ? 'avg ' + (vol / mar / 2).toFixed(0) + 'x leverage' : ''}</em></div>` +
+            `<div><span>Fees paid</span><b class="hx-neg">${hxFull(fees)}</b></div><div><span>Funding</span><b class="${fund >= 0 ? 'hx-pos' : 'hx-neg'}">${hxFull(fund)}</b></div>`;
+          return h + last.map(([n, x, c, e]) => `<div><span>${n}</span><b class="${c}">${x === null ? '—' : hxFull(x)}</b><em>${x === null ? '' : e}</em></div>`).join('') + '</div>';
         }
         function hxRender() {
           const body = $('hxBody'); if (!hxData) { body.innerHTML = '<div class="pp-empty">Loading your futures history…</div>'; return; }
@@ -5238,14 +5250,14 @@ function formatPrice(p) {
             let a = 0; const dp = [0]; (hxData.hours || []).filter(x => hxDayKey(x[0] * 3600000) === hxDay).sort((x, y) => x[0] - y[0]).forEach(x => { a += x[1] + x[2] + x[3]; dp.push(a); });
             const by = list.slice().sort((x, y) => y.net - x.net), hi = by[0], lo = by[by.length - 1], nm = t => t.sym.replace(/USDT$/, '') + (t.side ? ' ' + t.side.toLowerCase() : ''), diff = Math.abs(a - list.reduce((q, t) => q + t.net, 0)) >= 0.01;
             h = `<div id="hxDayCard" class="hx-day">` + hxSum(list, dp.length > 1 ? dp : [], new Date(hxDay + 'T12:00').toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'long' }).toUpperCase(), [['Best trade', hi && hi.net > 0 ? hi.net : null, 'hx-pos', hi ? nm(hi) : ''], ['Worst trade', lo && lo.net < 0 ? lo.net : null, 'hx-neg', lo ? nm(lo) : '']], true) +
-              (diff ? `<div class="hx-sync">The calendar and the line show ${hxMoney(a)}: they also count parts closed, fees and funding of trades that did not end on this day.</div>` : '') + '</div>';
+              (diff ? `<div class="hx-sync">The calendar and the line show ${hxFull(a)}: they also count parts closed, fees and funding of trades that did not end on this day.</div>` : '') + '</div>';
           }
           // calendar
           const m = hxMonth || (() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; })(); hxMonth = m;
           const first = new Date(m.y, m.m, 1), nd = new Date(m.y, m.m + 1, 0).getDate(), lead = (first.getDay() + 6) % 7, todayK = hxDayKey(Date.now());
           let mTot = 0; const vals = []; for (let d = 1; d <= nd; d++) { const k = hxDayKey(new Date(m.y, m.m, d).getTime()), x = days[k]; const v = x ? x.p + x.c + x.f : null; vals.push([k, v]); if (v !== null) mTot += v; }
           const mx = Math.max(0.01, ...vals.map(x => Math.abs(x[1] || 0)));
-          h += `<div class="hx-cal"><div class="hx-calh"><button type="button" data-hxm="-1">‹</button><b>${first.toLocaleString([], { month: 'long', year: 'numeric' })}</b><i class="${mTot >= 0 ? 'hx-pos' : 'hx-neg'}">${hxMoney(mTot)}</i><button type="button" data-hxm="1">›</button></div><div class="hx-days">` +
+          h += `<div class="hx-cal"><div class="hx-calh"><button type="button" data-hxm="-1">‹</button><b>${first.toLocaleString([], { month: 'long', year: 'numeric' })}</b><i class="${mTot >= 0 ? 'hx-pos' : 'hx-neg'}">${hxFull(mTot)}</i><button type="button" data-hxm="1">›</button></div><div class="hx-days">` +
             ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<div class="wd">${d}</div>`).join('') + '<div class="d blank"></div>'.repeat(lead) +
             vals.map(([k, v], i) => `<div class="d ${v === null || Math.abs(v) < 0.005 ? '' : v > 0 ? 'up' : 'dn'}${k === todayK ? ' today' : ''}${k === hxDay ? ' sel' : ''}" data-hxd="${k}" style="--a:${v === null ? 0 : (0.14 + 0.5 * Math.min(1, Math.abs(v) / mx)).toFixed(2)}"><span class="n">${i + 1}</span>${v === null || Math.abs(v) < 0.005 ? '' : `<span class="v">${hxShort(v)}</span>`}</div>`).join('') + '</div></div>';
           // trades
@@ -5253,7 +5265,7 @@ function formatPrice(p) {
           const when = ms => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
           const held = t => { const mn = Math.round((t.end - t.start) / 60000); return mn < 60 ? mn + 'm' : mn < 1440 ? (mn / 60).toFixed(1) + 'h' : (mn / 1440).toFixed(1) + 'd'; };
           h += `<div class="hx-sec"><span>${hxDay ? 'TRADES ON ' + hxDay : 'TRADES'} (${list.length})</span>${hxDay ? '<button type="button" data-hxclear="1">Show all</button>' : ''}</div>`;
-          h += !list.length ? '<div class="pp-empty">No closed trades here.</div>' : shown.map(t => `<div class="hx-t"><div class="r1"><b>${t.sym.replace(/USDT$/, '')}</b>${t.side ? `<span class="sd ${t.side === 'LONG' ? 'l' : 's'}">${t.side}</span>` : ''}${t.lev ? `<span class="lv">${t.lev}x</span>` : ''}<span class="nv ${t.net >= 0 ? 'hx-pos' : 'hx-neg'}">${hxMoney(t.net)}</span></div>` +
+          h += !list.length ? '<div class="pp-empty">No closed trades here.</div>' : shown.map(t => `<div class="hx-t"><div class="r1"><b>${t.sym.replace(/USDT$/, '')}</b>${t.side ? `<span class="sd ${t.side === 'LONG' ? 'l' : 's'}">${t.side}</span>` : ''}${t.lev ? `<span class="lv">${t.lev}x</span>` : ''}<span class="nv ${t.net >= 0 ? 'hx-pos' : 'hx-neg'}">${hxFull(t.net)}</span></div>` +
             `<div class="r2"><span>${when(t.end)} · held ${held(t)}</span><span>${t.margin !== undefined ? 'margin ' + t.margin.toFixed(2) + ' · vol ' + hxBig(t.vol || 0) : ''}</span></div>` +
             `<div class="r3"><span>${t.entry ? (+t.entry) + ' → ' + (+t.exit || '—') : ''}</span><span>PnL ${hxMoney(t.pnl)} · fees ${hxMoney(t.fee)}${Math.abs(t.fund) >= 0.005 ? ' · fund ' + hxMoney(t.fund) : ''}</span></div></div>`).join('');
           if (!hxDay && list.length > shown.length) h += `<button type="button" class="btn" data-hxmore="1" style="width:100%;margin:4px 0">Show all ${list.length} trades</button>`;
@@ -5312,7 +5324,7 @@ function formatPrice(p) {
             const tot = done.reduce((a, t) => a + t.net, 0), wins = done.filter(t => t.net > 0).length, fees = done.reduce((a, t) => a + t.fee, 0);
             const cls = v => v >= 0 ? 'pos' : 'neg', when = ms => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             const dur = t => { const m = Math.round((t.end - t.start) / 60000); return m < 60 ? m + ' min' : (m / 60).toFixed(1) + ' h'; };
-            $('ppHistSum').textContent = done.length ? `${done.length} trades · ${usd(tot)}${unit()}` : '';
+            $('ppHistSum').textContent = done.length ? `${done.length} trades · ${usd(tot)}${unit()}${kesTxt(tot)}` : '';
             box.className = '';
             box.innerHTML = !done.length ? '<div class="pp-empty">No closed trades in this period.</div>' :
               `<div class="pp-htot"><div>Net PnL<b class="${cls(tot)}">${usd(tot)}</b></div><div>Won / lost<b>${wins} / ${done.length - wins}</b></div><div>Fees paid<b class="neg">${usd(fees)}</b></div></div>` +
@@ -5475,7 +5487,7 @@ function formatPrice(p) {
           const out = document.createElement('canvas'); out.width = canvas.width; out.height = canvas.height;
           const g = out.getContext('2d'); g.drawImage(canvas, 0, 0);
           const d = $('drawCanvas'); if (d && d.width && d.style.display !== 'none') g.drawImage(d, 0, 0, out.width, out.height);
-          g.fillStyle = '#e2e8f0'; g.font = `bold ${Math.round(13 * (window.devicePixelRatio || 1))}px monospace`;
+          g.fillStyle = '#e2e8f0'; g.font = `bold ${Math.round(13 * (window.devicePixelRatio || 1))}px Inter,system-ui,sans-serif`;
           g.textAlign = 'center'; g.fillText(state.symbol + ' ' + state.timeframe, out.width / 2, 20 * (window.devicePixelRatio || 1));
           out.toBlob(blob => {
             if (!blob) { showToast('Could not save the picture'); return; }
@@ -5871,12 +5883,12 @@ function formatPrice(p) {
   }
 
   function label(text, x, y, bg, fg, align) { // small filled tag like TradingView's
-    cx.font = '600 11px system-ui,sans-serif';
+    cx.font = '600 11px Inter,system-ui,sans-serif';
     var w = cx.measureText(text).width + 10, h = 17, lx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
     cx.fillStyle = bg; cx.beginPath(); if (cx.roundRect) cx.roundRect(lx, y - h / 2, w, h, 3); else cx.rect(lx, y - h / 2, w, h); cx.fill();
     cx.fillStyle = fg; cx.textBaseline = 'middle'; cx.fillText(text, lx + 5, y + .5); cx.textBaseline = 'alphabetic';
   }
-  function axisTag(v, p, colr) { var y = p2y(v, p); if (y < v.mainTop || y > v.mainBottom) return; var lv = window.__tlfLiveY; if (lv != null && Math.abs(y - lv) < 18) y = y <= lv ? lv - 18 : lv + 18; /* Dec 18: never on top of the live price tag */ cx.fillStyle = colr; cx.fillRect(v.plotRight + 1, y - 9, v.W - v.plotRight - 1, 18); cx.fillStyle = '#fff'; cx.font = 'bold 10px monospace'; cx.textBaseline = 'middle'; cx.fillText(fmt(p), v.plotRight + 4, y + .5); cx.textBaseline = 'alphabetic'; }
+  function axisTag(v, p, colr) { var y = p2y(v, p); if (y < v.mainTop || y > v.mainBottom) return; var lv = window.__tlfLiveY; if (lv != null && Math.abs(y - lv) < 18) y = y <= lv ? lv - 18 : lv + 18; /* Dec 18: never on top of the live price tag */ cx.fillStyle = colr; cx.fillRect(v.plotRight + 1, y - 9, v.W - v.plotRight - 1, 18); cx.fillStyle = '#fff'; cx.font = 'bold 10px Inter,system-ui,sans-serif'; cx.textBaseline = 'middle'; cx.fillText(fmt(p), v.plotRight + 4, y + .5); cx.textBaseline = 'alphabetic'; }
 
   function drawOne(v, d, preview) {
     var c = d.c || DEF[d.k] || '#2962ff', lw = d.w || 2;
@@ -5896,7 +5908,7 @@ function formatPrice(p) {
     } else if (d.k === 'vline') {
       cx.beginPath(); cx.moveTo(x1, v.mainTop); cx.lineTo(x1, v.mainBottom); cx.stroke();
     } else if (d.k === 'text') {
-      cx.font = '600 13px system-ui,sans-serif'; cx.textBaseline = 'middle'; cx.fillText(d.txt || '', x1 + 6, y1); cx.textBaseline = 'alphabetic';
+      cx.font = '600 13px Inter,system-ui,sans-serif'; cx.textBaseline = 'middle'; cx.fillText(d.txt || '', x1 + 6, y1); cx.textBaseline = 'alphabetic';
     } else if (d.k === 'rect') {
       cx.fillStyle = rgba(c, .18); cx.fillRect(L, T, R - L, B - T); cx.strokeRect(L, T, R - L, B - T);
     } else if (d.k === 'fib') {
@@ -5905,7 +5917,7 @@ function formatPrice(p) {
         var pr = d.p2 + (d.p1 - d.p2) * FIBS[i][0], yy = p2y(v, pr);
         if (i < FIBS.length - 1) { var yn = p2y(v, d.p2 + (d.p1 - d.p2) * FIBS[i + 1][0]); cx.fillStyle = rgba(FIBS[i + 1][1], .12); cx.fillRect(fl, Math.min(yy, yn), fr - fl, Math.abs(yn - yy)); }
         cx.strokeStyle = FIBS[i][1]; cx.lineWidth = Math.max(1, lw - .5); cx.beginPath(); cx.moveTo(fl, yy); cx.lineTo(fr, yy); cx.stroke();
-        cx.fillStyle = FIBS[i][1]; cx.font = '600 11px system-ui,sans-serif'; cx.fillText(FIBS[i][0] + ' (' + fmt(pr) + ')', fl + 4, yy - 4);
+        cx.fillStyle = FIBS[i][1]; cx.font = '600 11px Inter,system-ui,sans-serif'; cx.fillText(FIBS[i][0] + ' (' + fmt(pr) + ')', fl + 4, yy - 4);
       }
       cx.strokeStyle = rgba('#787b86', .8); cx.lineWidth = 1; cx.setLineDash([4, 4]); cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke(); cx.setLineDash([]);
     } else if (d.k === 'long' || d.k === 'short') {
@@ -6011,7 +6023,7 @@ function formatPrice(p) {
       else if (d.k === 'hline') ok = Math.abs(y - y1) < TOL;
       else if (d.k === 'hray') ok = x > x1 - 8 && Math.abs(y - y1) < TOL;
       else if (d.k === 'vline') ok = Math.abs(x - x1) < TOL;
-      else if (d.k === 'text') { cx.font = '600 13px system-ui,sans-serif'; ok = x > x1 - 4 && x < x1 + 10 + cx.measureText(d.txt || '').width && Math.abs(y - y1) < 12; }
+      else if (d.k === 'text') { cx.font = '600 13px Inter,system-ui,sans-serif'; ok = x > x1 - 4 && x < x1 + 10 + cx.measureText(d.txt || '').width && Math.abs(y - y1) < 12; }
       else if (d.k === 'long' || d.k === 'short') { var yt = p2y(v, d.p3); ok = x > x1 - 6 && x < Math.max(x2, x1 + 60) + 6 && y > Math.min(y1, y2, yt) - 6 && y < Math.max(y1, y2, yt) + 6; }
       else if (d.k === 'fib') ok = x > l && x < Math.max(r, l + 66) && y > t && y < b;
       else ok = x > l && x < r && y > t && y < b;
@@ -6314,5 +6326,6 @@ function formatPrice(p) {
     show();
   })();
 </script>
+<script>try{Promise.all(['400','700','800'].map(function(w){return document.fonts.load(w+' 12px Inter')})).then(function(){window.dispatchEvent(new Event('resize'))})}catch(e){}</script>
 </body>
 </html>
