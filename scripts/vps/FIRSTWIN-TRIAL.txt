@@ -1,0 +1,19 @@
+======== FIRST 2 LONGS MUST WIN (send this) ========
+7 periods of 80 days, 4722 longs over $30M a day, live limits
+check: 4722 of 4722 decisions equal in a second count
+
+                    R  won lost fall
+every long       -139  818  787  164
+A first 2 won     +65  217  137   19
+B first 3 won     +40  149  100   13
+
+by period, old to new
+every long: -7 | -19 | -62 | -21 | -18 | +8 | -21
+A first 2 won: +13 | +13 | -5 | +1 | +0 | +35 | +8
+B first 3 won: +3 | +4 | -6 | +6 | +2 | +25 | +6
+
+taken longs +0.207R each, skipped -0.156R, t 3.2; better in 7 of 7 periods
+PASS
+
+On 2020-22 the rule still lost (-70R against -87R): it cuts losses, longs are not a proven earner.
+======== END ========
